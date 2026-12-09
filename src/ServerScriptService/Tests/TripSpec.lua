@@ -135,4 +135,13 @@ return function(t)
 	t.test("route length is flat", function()
 		t.ok(near(TripMath.RouteLength({ Vector3.new(0, 0, 0), Vector3.new(3, 50, 4), Vector3.new(3, 0, 14) }), 15))
 	end)
+
+	t.test("guided first trip: a rated Commuter, short and generous", function()
+		local tut = GameConfig.Tutorial
+		local p = require(ReplicatedStorage.Config.PassengerConfig).Get(tut.Passenger)
+		t.ok(p ~= nil and p.Category == "Standard" and p.MinRank == 1, "a rank-1 standard passenger")
+		t.ok(tut.PickupMaxStuds >= GameConfig.Dispatch.PickupMinStuds, "pickup window not empty")
+		t.ok(tut.TripMinStuds < tut.TripMaxStuds and tut.TripMaxStuds <= GameConfig.Dispatch.TripMinStuds + 200, "short ride")
+		t.ok(tut.EtaScale >= 1 and tut.OfferExpireSeconds >= GameConfig.Dispatch.OfferExpireSeconds, "never stricter than a normal order")
+	end)
 end

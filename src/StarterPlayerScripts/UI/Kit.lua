@@ -825,6 +825,7 @@ Kit.Keys = {
 	Down = { Keyboard = "S" },
 	Accept = { Keyboard = "E", Gamepad = "▶" },
 	Decline = { Keyboard = "Q", Gamepad = "◀" },
+	Menu = { Keyboard = "M", Gamepad = "Select" },
 }
 
 local function modeOf(t: Enum.UserInputType): string?

@@ -32,6 +32,16 @@ GameConfig.Dispatch = {
 	RiderWeights = { 60, 28, 12 }, -- odds of 1, 2 or 3 riders (capped by the car's seats)
 }
 
+-- The guided first trip (a player with no completed trips): one easy, short order, ~2 min.
+GameConfig.Tutorial = {
+	Passenger = "standard",
+	OfferExpireSeconds = 60, -- time to read the phone and find the accept button
+	PickupMaxStuds = 400,
+	TripMinStuds = 500,
+	TripMaxStuds = 900,
+	EtaScale = 1.6, -- a first-timer still gets five stars when driving carefully
+}
+
 GameConfig.Trip = {
 	PickupRadius = 18, -- studs
 	PickupMaxSpeed = 10, -- studs/s; must be at or below to board passenger

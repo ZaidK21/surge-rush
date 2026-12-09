@@ -312,3 +312,24 @@ GPS chime, minimap zoom, driving key hints.
 
 Known limits: a roundabout shows as two "turn right" cards (in and out), no "2nd exit" yet; the new roads have no
 pavements or lamps, so riders there wait on the grass; the minimap draws buildings as unrotated rectangles.
+
+## Weather and the guided first trip
+
+| Where | File | Role |
+|---|---|---|
+| ReplicatedStorage/Config | LightingConfig | 4 time-of-day presets (24 min cycle) + `Rain`, an overlay on any of them; `Cycle.RainChance` per preset |
+| | GameConfig | `Tutorial`: the first order's passenger, pickup / ride distances, offer time, ETA scale |
+| Services | LightingService | rain darkens and greys the current preset, wets the asphalt (`Map/Roads` reflectance), thickens the clouds, turns lights on; `SetRain(on, seconds)` |
+| | TripService | player attribute `FirstTrip` (no completed trips yet): that order is a Commuter, 1 rider, pickup within 400 studs, ride 500-900 studs, 60 s to accept, 1.6x the clock |
+| StarterPlayerScripts/Controllers | RainController | drops around the camera while Workspace `Rain` is on (fewer on phones), led ahead of a moving car |
+| | TutorialController | one line per step of the first trip: get your car, follow the arrows, stop at the drop-off, spend it in the menu |
+| ServerScriptService/Tests | LightingSpec, TripSpec | the rain overlay; the tutorial config |
+
+### Studio checklist (weather, first trip)
+
+1. Play. `[Tests] N passed, 0 failed`.
+2. **L** cycles Day, GoldenHour, Evening, Night, then toggles rain over the current time. Rain at night stays night.
+   Rain: drops around you (also in first person, also at speed), shiny roads, grey sky, headlights and lamps on.
+3. First trip: use a fresh profile (or set `Stats.Trips` to 0). On foot the tip says to get your car. In the car an
+   order comes in about 4 s with 1 rider, close by. Tips change at pickup and drop-off; after the payout the tip
+   points to the menu, then never shows again (also after a rejoin).

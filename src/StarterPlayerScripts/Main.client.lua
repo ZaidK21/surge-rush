@@ -12,6 +12,7 @@ for _, name in {
 	"DashboardController",
 	"RainController",
 	"TripController",
+	"TutorialController",
 	"DebugController",
 	"ProfileController",
 	"SettingsController",

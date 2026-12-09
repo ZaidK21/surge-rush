@@ -73,6 +73,12 @@ Done in code, not yet verified in Studio:
   UI sounds, phone drive pad, mph option, GPS chevrons / kerb ring / pin / turn card / chime, and a mixed test
   city (3 one-way roundabouts, coast road and sea, outskirts road, parks). Tests: `Tests/SettingsSpec`.
 
+- Weather and guided first trip (README "Weather and the guided first trip"): rain is now an overlay on any
+  time of day (before, it jumped the clock to 14:00 and never fell at night), with client rain, wet roads and
+  clouds; a new player's first order is the guided first trip with 4 one-line tips. Tests pass on a real Roblox
+  server (Open Cloud Luau execution, see below) and the server boots clean; the client parts (drops, tips) still
+  need a look in Studio.
+
 Cars converted: X7 and E-Class (luxury, the two reference cars) and the starter (Nissan Versa hatchback by
 Velrifea, CC-BY, `cars.json` key `eco_starter_versa`, stem `StarterSedan`, shown in game as "Pacer Sedan").
 
@@ -101,6 +107,10 @@ The Open Cloud key is a network secret on the owner's Default cloud environment 
 `apis.roblox.com`), never in files. Cloud sessions get `rojo`, `luau` and `luau-lsp` from the environment's
 setup script. Build: `rojo build -o SurgeRush.rbxl`. Type check:
 `rojo sourcemap -o sourcemap.json && luau-lsp analyze --definitions=@roblox=/usr/local/share/roblox/globalTypes.d.luau --sourcemap=sourcemap.json src`
+Run the tests on Roblox's servers without Studio: publish, then POST
+`{"script": "require(game.ServerScriptService.Tests.RunAll)()", ...}` to
+`/cloud/v2/universes/<u>/places/<p>/versions/<v>/luau-execution-session-tasks` and poll the returned path
+(Main does not run there: start services yourself). Client scripts cannot run there.
 (about 160 known type-annotation warnings, none a runtime bug as of Dec 9). Built places use placeholder car
 bodies: the real cars live in Studio under ServerStorage/Vehicles.
 

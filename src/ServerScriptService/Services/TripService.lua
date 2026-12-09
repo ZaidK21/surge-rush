@@ -17,6 +17,8 @@
 --     the drop-off ring.
 --   * A crash = the car loses >= 45 studs/s within 0.3 s AND something solid is right in front
 --     of where it was going (so braking, drifting or a hard landing never count).
+--   * A player's first order (player attribute FirstTrip, from profile.Stats.Trips == 0) is the guided
+--     first trip: a Commuter, one rider, close pickup, short ride, a generous clock (GameConfig.Tutorial).
 --   * Cancel before pickup: free. After pickup (or the riders give up at 3x the ETA): no pay,
 --     the rider rates 1 star (GameEvents.TripCancelled).
 
@@ -49,6 +51,7 @@ local TripService = {}
 
 local D = GameConfig.Dispatch
 local T = GameConfig.Trip
+local TUT = GameConfig.Tutorial
 local R = GameConfig.Rating
 
 local TICK = 0.1
@@ -190,13 +193,13 @@ end
 
 -- A pickup near the car, in a district the rank has unlocked. Surging districts are
 -- OfferRateMultiplier times as likely.
-local function findPickup(from: Vector3, rank: number)
+local function findPickup(from: Vector3, rank: number, maxStuds: number)
 	local good, fallback, fallbackD = {}, nil, math.huge
 	for _ = 1, D.SpotSamples do
 		local s = randomSpot()
 		if unlocked(s.District, rank) then
 			local d = MathUtil.FlatDistance(from, s.Stop)
-			if d >= D.PickupMinStuds and d <= D.PickupMaxStuds then
+			if d >= D.PickupMinStuds and d <= maxStuds then
 				table.insert(good, s)
 			elseif d >= D.PickupMinStuds and d < fallbackD then
 				fallback, fallbackD = s, d
@@ -208,16 +211,16 @@ local function findPickup(from: Vector3, rank: number)
 			return if surgeAt(s.District) then LiveOpsConfig.Surge.OfferRateMultiplier else 1
 		end)
 	end
-	return if fallbackD <= D.PickupMaxStuds * 2.5 then fallback else nil
+	return if fallbackD <= maxStuds * 2.5 then fallback else nil
 end
 
-local function findDropoff(from: Vector3, rank: number)
+local function findDropoff(from: Vector3, rank: number, minStuds: number, maxStuds: number)
 	local good, fallback, fallbackD = {}, nil, 0
 	for _ = 1, D.SpotSamples do
 		local s = randomSpot()
 		if unlocked(s.District, rank) then
 			local d = MathUtil.FlatDistance(from, s.Stop)
-			if d >= D.TripMinStuds and d <= D.TripMaxStuds then
+			if d >= minStuds and d <= maxStuds then
 				table.insert(good, s)
 			elseif d > fallbackD then
 				fallback, fallbackD = s, d
@@ -376,14 +379,17 @@ local function makeOffer(player: Player, st, now: number): boolean
 	if not vehicle then
 		return false
 	end
-	local pickup = findPickup(body.Position, profile.Rank)
-	local dropoff = pickup and findDropoff(pickup.Stop, profile.Rank)
+	local first = player:GetAttribute("FirstTrip") == true
+	local pickup = findPickup(body.Position, profile.Rank, if first then TUT.PickupMaxStuds else D.PickupMaxStuds)
+	local dropoff = pickup and if first
+		then findDropoff(pickup.Stop, profile.Rank, TUT.TripMinStuds, TUT.TripMaxStuds)
+		else findDropoff(pickup.Stop, profile.Rank, D.TripMinStuds, D.TripMaxStuds)
 	if not pickup or not dropoff then
 		return false
 	end
 
 	local district = DistrictConfig.Get(pickup.District)
-	local forced = st.ForcePassenger and PassengerConfig.Get(st.ForcePassenger)
+	local forced = PassengerConfig.Get(if first then TUT.Passenger else st.ForcePassenger or "")
 	st.ForcePassenger = nil
 	local ptype = forced or TripMath.PickPassenger(
 		profile.Rank,
@@ -399,11 +405,12 @@ local function makeOffer(player: Player, st, now: number): boolean
 
 	local seatsInCar = #Riders.Seats(car)
 	local maxRiders = math.min(vehicle.Seats, ptype.MaxRiders or 3, if seatsInCar > 0 then seatsInCar else vehicle.Seats)
-	local riders = TripMath.RiderCount(maxRiders, rng:NextNumber())
+	local riders = if first then 1 else TripMath.RiderCount(maxRiders, rng:NextNumber())
 	local route = routeStuds(pickup.Stop, dropoff.Stop)
 	local km = math.floor(route / GameConfig.STUDS_PER_KM * 100 + 0.5) / 100
 	local surge = surgeAt(pickup.District) or surgeAt(dropoff.District)
 
+	local expire = if first then TUT.OfferExpireSeconds else D.OfferExpireSeconds
 	nextOrderId += 1
 	local offer = {
 		Id = "o" .. nextOrderId,
@@ -413,7 +420,8 @@ local function makeOffer(player: Player, st, now: number): boolean
 		Dropoff = dropoff,
 		RouteStuds = route,
 		Km = km,
-		ExpiresAt = now + D.OfferExpireSeconds,
+		ExpiresAt = now + expire,
+		Tutorial = first,
 	}
 	st.Offer = offer
 	remote("OrderOffered"):FireClient(player, {
@@ -430,8 +438,8 @@ local function makeOffer(player: Player, st, now: number): boolean
 		EstFare = estimateFare(player, profile, vehicleId, ptype, km, surge),
 		Surge = surge,
 		Criminal = ptype.Category == "Criminal",
-		ExpiresAt = serverNow() + D.OfferExpireSeconds,
-		Seconds = D.OfferExpireSeconds,
+		ExpiresAt = serverNow() + expire,
+		Seconds = expire,
 	})
 	return true
 end
@@ -458,6 +466,7 @@ local function acceptOffer(player: Player, st)
 		Samples = {},
 		CrashCooldownUntil = 0,
 		Behavior = loadBehavior(offer.Passenger),
+		Tutorial = offer.Tutorial,
 	}
 	st.Trip = trip
 
@@ -491,7 +500,7 @@ local function board(player: Player, st, trip, car: Model)
 	trip.BoardStart = nil
 	trip.BoardedAt = now
 	trip.Car = car
-	trip.EtaSeconds = TripMath.EtaSeconds(trip.RouteStuds, trip.Passenger.EtaFactor)
+	trip.EtaSeconds = TripMath.EtaSeconds(trip.RouteStuds, trip.Passenger.EtaFactor) * (if trip.Tutorial then TUT.EtaScale else 1)
 	trip.SurgeAtStart = surgeAt(trip.Pickup.District)
 	table.clear(trip.Samples)
 	syncRiders(player, trip, car)
@@ -650,7 +659,11 @@ function finish(player: Player, st, trip, car: Model)
 		Vip = vip,
 		Criminal = criminal,
 		Rated = summary.Rated,
+		FirstTrip = trip.Tutorial,
 	})
+	if trip.Tutorial then
+		player:SetAttribute("FirstTrip", false)
+	end
 end
 
 local function step(player: Player, st, now: number)
@@ -855,6 +868,16 @@ function TripService.Start()
 		end
 	end
 	Players.PlayerAdded:Connect(addPlayer)
+	local function markFirstTrip(player: Player, profile)
+		player:SetAttribute("FirstTrip", profile.Stats.Trips == 0)
+	end
+	DataService.Loaded:Connect(markFirstTrip)
+	for _, p in Players:GetPlayers() do
+		local profile = DataService.Get(p)
+		if profile then
+			markFirstTrip(p, profile)
+		end
+	end
 	for _, p in Players:GetPlayers() do
 		addPlayer(p)
 	end
