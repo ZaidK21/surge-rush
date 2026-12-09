@@ -83,6 +83,7 @@ Done in code, not yet verified in Studio:
   counter-clockwise roundabouts, fewer cars on phones) and server police for getaway jobs (heat 1-3, roadblocks,
   escape by line of sight, bust = no fare only). Getaway orders are on. Placeholder bodies. Tests pass on Roblox
   servers, and a scripted chase there approached, raised heat, placed a roadblock, busted and escaped as designed.
+  Later: junction right of way for traffic and police sirens (original sound, asset 116534314214986).
 
 Cars converted: X7 and E-Class (luxury, the two reference cars) and the starter (Nissan Versa hatchback by
 Velrifea, CC-BY, `cars.json` key `eco_starter_versa`, stem `StarterSedan`, shown in game as "Pacer Sedan").

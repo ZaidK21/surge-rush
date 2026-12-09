@@ -341,9 +341,9 @@ pavements or lamps, so riders there wait on the grass; the minimap draws buildin
 |---|---|---|
 | ReplicatedStorage/Config | TrafficConfig, PoliceConfig | traffic count (22, phones 9), lane offset, speeds; heat 1-3 (cars 2/3/4, roadblocks 0/1/2, speed 86/95/104), sight and escape times |
 | | GameConfig | `Criminal.OffersEnabled = true`; the cash and EXP fine on a bust is gone |
-| ReplicatedStorage/Shared | Traffic | lane geometry on the road graph (keep right, legs that join, corners) and the traffic simulation |
+| ReplicatedStorage/Shared | Traffic | lane geometry on the road graph (keep right, legs that join, corners), the traffic simulation, and right of way: one road at a time holds a junction (3+ roads), the longest-waiting car goes next, cars on a roundabout before cars entering, at most 6 s (`MaxGreen`) while others wait |
 | | BoxCar | placeholder bodies for traffic and police (anchored, moved with PivotTo) |
-| Services | PoliceService | the chase: starts on `GameEvents.PursuitStarted` (the crew boards), heat from time in sight, roadblocks on your route to the drop-off, escape = out of sight 4 s, bust = slow next to police 3 s -> `TripService.Bust` |
+| Services | PoliceService | sirens on chasing cars (`PoliceConfig.Siren`, an original wail from `tools/make_siren.py`, asset 116534314214986 on the owner's account); the chase: starts on `GameEvents.PursuitStarted` (the crew boards), heat from time in sight, roadblocks on your route to the drop-off, escape = out of sight 4 s, bust = slow next to police 3 s -> `TripService.Bust` |
 | | TripService | fires `PursuitStarted`; the drop-off only completes at heat 0; getaway crews never give up; `HasGetaway` |
 | | ProgressService | a bust only tells you: no fare, no other penalty |
 | Controllers | TrafficController | runs the traffic around your camera with local car bodies |
@@ -351,15 +351,17 @@ pavements or lamps, so riders there wait on the grass; the minimap draws buildin
 | ServerScriptService/Tests | TrafficSpec, PoliceSpec | lanes, no U-turns, counter-clockwise roundabouts, a 40 s headless traffic run on the real map; heat, escape, bust rules |
 
 Traffic is local to each player: others don't see your traffic, the server sees none, so hitting traffic never
-counts as a crash on a trip. Crossing traffic at junctions drives through each other (no right-of-way yet), and
-police drive through traffic.
+counts as a crash on a trip. Players and police take no part in right of way (traffic only stops for them when
+they are in its lane), and police drive through traffic.
 
 ### Studio checklist (traffic, police)
 
 1. Play. `[Tests] N passed, 0 failed`.
 2. Traffic: cars on every road, on the right-hand side, round the roundabouts counter-clockwise, slowing for
-   corners, stopping behind your car. On the phone emulator there are fewer. Headlights glow at night.
-3. Key 6, then accept the order and pick up the crew: 2 police cars come with flashing lights. The phone hint
+   corners, stopping behind your car. At a junction, cars from crossing roads wait at its edge and take turns;
+   at a roundabout, cars entering give way to cars already on it. On the phone emulator there are fewer. Headlights glow at night.
+3. Key 6, then accept the order and pick up the crew: 2 police cars come with flashing lights and sirens that get
+   louder as they close in (roadblocks are silent). The phone hint
    says "Lose the police ●○○". The drop-off does not complete while they chase you.
 4. Stay in sight about 20 s: "Heat 2 · roadblocks ahead", a third car and a row of police across a road ahead.
 5. Break line of sight behind buildings: "Out of sight 4..1", then "You lost them. Head to the drop-off." Stop
