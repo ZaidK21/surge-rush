@@ -10,3 +10,4 @@ blender/references/
 *.rbxl
 *.rbxlx
 __pycache__/
+sourcemap.json
