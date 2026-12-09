@@ -94,5 +94,42 @@
       ]
     ],
     "default_role": "trim"
+  },
+  "eco_felicia": {
+    "stem": "LumoHatch",
+    "src": "sketchfab/economy/skoda-felicia-1998/source/Felicia Interior SKF.blend",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 3.86,
+    "class": "economy",
+    "front": "-X"
+  },
+  "eco_logan": {
+    "stem": "MarevaSaloon",
+    "src": "sketchfab/economy/renault-logan-2004/source/Logan.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.25,
+    "class": "economy",
+    "front": "-Y"
+  },
+  "eco_civic_tr": {
+    "stem": "SpriteTypeS",
+    "src": "sketchfab/economy/honda-civic-type-r-98/source/Honda_Civic_Regular.fbx",
+    "style": "modern",
+    "doors": 2,
+    "length_m": 4.18,
+    "class": "economy",
+    "front": "-Y"
+  },
+  "eco_civic22": {
+    "stem": "KazeSedan",
+    "src": "sketchfab/economy/honda-civic-2022/glb/model.glb",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.67,
+    "class": "economy",
+    "_why": "The source FBX (3ds Max) imports with its parts spread apart, so this uses Sketchfab's glTF export.",
+    "front": "-Y"
   }
 }

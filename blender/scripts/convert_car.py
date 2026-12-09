@@ -43,16 +43,16 @@ os.makedirs(OUT, exist_ok=True)
 # First match wins. Matched against "<object name>|<material name>" in lower case.
 DEFAULT_ROLES = [
     (r"badge|emblem|logo|lettering|decal|sticker|brembo_logo|desirefx", "drop"),
-    (r"engine|chassis|suspension|driveshaft|halfshaft|\bdiff|radiator|intercooler|fueltank|heatshield|undertray|"
+    (r"engine|chassis|suspension|driveshaft|halfshaft|\bdiff\b|differential|radiator|intercooler|fueltank|heatshield|undertray|"
      r"lowerarm|upperarm|_hub|mechanical|exhaust_manifold|bastion|shock|spring|strut", "drop"),
     (r"caliper", "trim"),
     (r"brake|disc\b|disk", "disc"),
     (r"tyre|tire|rubber|gar_gum|pneu", "tyre"),
-    (r"\brim|(?<!t)rim\b|wheel(?!.*steer)|alloy|roda|felg", "rim"),
+    (r"\brim|(?<!t)rim\b|(?<!steering)(?<!steering_)wheel(?!.*steer)(?!_?(well|house|arch))|alloy|roda|felg", "rim"),
     (r"head.?light.*glass|headlights_glass|lights_and_glass_transp", "head"),
     (r"tail.?light|brake.?light|red_car_lights|taillights|rear_?light|reverse", "tail"),
     (r"head.?light|projector|fog|blinker|turn_signal|indicator|reflector|lamp", "head"),
-    (r"int_|interior|seat|carpet|leather|\bdash|steer|display|lcd|(?<!wind)screen|cintur|belt|velvet|skin|speaker|cuciture|"
+    (r"(?<![a-z])int_|interior|seat|carpet|leather|\bdash|steer|display|lcd|(?<!wind)screen|cintur|belt|velvet|skin|speaker|cuciture|"
      r"alcantara|pedal|gear|headliner|console|_pad_|door_in|roof_in|mirror_in|cabin|bowers|amb\b|ambient", "interior"),
     (r"plate|numberplate", "plate"),
     (r"glass|window|windshield|windscreen|\bvd\b|clear_glass|translucent", "glass"),
@@ -75,8 +75,11 @@ def role_for(obj_name, mat_name):
 
 
 # ----------------------------------------------------------------------------- 1. load, bake world space
-asset_io.load_any(os.path.join(ROOT, "assets_src", SPEC["src"]))
-asset_io.relink_images(asset_io.asset_root(os.path.join(ROOT, "assets_src", SPEC["src"])))
+SRC = os.path.join(ROOT, "assets_src", SPEC["src"])
+if not os.path.exists(SRC):  # archive unpacked in place instead of into a folder of its own name
+    SRC = os.path.join(os.path.dirname(os.path.dirname(SRC)), os.path.basename(SRC))
+asset_io.load_any(SRC)
+asset_io.relink_images(asset_io.asset_root(SRC))
 scene = bpy.context.scene
 dg = bpy.context.evaluated_depsgraph_get()
 
@@ -1204,10 +1207,13 @@ wheel_houses = []   # (centre, side, inner wall |x|, tyre radius, arch radius ev
 
 def keep_out_of_wheel_houses(o):
     """Cabin parts must not reach into a wheel house (they would show through the rim spokes): squash any vertex
-    that does back to just inside the inner wall. Rigid-looking parts only lose a corner."""
-    n = 0
-    for v in o.data.vertices:
-        p = o.matrix_world @ v.co
+    that does back to just inside the inner wall. Rigid-looking parts only lose a corner. Long edges near a wheel
+    house are split first: a big face (a seat cushion over the rear axle) otherwise spans the house between
+    vertices that all sit outside it, and shows through the rim spokes."""
+    mw = o.matrix_world
+
+    def house_of(p, pad=0.06):
+        """The wheel house p reaches into (the squash rule below), or None."""
         for wc, s, x_in, wr, radii in wheel_houses:
             if p.x * s <= x_in - 0.04:
                 continue
@@ -1215,11 +1221,33 @@ def keep_out_of_wheel_houses(o):
             th = math.degrees(math.atan2(dz, dy))
             th = th if th >= -90 else th + 360
             r = radii[min(len(radii) - 1, max(0, round((th + 20) / 10)))] if -20 <= th <= 200 else wr + 0.2
-            if math.hypot(dy, dz) < r + 0.06:
-                p.x = s * (x_in - 0.05)
-                v.co = o.matrix_world.inverted() @ p
-                n += 1
-                break
+            if math.hypot(dy, dz) < r + pad:
+                return wc, s, x_in
+        return None
+
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    for _ in range(6):
+        long_edges = set()
+        for f in bm.faces:
+            vs = [mw @ v.co for v in f.verts]
+            pts = vs + [sum(vs, Vector()) / len(vs)] + [(vs[i] + vs[i - 1]) / 2 for i in range(len(vs))]
+            if any(house_of(q, 0.16) for q in pts):
+                long_edges |= {e for e in f.edges if (mw @ e.verts[0].co - mw @ e.verts[1].co).length > 0.15}
+        if not long_edges:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=list(long_edges), cuts=1)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(o.data)
+    bm.free()
+    n = 0
+    for v in o.data.vertices:
+        p = mw @ v.co
+        h = house_of(p)
+        if h:
+            p.x = h[1] * (h[2] - 0.05)
+            v.co = mw.inverted() @ p
+            n += 1
     return n
 
 
@@ -1589,9 +1617,12 @@ for _o in scene.objects:
     _walls.append((_o, cabin_liner.GLASS if _o.name.startswith("Glass") else
                    cabin_liner.BODY if _o.name.startswith(EXTERIOR_PREFIX + ("Backing",)) else cabin_liner.COVER))
 _gy = [v.co.y for v in glass_bm.verts]
+# rear cut: the back of the body, not the rear glass. A hatch's boot floor runs on behind the lowest point of the
+# tailgate glass and the rear seats see it; a sedan's trunk is sealed off by the seat back, so it gets no liner.
+_rear_y = min(min(_gy) - 0.3, min((o.matrix_world @ v.co).y for o in scene.objects if o.name == "Shell" for v in o.data.vertices))
 _liner, _why = cabin_liner.build(
     _walls, [e for _, e in interior_audit.eyes_of(scene)],
-    box=((min(_gy) - 0.3, cab.floor_z - 0.3), (ws_bottom_y + 0.4, cab.roof_z + 1.5)),
+    box=((_rear_y, cab.floor_z - 0.3), (ws_bottom_y + 0.4, cab.roof_z + 1.5)),
     belt_z=cab.belt_z, cowl=(ws_bottom_y - 0.9, ws_bottom_z + 0.25))
 if _liner is None:
     print(f"  WARNING no cabin liner: {_why}. Occupants will see through the body: fix the model or the seam closing")
@@ -1695,11 +1726,12 @@ print("  culled", visibility.cull_visible(_ext, _inn, seal=("Headliner",), back_
 tag_source(scene.objects.get("WindowSeal"), "seal")
 
 
-def drop_seen_from(o, eyes, move_to=None):
+def drop_seen_from(o, eyes, move_to=None, only=None):
     """Delete faces of o whose front side an occupant can see (glass is see-through; like Roblox, a face seen from
     behind is not drawn, so it neither shows nor hides anything). For the dark backing: it may close seams for the
     outside view, it must never show inside the cabin. move_to: hand those faces to that part instead (the window
-    seal is headliner seen from outside: what the occupants see of it keeps the headliner's colour)."""
+    seal is headliner seen from outside: what the occupants see of it keeps the headliner's colour).
+    only: test just these face indices."""
     occ = [x for x in scene.objects if x.type == "MESH" and not x.name.startswith(("Glass", "Marker_", "Preview_"))]
     vs, ps, own, nrm = [], [], [], []
     for x in occ:
@@ -1727,6 +1759,8 @@ def drop_seen_from(o, eyes, move_to=None):
             org = hit[0] + d * 1e-3
         return None
     for p in o.data.polygons:
+        if only is not None and p.index not in only:
+            continue
         n = (nmo @ p.normal).normalized()
         c = mw @ p.center
         pts = [c] + [c.lerp(mw @ o.data.vertices[i].co, 0.85) for i in p.vertices]
@@ -1769,6 +1803,29 @@ else:
     interior_kit.join([scene.objects["Trim"], backing], "Trim")
     if scene.objects.get("WindowSeal"):
         interior_kit.join([scene.objects["Trim"], scene.objects["WindowSeal"]], "Trim")
+
+
+
+def drop_generated_crumbs(min_area=0.06):
+    """Last debris pass (lesson 13): culling and joins after the liner and backing were built can leave a generated
+    fragment (liner, backing, seal) on its own. An occupant sees it as a loose shard. Same island rule as the audit
+    (vertices merged by position); the source's own faces (tag 0) are left alone. Only what an occupant sees goes:
+    an unseen fragment of backing or seal may still close a seam for the outside view."""
+    out = {}
+    for name in ("Headliner", "Interior", "Trim"):
+        o = scene.objects.get(name)
+        if not o or not o.data.attributes.get("src_tag"):
+            continue
+        area = interior_audit._islands(o)
+        tags = [0] * len(o.data.polygons)
+        o.data.attributes["src_tag"].data.foreach_get("value", tags)
+        small = {i for i, t in enumerate(tags) if t != SRC_TAGS["source"] and area[i] < min_area}
+        if small:
+            out[name] = drop_seen_from(o, _occupants, only=small)
+    return out
+
+
+print("  loose generated fragments removed", drop_generated_crumbs())
 
 # ----------------------------------------------------------------------------- 8. report, save, export
 for o in [o for o in scene.objects if o.type == "MESH" and not o.name.startswith(("Marker_", "Preview_"))]:
