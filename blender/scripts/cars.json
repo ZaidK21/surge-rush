@@ -102,7 +102,30 @@
     "doors": 4,
     "length_m": 3.86,
     "class": "economy",
-    "front": "-X"
+    "front": "-X",
+    "roles": [
+      [
+        "\\|metal white$",
+        "paint"
+      ],
+      [
+        "\\|blinker$",
+        "trim"
+      ],
+      [
+        "\\|back lights$",
+        "tail"
+      ],
+      [
+        "\\|turn lights$",
+        "head"
+      ],
+      [
+        "^(shift stick|dials_bool|plane|cargo splitter)\\|",
+        "interior"
+      ]
+    ],
+    "_why": "Body panels use a material named 'Metal White' (chrome by default) and side strips and window frames use 'Blinker' (a lamp by default)."
   },
   "eco_logan": {
     "stem": "MarevaSaloon",
@@ -111,7 +134,46 @@
     "doors": 4,
     "length_m": 4.25,
     "class": "economy",
-    "front": "-Y"
+    "front": "-Y",
+    "roles": [
+      [
+        "^lable_",
+        "drop"
+      ],
+      [
+        "^(kuzov|kapot|bagajnik|dver_|bamper)",
+        "paint"
+      ],
+      [
+        "^(fara|povorotnik|protivotumanki)",
+        "head"
+      ],
+      [
+        "^fonar",
+        "tail"
+      ],
+      [
+        "^(disk|bolt)_",
+        "rim"
+      ],
+      [
+        "^rezina",
+        "tyre"
+      ],
+      [
+        "^nomer",
+        "plate"
+      ],
+      [
+        "^(salon|sidenie|dop)",
+        "interior"
+      ],
+      [
+        "^(dno|bak|vihlop)",
+        "under"
+      ]
+    ],
+    "_why": "The whole body shares one texture-atlas material, so roles go by object name (Russian part names: kuzov body, kapot bonnet, bagajnik boot, dver door, bamper bumper, fara headlamp, fonar tail lamp, disk rim, rezina tyre, salon/sidenie interior/seats, dno floor)."
   },
   "eco_civic_tr": {
     "stem": "SpriteTypeS",
@@ -120,7 +182,22 @@
     "doors": 2,
     "length_m": 4.18,
     "class": "economy",
-    "front": "-Y"
+    "front": "-Y",
+    "roles": [
+      [
+        "\\|black_mat$",
+        "trim"
+      ],
+      [
+        "\\|mirror_mat$",
+        "chrome"
+      ],
+      [
+        "\\|body_mat$",
+        "paint"
+      ]
+    ],
+    "_why": "One body object; black trim, mirror glass and paint are told apart by material only."
   },
   "eco_civic22": {
     "stem": "KazeSedan",
@@ -130,6 +207,40 @@
     "length_m": 4.67,
     "class": "economy",
     "_why": "The source FBX (3ds Max) imports with its parts spread apart, so this uses Sketchfab's glTF export.",
-    "front": "-Y"
+    "front": "-Y",
+    "roles": [
+      [
+        "^text0",
+        "drop"
+      ],
+      [
+        "^(flight|lightbar|inlights|turnsingl)",
+        "head"
+      ],
+      [
+        "^(rlight|shinetail|taillightholder|rearlight|rearsidelights|rsidl)",
+        "tail"
+      ],
+      [
+        "^(spokes|rim0|screws)",
+        "rim"
+      ],
+      [
+        "^cylinder0(05|17|18|19)_",
+        "disc"
+      ],
+      [
+        "^(diffuser|object020)_",
+        "trim"
+      ],
+      [
+        "^mirror_",
+        "chrome"
+      ],
+      [
+        "^(st0|st_|headrest|inroof|indoor|inlsides|interioranddashboard|intbuttons)",
+        "interior"
+      ]
+    ]
   }
 }

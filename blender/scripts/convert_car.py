@@ -48,7 +48,7 @@ DEFAULT_ROLES = [
     (r"caliper", "trim"),
     (r"brake|disc\b|disk", "disc"),
     (r"tyre|tire|rubber|gar_gum|pneu", "tyre"),
-    (r"\brim|(?<!t)rim\b|(?<!steering)(?<!steering_)wheel(?!.*steer)(?!_?(well|house|arch))|alloy|roda|felg", "rim"),
+    (r"\brim|(?<!t)rim\b|(?<!steering)(?<!steering[_ ])wheel(?!.*steer)(?![ _]?(well|hous|arch))|alloy|roda|felg", "rim"),
     (r"head.?light.*glass|headlights_glass|lights_and_glass_transp", "head"),
     (r"tail.?light|brake.?light|red_car_lights|taillights|rear_?light|reverse", "tail"),
     (r"head.?light|projector|fog|blinker|turn_signal|indicator|reflector|lamp", "head"),
