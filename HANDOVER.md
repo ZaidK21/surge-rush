@@ -107,12 +107,12 @@ The Open Cloud key is a network secret on the owner's Default cloud environment 
 `apis.roblox.com`), never in files. Cloud sessions get `rojo`, `luau` and `luau-lsp` from the environment's
 setup script. Build: `rojo build -o SurgeRush.rbxl`. Type check:
 `rojo sourcemap -o sourcemap.json && luau-lsp analyze --definitions=@roblox=/usr/local/share/roblox/globalTypes.d.luau --sourcemap=sourcemap.json src`
+(about 160 known type-annotation warnings, none a runtime bug as of Dec 9). Built places use placeholder car
+bodies: the real cars live in Studio under ServerStorage/Vehicles.
 Run the tests on Roblox's servers without Studio: publish, then POST
 `{"script": "require(game.ServerScriptService.Tests.RunAll)()", ...}` to
 `/cloud/v2/universes/<u>/places/<p>/versions/<v>/luau-execution-session-tasks` and poll the returned path
 (Main does not run there: start services yourself). Client scripts cannot run there.
-(about 160 known type-annotation warnings, none a runtime bug as of Dec 9). Built places use placeholder car
-bodies: the real cars live in Studio under ServerStorage/Vehicles.
 
 ## Next steps, in order
 
