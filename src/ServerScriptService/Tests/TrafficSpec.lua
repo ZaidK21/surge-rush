@@ -1,6 +1,6 @@
 --!nonstrict
 -- TrafficSpec — Shared/Traffic: lanes keep right and join up, cars never turn back while there
--- is another way, roundabouts run counter-clockwise, and a headless run on the real map keeps
+-- is another way, crossing cars take turns at junctions, roundabouts run counter-clockwise, and a headless run on the real map keeps
 -- every car on a road. Studio only (Tests/RunAll); needs the map (MapBuilder) for the last two.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,6 +42,47 @@ return function(t)
 		t.ok((pEnd - l1[#l1]).Magnitude < 1e-4, "clamped at the end")
 	end)
 
+	-- No two cars from different roads inside the same junction at once.
+	local function checkJunctions(sim): boolean
+		local inside = {}
+		for _, car in sim.Cars do
+			if car.Pos and sim.Junction[car.B] and car.D > car.Straight then
+				local from = inside[car.B]
+				if from and from ~= car.A then
+					return false
+				end
+				inside[car.B] = car.A
+			end
+		end
+		return true
+	end
+
+	t.test("traffic: crossing cars take turns at a junction, and both get through", function()
+		local j = node("j", 0, 0)
+		local n, s, e, w = node("n", 0, -200), node("s", 0, 200), node("e", 200, 0), node("w", -200, 0)
+		for _, arm in { n, s, e, w } do
+			table.insert(j.Links, arm)
+			table.insert(arm.Links, j)
+		end
+		local sim = Traffic.Sim.new({ NodeList = { j, n, s, e, w } }, TrafficConfig, 2, Random.new(3))
+		local north, east = sim.Cars[1], sim.Cars[2]
+		sim:Put(north, s, j, n, 45)
+		sim:Put(east, w, j, e, 45)
+		local passed, ok = {}, true
+		for _ = 1, 600 do
+			sim:Step(1 / 30, j.Position, {})
+			ok = ok and checkJunctions(sim)
+			for _, car in sim.Cars do
+				if car.A == j then
+					passed[car] = true
+				end
+			end
+		end
+		t.ok(sim.Junction[j] and not sim.Junction[n], "a 4-way node is a junction, a road end is not")
+		t.ok(ok, "never two roads inside the junction")
+		t.ok(passed[north] and passed[east], "both cars got through")
+	end)
+
 	local folder = ReplicatedStorage:FindFirstChild("RoadGraph")
 	if not folder then
 		return -- no map in this run
@@ -81,8 +122,10 @@ return function(t)
 		local sim = Traffic.Sim.new(graph, TrafficConfig, TrafficConfig.Count, Random.new(7))
 		local focus = graph.NodeList[1].Position
 		local start = {}
+		local fair = true
 		for i = 1, 1200 do
 			sim:Step(1 / 30, focus, {})
+			fair = fair and checkJunctions(sim)
 			if i == 1 then
 				for _, car in sim.Cars do
 					start[car] = car.Pos
@@ -105,5 +148,6 @@ return function(t)
 			end
 		end
 		t.ok(moved >= #sim.Cars * 0.6, `most cars drove on ({moved} of {#sim.Cars})`)
+		t.ok(fair, "junctions were never shared by two roads")
 	end)
 end

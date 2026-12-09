@@ -23,5 +23,8 @@ return {
 	RepathSeconds = 1,
 	RoadblockAheadMin = 280, -- studs along your road route to the drop-off
 	RoadblockAheadMax = 560,
-	RoadblockClearStuds = 450, -- a roadblock this far behind you is taken away
+	RoadblockClearStuds = 650, -- more than RoadblockAheadMax, so a new block is never cleared at once -- a roadblock this far behind you is taken away
+	-- Siren on every chasing car (roadblocks stay quiet). An original wail made by
+	-- tools/make_siren.py, uploaded to the owner's account. Heard up to MaxDistance studs.
+	Siren = { Id = "rbxassetid://116534314214986", Volume = 0.5, MinDistance = 40, MaxDistance = 700 },
 }

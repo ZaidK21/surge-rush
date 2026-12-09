@@ -8,6 +8,11 @@
 -- exactly, so a car never jumps. Cars keep right: lanes sit `offset` studs right of the road
 -- centre. Roundabout nodes only link forward (RoadGraph OneWay), so following Links is
 -- enough to go round them counter-clockwise.
+--
+-- Right of way: a junction (a node that meets 3+ roads) is held by one incoming road at a
+-- time. Cars from other roads stop at its edge. When it frees up, the car that has waited
+-- longest goes, except that cars already on a roundabout go before cars entering it. A road
+-- keeps a junction at most MaxGreen seconds while others wait.
 
 local Traffic = {}
 
@@ -98,11 +103,80 @@ Traffic.Sim = Sim
 -- cfg: TrafficConfig (Count, LaneOffset, SpawnMin/Max, Despawn, Speed range, Accel, Brake,
 -- Gap, CornerSlow). rng: Random.
 function Sim.new(graph, cfg, count: number, rng: Random)
-	local self = setmetatable({ Graph = graph, Cfg = cfg, Rng = rng, Cars = {} }, Sim)
+	local self = setmetatable({ Graph = graph, Cfg = cfg, Rng = rng, Cars = {}, Time = 0, Holds = {}, Junction = {} }, Sim)
 	for i = 1, count do
 		self.Cars[i] = { Index = i }
 	end
+	local near = {}
+	for _, n in graph.NodeList do
+		near[n] = near[n] or {}
+		for _, m in n.Links do
+			near[m] = near[m] or {}
+			near[n][m], near[m][n] = true, true
+		end
+	end
+	for n, set in near do
+		local roads = 0
+		for _ in set do
+			roads += 1
+		end
+		self.Junction[n] = roads >= 3
+	end
 	return self
+end
+
+-- The car no longer needs the junction it held.
+local function release(self, car)
+	local node = car.Holding
+	if node then
+		local hold = self.Holds[node]
+		if hold then
+			hold.Cars -= 1
+			if hold.Cars <= 0 then
+				self.Holds[node] = nil
+			end
+		end
+	end
+	car.Holding, car.WaitSince = nil, nil
+end
+
+-- Is this car close enough to its next junction that it must have it before going on?
+local function needsJunction(self, car): boolean
+	return self.Junction[car.B] and car.Holding ~= car.B and car.D >= car.Straight - self.Cfg.Gap - car.Speed * 0.8
+end
+
+-- Hands out the junctions cars are waiting at (see the header for the rules).
+local function grant(self)
+	local cfg, requests = self.Cfg, {}
+	for _, car in self.Cars do
+		if car.Pos and needsJunction(self, car) then
+			car.WaitSince = car.WaitSince or self.Time
+			requests[car.B] = requests[car.B] or {}
+			table.insert(requests[car.B], car)
+		end
+	end
+	for node, list in requests do
+		local hold = self.Holds[node]
+		if not hold then
+			local best = nil
+			for _, car in list do
+				local ring, bestRing = car.A.OneWay and node.OneWay, best and best.A.OneWay and node.OneWay
+				if not best or (ring and not bestRing) or (ring == bestRing and car.WaitSince < best.WaitSince) then
+					best = car
+				end
+			end
+			hold = { From = best.A, Cars = 0, Since = self.Time }
+			self.Holds[node] = hold
+		end
+		if self.Time - hold.Since < cfg.MaxGreen or hold.Cars == 0 then
+			for _, car in list do
+				if car.A == hold.From then
+					hold.Cars += 1
+					car.Holding, car.WaitSince = node, nil
+				end
+			end
+		end
+	end
 end
 
 local function setLeg(self, car, a, b, c)
@@ -112,6 +186,17 @@ local function setLeg(self, car, a, b, c)
 	car.Straight = car.Cum[2] -- where the corner starts
 	local dot = flatUnit(b.Position - a.Position):Dot(flatUnit(c.Position - b.Position))
 	car.CornerSpeed = car.MaxSpeed * (self.Cfg.CornerSlow + (1 - self.Cfg.CornerSlow) * (dot + 1) / 2)
+end
+
+-- Puts a car at the start of leg a -> b -> c with this top speed.
+function Sim:Put(car, a, b, c, maxSpeed: number)
+	release(self, car)
+	car.MaxSpeed = maxSpeed
+	car.Speed = maxSpeed * 0.6
+	car.D = 0
+	setLeg(self, car, a, b, c)
+	car.Pos, car.Dir = Traffic.At(car.Pts, car.Cum, 0)
+	car.Respawned = true -- the controller re-colours it, then clears this
 end
 
 -- Puts a car on a random lane SpawnMin..SpawnMax studs from focus. False if none was found.
@@ -124,12 +209,7 @@ function Sim:Place(car, focus: Vector3): boolean
 			local b = a.Links[rng:NextInteger(1, #a.Links)]
 			local c = Traffic.NextNode(a, b, rng)
 			if c then
-				car.MaxSpeed = rng:NextNumber(cfg.SpeedMin, cfg.SpeedMax)
-				car.Speed = car.MaxSpeed * 0.6
-				car.D = 0
-				setLeg(self, car, a, b, c)
-				car.Pos, car.Dir = Traffic.At(car.Pts, car.Cum, 0)
-				car.Respawned = true -- the controller re-colours it, then clears this
+				self:Put(car, a, b, c, rng:NextNumber(cfg.SpeedMin, cfg.SpeedMax))
 				return true
 			end
 		end
@@ -138,9 +218,9 @@ function Sim:Place(car, focus: Vector3): boolean
 end
 
 -- How fast this car may go given what is ahead of it in its lane. Other traffic only counts
--- when it heads roughly the same way.
--- shortcut: crossing traffic at junctions drives through each other (anchored, no physics);
--- add junction right-of-way if players notice.
+-- when it heads roughly the same way (crossing traffic is kept apart by junction holds).
+-- shortcut: players and police take no part in right of way; traffic only stops when they are
+-- in its lane. Upgrade if traffic visibly cuts in front of players at junctions.
 local function limitFor(self, car, obstacles: { Vector3 }): number
 	local cfg = self.Cfg
 	local look = cfg.Gap + car.Speed * 0.8
@@ -170,23 +250,35 @@ end
 -- obstacles = positions cars must not drive into (players' cars, police).
 function Sim:Step(dt: number, focus: Vector3, obstacles: { Vector3 })
 	local cfg = self.Cfg
+	self.Time += dt
 	for _, car in self.Cars do
 		if not car.Pos or flat(car.Pos - focus).Magnitude > cfg.Despawn then
-			if not self:Place(car, focus) then
-				continue
-			end
+			self:Place(car, focus)
+		end
+	end
+	grant(self)
+	for _, car in self.Cars do
+		if not car.Pos then
+			continue
 		end
 		local want = if car.D >= car.Straight - cfg.Gap then car.CornerSpeed else car.MaxSpeed
 		want = math.min(want, limitFor(self, car, obstacles))
+		if needsJunction(self, car) then
+			want = math.min(want, math.max(0, (car.Straight - 1 - car.D) * 2)) -- wait at the junction's edge
+		end
 		local dv = want - car.Speed
 		car.Speed = math.max(0, car.Speed + math.clamp(dv, -cfg.Brake * dt, cfg.Accel * dt))
 		car.D += car.Speed * dt
 		local total = car.Cum[#car.Cum]
 		while car.D >= total do
 			car.D -= total
+			if car.Holding == car.B then
+				release(self, car) -- through the junction
+			end
 			local nxt = Traffic.NextNode(car.B, car.C, self.Rng)
 			if not nxt then
 				car.Pos = nil -- a node with no way out: respawn next step
+				release(self, car)
 				break
 			end
 			setLeg(self, car, car.B, car.C, nxt)

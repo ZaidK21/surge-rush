@@ -11,7 +11,8 @@
 --   * Busted: slower than BustMaxSpeed within BustRadius of any police car for BustSeconds.
 --     TripService.Bust ends the job: no fare, no other penalty.
 -- Player attributes for the HUD: Heat (0 = no chase), PoliceSeen (bool).
--- Placeholder bodies (Shared/BoxCar), anchored and moved every Heartbeat.
+-- Placeholder bodies (Shared/BoxCar), anchored and moved every Heartbeat. Chasing cars play the
+-- siren (PoliceConfig.Siren, 3D, each at its own point of the wail so they don't drone in unison).
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -90,9 +91,22 @@ local function canSee(from: Vector3, to: Vector3): boolean
 	return Workspace:Raycast(a, b - a, worldParams) == nil
 end
 
-local function newCar(pos: Vector3, dir: Vector3)
+local function newCar(pos: Vector3, dir: Vector3, siren: boolean?)
 	local model = BoxCar.Build("Police", RED, true)
 	model:PivotTo(CFrame.lookAt(pos, pos + dir))
+	if siren then
+		local s = Instance.new("Sound")
+		s.Name = "Siren"
+		s.SoundId = P.Siren.Id
+		s.Volume = P.Siren.Volume
+		s.Looped = true
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance = P.Siren.MinDistance
+		s.RollOffMaxDistance = P.Siren.MaxDistance
+		s.Parent = model.PrimaryPart
+		s.TimePosition = rng:NextNumber(0, 4)
+		s:Play()
+	end
 	model.Parent = folder
 	return { Model = model, Pos = pos, Dir = dir, RepathAt = 0 }
 end
@@ -111,7 +125,7 @@ local function spawnCar(target: Vector3, heading: Vector3)
 	end
 	local list = if #behind > 0 then behind else any
 	local pos = if #list > 0 then list[rng:NextInteger(1, #list)].Position else ground(target - heading * P.SpawnMinStuds)
-	return newCar(pos, flatUnit(target - pos))
+	return newCar(pos, flatUnit(target - pos), true)
 end
 
 -- Police cars side by side across the road just before a junction on the way to the drop-off.

@@ -16,7 +16,7 @@ function RoadGraph.FromFolder(folder: Folder)
 	local self = setmetatable({ Nodes = {}, NodeList = {}, Edges = {} }, RoadGraph)
 	for _, v in folder:GetChildren() do
 		if v:IsA("Vector3Value") then
-			local node = { Id = v.Name, Position = v.Value, Width = v:GetAttribute("Width") or 28, Links = {} }
+			local node = { Id = v.Name, Position = v.Value, Width = v:GetAttribute("Width") or 28, Links = {}, OneWay = v:GetAttribute("OneWay") == true }
 			self.Nodes[v.Name] = node
 			table.insert(self.NodeList, node)
 		end
