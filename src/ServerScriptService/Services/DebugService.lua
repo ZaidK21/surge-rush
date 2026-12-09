@@ -8,7 +8,7 @@
 --   "Exp"    fill the current rank bar
 --   "Trial"  mark the current promotion trial as passed (then rank up if the bar is full)
 --   "Escape" a fake police escape (getaway quests and trials)
---   "Getaway" the next phone order is a Getaway job (criminal orders are off until police exist)
+--   "Getaway" the next phone order is a Getaway job (police chase you once the crew boards)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

@@ -143,18 +143,4 @@ function TripMath.PickPassenger(rank: number, bias: { [string]: number }?, vipWe
 	return pool[#pool].Type
 end
 
--- ── Police ───────────────────────────────────────────────────────────────────
--- Busted on a getaway: a cash fine (capped) and a slice of the current rank's EXP bar.
--- Never de-ranks: the EXP loss stops at an empty bar. Returns fine, expLoss, ascendant.
-function TripMath.BustPenalty(profile: any): (number, number, boolean)
-	local C = GameConfig.Criminal
-	local fine = math.min(math.floor(math.max(profile.Cash, 0) * C.CashFineFraction), C.CashFineCap)
-	local rank = RankConfig.Ranks[profile.Rank]
-	if rank and rank.ExpToNext > 0 then
-		return fine, math.min(profile.Exp, math.floor(rank.ExpToNext * C.ExpPenaltyFraction)), false
-	end
-	local span = GameConfig.Progression.AscendantLevelExp
-	return fine, math.min(profile.AscExp or 0, math.floor(span * C.ExpPenaltyFraction)), true
-end
-
 return TripMath

@@ -21,6 +21,7 @@ require(Services.DataService).Start() -- last: starts loading players
 require(Services.VehicleService).Start()
 require(Services.ShowroomService).Start() -- 3D car previews for the Dealership / Garage
 require(Services.TripService).Start() -- after VehicleService (reads the player's car)
+require(Services.PoliceService).Start() -- after TripService (chases getaway jobs, calls TripService.Bust)
 require(Services.DebugService).Start() -- does nothing outside Studio
 
 if game:GetService("RunService"):IsStudio() then

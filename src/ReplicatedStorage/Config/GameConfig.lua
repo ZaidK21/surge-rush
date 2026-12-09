@@ -89,15 +89,12 @@ GameConfig.Rating = {
 }
 
 GameConfig.Criminal = {
-	-- Getaway orders need police to chase you. Off until PoliceService (traffic + police phase)
-	-- lands; Studio key 6 still forces one for testing (DebugService).
-	OffersEnabled = false,
+	-- Getaway orders: PoliceService chases you (heat, escape: Config/PoliceConfig). Studio key 6
+	-- forces one for testing (DebugService). Busted = lose the fare, no other penalty.
+	OffersEnabled = true,
 	BustRadius = 20,
 	BustMaxSpeed = 6, -- player slower than this near police...
 	BustSeconds = 3, -- ...for this long = busted
-	ExpPenaltyFraction = 0.05, -- of current rank's EXP span; never de-ranks
-	CashFineFraction = 0.10, -- of wallet
-	CashFineCap = 25000,
 }
 
 GameConfig.Camera = {

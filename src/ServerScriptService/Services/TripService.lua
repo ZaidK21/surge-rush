@@ -514,8 +514,8 @@ local function board(player: Player, st, trip, car: Model)
 		Crashes = 0,
 	}))
 	if trip.Passenger.TriggersPolice then
-		remote("PoliceAlert"):FireClient(player, 1)
-		notify(player, "Error", "Getaway! Lose the police and reach the drop-off.")
+		GameEvents.PursuitStarted:Fire(player, trip.Dropoff.Stop)
+		notify(player, "Error", "Getaway! Lose the police, then reach the drop-off.")
 	end
 end
 
@@ -554,7 +554,8 @@ local function stepDropoff(player: Player, st, trip, now: number)
 	end
 	syncRiders(player, trip, owned) -- idempotent; also seats riders that finished spawning late
 
-	if now - trip.BoardedAt > trip.EtaSeconds * T.AbandonEtaFraction then
+	-- a getaway crew never gives up: the chase can take longer than any clock
+	if trip.Passenger.Category ~= "Criminal" and now - trip.BoardedAt > trip.EtaSeconds * T.AbandonEtaFraction then
 		cancelRide(player, st, "Your riders gave up and got out.")
 		return
 	end
@@ -562,6 +563,7 @@ local function stepDropoff(player: Player, st, trip, now: number)
 
 	local car, body = drivingCar(player)
 	if car and not car:GetAttribute("Frozen")
+		and (player:GetAttribute("Heat") or 0) == 0 -- lose the police first (PoliceService)
 		and MathUtil.FlatDistance(body.Position, trip.Dropoff.Stop) <= T.DropoffRadius
 		and body.AssemblyLinearVelocity.Magnitude <= T.DropoffMaxSpeed
 	then
@@ -806,8 +808,8 @@ local function onCancel(player: Player)
 end
 
 -- ── Public API ───────────────────────────────────────────────────────────────
--- For PoliceService (traffic + police phase): a getaway driver was caught. Ends the ride
--- (the crew is arrested, no pay) and fires GameEvents.Busted (ProgressService fines).
+-- For PoliceService: a getaway driver was caught. Ends the ride (the crew is arrested, no pay,
+-- no other penalty) and fires GameEvents.Busted.
 function TripService.Bust(player: Player): boolean
 	local st = states[player]
 	local trip = st and st.Trip
@@ -835,6 +837,13 @@ function TripService.ForceNextOffer(player: Player, passengerId: string): boolea
 	end
 	st.NextOfferAt = os.clock()
 	return true
+end
+
+-- Is the player on a getaway job with the crew aboard? (PoliceService ends a chase when not.)
+function TripService.HasGetaway(player: Player): boolean
+	local st = states[player]
+	local trip = st and st.Trip
+	return trip ~= nil and trip.Phase ~= "ToPickup" and trip.Passenger.Category == "Criminal"
 end
 
 function TripService.HasTrip(player: Player): boolean

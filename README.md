@@ -20,7 +20,8 @@ ReplicatedStorage
 │   ├── DistrictConfig           districts and the rank that sends orders there
 │   ├── PassengerConfig          passenger types (add one entry = new special passenger)
 │   ├── QuestConfig              daily + weekly quest pools
-│   └── PoliceConfig             (Phase 4) police tiers: speed, aggression, roadblocks
+│   ├── PoliceConfig             heat levels 1-3: police cars, roadblocks, speed; sight and escape rules
+│   └── TrafficConfig            AI traffic: count (fewer on phones), lanes, speeds
 ├── Shared/
 │   ├── Remotes                  creates/returns every RemoteEvent/RemoteFunction
 │   ├── Economy                  pure rules shared by client + server: prices, gates, EXP, streak, weeks
@@ -47,7 +48,7 @@ ServerScriptService
 │   ├── VehicleService           spawning, ownership, network owner, sanity checks
 │   ├── TripService              orders, pickup → drop-off, stop-hold check, ETA, crashes, stars, payout
 │   ├── Riders                   rider characters (spawn, board, sit, get out)
-│   ├── PoliceService            (Phase 4) pursuit + ambush AI, bust logic
+│   ├── PoliceService            getaway chases: heat, roadblocks, escape by line of sight, bust
 │   └── AntiExploitService       speed/teleport checks, remote rate limits
 └── PassengerBehaviors/          optional per-passenger hooks (UrgentTimer, Getaway…)
 
@@ -333,3 +334,35 @@ pavements or lamps, so riders there wait on the grass; the minimap draws buildin
 3. First trip: use a fresh profile (or set `Stats.Trips` to 0). On foot the tip says to get your car. In the car an
    order comes in about 4 s with 1 rider, close by. Tips change at pickup and drop-off; after the payout the tip
    points to the menu, then never shows again (also after a rejoin).
+
+## AI traffic and police
+
+| Where | File | Role |
+|---|---|---|
+| ReplicatedStorage/Config | TrafficConfig, PoliceConfig | traffic count (22, phones 9), lane offset, speeds; heat 1-3 (cars 2/3/4, roadblocks 0/1/2, speed 86/95/104), sight and escape times |
+| | GameConfig | `Criminal.OffersEnabled = true`; the cash and EXP fine on a bust is gone |
+| ReplicatedStorage/Shared | Traffic | lane geometry on the road graph (keep right, legs that join, corners) and the traffic simulation |
+| | BoxCar | placeholder bodies for traffic and police (anchored, moved with PivotTo) |
+| Services | PoliceService | the chase: starts on `GameEvents.PursuitStarted` (the crew boards), heat from time in sight, roadblocks on your route to the drop-off, escape = out of sight 4 s, bust = slow next to police 3 s -> `TripService.Bust` |
+| | TripService | fires `PursuitStarted`; the drop-off only completes at heat 0; getaway crews never give up; `HasGetaway` |
+| | ProgressService | a bust only tells you: no fare, no other penalty |
+| Controllers | TrafficController | runs the traffic around your camera with local car bodies |
+| | TripController | phone hint during a chase: "Lose the police ●●○", then "Out of sight 3" |
+| ServerScriptService/Tests | TrafficSpec, PoliceSpec | lanes, no U-turns, counter-clockwise roundabouts, a 40 s headless traffic run on the real map; heat, escape, bust rules |
+
+Traffic is local to each player: others don't see your traffic, the server sees none, so hitting traffic never
+counts as a crash on a trip. Crossing traffic at junctions drives through each other (no right-of-way yet), and
+police drive through traffic.
+
+### Studio checklist (traffic, police)
+
+1. Play. `[Tests] N passed, 0 failed`.
+2. Traffic: cars on every road, on the right-hand side, round the roundabouts counter-clockwise, slowing for
+   corners, stopping behind your car. On the phone emulator there are fewer. Headlights glow at night.
+3. Key 6, then accept the order and pick up the crew: 2 police cars come with flashing lights. The phone hint
+   says "Lose the police ●○○". The drop-off does not complete while they chase you.
+4. Stay in sight about 20 s: "Heat 2 · roadblocks ahead", a third car and a row of police across a road ahead.
+5. Break line of sight behind buildings: "Out of sight 4..1", then "You lost them. Head to the drop-off." Stop
+   at the drop-off: the job pays (no rating).
+6. Another getaway: stop next to a police car for 3 s: "Busted! The crew was arrested. No fare." Cash and EXP
+   are unchanged.

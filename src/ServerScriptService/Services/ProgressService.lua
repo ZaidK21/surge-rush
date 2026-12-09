@@ -17,7 +17,6 @@ local DriverPassConfig = require(ReplicatedStorage.Config.DriverPassConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Objectives = require(ReplicatedStorage.Shared.Objectives)
-local TripMath = require(ReplicatedStorage.Shared.TripMath)
 local DataService = require(script.Parent.DataService)
 local GameEvents = require(script.Parent.GameEvents)
 local DriverPassService = require(script.Parent.DriverPassService)
@@ -283,22 +282,9 @@ local function onCancelled(player: Player, s)
 	DataService.Changed(player)
 end
 
--- Caught on a getaway: cash fine + a slice of the rank bar (never de-ranks).
+-- Caught on a getaway: the job's fare is lost (TripService paid nothing). No other penalty.
 local function onBusted(player: Player)
-	local profile = DataService.Get(player)
-	if not profile then
-		return
-	end
-	local fine, expLost, ascendant = TripMath.BustPenalty(profile)
-	profile.Cash -= fine
-	if ascendant then
-		profile.AscExp -= expLost
-	else
-		profile.Exp -= expLost
-	end
-	Remotes.Get("Busted"):FireClient(player, fine, expLost)
-	notify(player, "Error", `Busted! Fined {fine} cash and {expLost} EXP.`)
-	DataService.Changed(player)
+	notify(player, "Error", "Busted! The crew was arrested. No fare.")
 end
 
 local function onEscape(player: Player)

@@ -13,7 +13,8 @@
 --   a ride cancelled AFTER pickup (by the driver, or the riders gave up). Stars = the rating
 --   the rider leaves (nil = this rider does not rate). No pay, no EXP.
 -- CriminalEscaped(player)
--- Busted(player)
+-- Busted(player) — caught on a getaway: the job ends with no fare (no other penalty)
+-- PursuitStarted(player, dropoff: Vector3) — a getaway crew boarded: PoliceService starts the chase
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Signal = require(ReplicatedStorage.Shared.Signal)
@@ -23,4 +24,5 @@ return {
 	TripCancelled = Signal.new(),
 	CriminalEscaped = Signal.new(),
 	Busted = Signal.new(),
+	PursuitStarted = Signal.new(),
 }

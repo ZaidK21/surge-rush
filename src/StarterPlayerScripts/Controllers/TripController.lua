@@ -15,6 +15,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
+local PoliceConfig = require(ReplicatedStorage.Config.PoliceConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MathUtil = require(ReplicatedStorage.Shared.MathUtil)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -188,6 +189,23 @@ local function stopHint(pos: Vector3, speed: number, target: Vector3, radius: nu
 	return away
 end
 
+-- During a getaway chase (player attributes Heat / PoliceSeen from PoliceService): the heat as
+-- filled dots, or the countdown to losing them while no police car can see you.
+local unseenSince = nil
+local function heatHint(): string?
+	local heat = player:GetAttribute("Heat") or 0
+	if heat <= 0 then
+		unseenSince = nil
+		return nil
+	end
+	if player:GetAttribute("PoliceSeen") ~= false then
+		unseenSince = nil
+		return "Lose the police " .. string.rep("●", heat) .. string.rep("○", #PoliceConfig.Heat - heat)
+	end
+	unseenSince = unseenSince or os.clock()
+	return `Out of sight {math.max(1, math.ceil(PoliceConfig.LoseSightSeconds - (os.clock() - unseenSince)))}`
+end
+
 local function live()
 	local pos, speed = GPSController.GetPosition()
 	local now = serverNow()
@@ -221,7 +239,7 @@ local function live()
 			Timer = if left >= 0 then Phone.Clock(left) else "Late " .. Phone.Clock(-left),
 			TimerColor = if left < 10 then Theme.Red else Theme.Sub,
 			Distance = fmt(distanceTo(info.Target, pos)),
-			Hint = stopHint(pos, speed, info.Target, T.DropoffRadius, T.DropoffMaxSpeed,
+			Hint = heatHint() or stopHint(pos, speed, info.Target, T.DropoffRadius, T.DropoffMaxSpeed,
 				"Dropping off…", "Come to a full stop", ""),
 			Bumps = info.Crashes or 0,
 		})

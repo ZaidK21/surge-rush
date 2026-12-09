@@ -79,6 +79,11 @@ Done in code, not yet verified in Studio:
   server (Open Cloud Luau execution, see below) and the server boots clean; the client parts (drops, tips) still
   need a look in Studio.
 
+- AI traffic and police (README "AI traffic and police"): client-side traffic on the road graph (keeps right,
+  counter-clockwise roundabouts, fewer cars on phones) and server police for getaway jobs (heat 1-3, roadblocks,
+  escape by line of sight, bust = no fare only). Getaway orders are on. Placeholder bodies. Tests pass on Roblox
+  servers, and a scripted chase there approached, raised heat, placed a roadblock, busted and escaped as designed.
+
 Cars converted: X7 and E-Class (luxury, the two reference cars) and the starter (Nissan Versa hatchback by
 Velrifea, CC-BY, `cars.json` key `eco_starter_versa`, stem `StarterSedan`, shown in game as "Pacer Sedan").
 
@@ -122,7 +127,6 @@ Run the tests on Roblox's servers without Studio: publish, then POST
 3. Verify Phase 2 in Studio (README checklist). Then the optional passenger behaviour modules in
    `ServerScriptService/PassengerBehaviors/` (hooks `OnPickup`, `OnTick`, `OnDropoff`; TripService runs without them).
 4. More cars (the owner downloads them; candidates in `docs/CAR_CANDIDATES.md`), then the map and buildings
-   (city pack), traffic and police cars. PoliceService calls `TripService.Bust(player)` when it catches a getaway
-   driver, and turns `GameConfig.Criminal.OffersEnabled` on.
+   (city pack), and real traffic and police bodies in place of `Shared/BoxCar`.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    one `DistrictAnchor` part per district, the credits screen, the game logo.

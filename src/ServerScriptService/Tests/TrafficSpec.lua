@@ -1,0 +1,109 @@
+--!nonstrict
+-- TrafficSpec — Shared/Traffic: lanes keep right and join up, cars never turn back while there
+-- is another way, roundabouts run counter-clockwise, and a headless run on the real map keeps
+-- every car on a road. Studio only (Tests/RunAll); needs the map (MapBuilder) for the last two.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Traffic = require(ReplicatedStorage.Shared.Traffic)
+local RoadGraph = require(ReplicatedStorage.Shared.RoadGraph)
+local TrafficConfig = require(ReplicatedStorage.Config.TrafficConfig)
+
+local function node(id, x, z, width)
+	return { Id = id, Position = Vector3.new(x, 0, z), Width = width or 28, Links = {} }
+end
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+return function(t)
+	t.test("traffic: never turns back while another road leads on; a dead end turns round", function()
+		local a, b, c, d = node("a", 0, 0), node("b", 0, -200), node("c", 200, -200), node("d", 0, -400)
+		b.Links = { a, c, d }
+		local rng = Random.new(1)
+		for _ = 1, 50 do
+			t.ok(Traffic.NextNode(a, b, rng) ~= a, "no U-turn at a junction")
+		end
+		c.Links = { b }
+		t.eq(Traffic.NextNode(b, c, rng), b, "dead end")
+	end)
+
+	t.test("traffic: legs join exactly and keep right", function()
+		local a, b, c, d = node("a", 0, 0), node("b", 0, -200), node("c", 200, -200), node("d", 200, -400)
+		local off = TrafficConfig.LaneOffset
+		local l1, l2 = Traffic.Leg(a, b, c, off), Traffic.Leg(b, c, d, off)
+		t.ok((l1[#l1] - l2[1]).Magnitude < 1e-4, "leg end = next leg start")
+		-- driving north (-Z), right is +X
+		t.ok(math.abs(l1[1].X - off) < 1e-4 and math.abs(l1[2].X - off) < 1e-4, "north-bound lane east of centre")
+		local cum = Traffic.Measure(l1)
+		local p0, dir0 = Traffic.At(l1, cum, 0)
+		t.ok((p0 - l1[1]).Magnitude < 1e-4 and dir0.Z < -0.99)
+		local pEnd = Traffic.At(l1, cum, 1e9)
+		t.ok((pEnd - l1[#l1]).Magnitude < 1e-4, "clamped at the end")
+	end)
+
+	local folder = ReplicatedStorage:FindFirstChild("RoadGraph")
+	if not folder then
+		return -- no map in this run
+	end
+	local graph = RoadGraph.FromFolder(folder)
+
+	t.test("traffic: roundabouts only lead counter-clockwise (seen from above, north up)", function()
+		local rings = {}
+		for _, n in graph.NodeList do
+			local hub = string.match(n.Id, "^(.-)_rb%d+$")
+			if hub then
+				rings[hub] = rings[hub] or {}
+				table.insert(rings[hub], n)
+			end
+		end
+		local count = 0
+		for hub, ring in rings do
+			local c = Vector3.zero
+			for _, n in ring do
+				c += n.Position / #ring
+			end
+			for _, n in ring do
+				for _, nb in n.Links do
+					if string.match(nb.Id, "^" .. hub .. "_rb") then
+						local r, v = n.Position - c, nb.Position - n.Position
+						-- north = -Z, so the map's 2D (x, y) is (X, -Z)
+						t.ok(r.X * -v.Z - -r.Z * v.X > 0, `{n.Id} -> {nb.Id} runs counter-clockwise`)
+						count += 1
+					end
+				end
+			end
+		end
+		t.ok(count > 0, "found roundabout links")
+	end)
+
+	t.test("traffic: a 40 s headless run keeps every car moving on a road", function()
+		local sim = Traffic.Sim.new(graph, TrafficConfig, TrafficConfig.Count, Random.new(7))
+		local focus = graph.NodeList[1].Position
+		local start = {}
+		for i = 1, 1200 do
+			sim:Step(1 / 30, focus, {})
+			if i == 1 then
+				for _, car in sim.Cars do
+					start[car] = car.Pos
+				end
+			end
+		end
+		local moved = 0
+		for _, car in sim.Cars do
+			t.ok(car.Pos and car.Pos == car.Pos, "a valid position")
+			local best = math.huge
+			for _, e in graph.Edges do
+				local a, b = flat(e.A.Position), flat(e.B.Position)
+				local ab, p = b - a, flat(car.Pos)
+				local s = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+				best = math.min(best, (p - (a + ab * s)).Magnitude - e.Width / 2)
+			end
+			t.ok(best < 2, `car {car.Index} is on a road ({best} studs off)`)
+			if start[car] and (car.Pos - start[car]).Magnitude > 50 then
+				moved += 1
+			end
+		end
+		t.ok(moved >= #sim.Cars * 0.6, `most cars drove on ({moved} of {#sim.Cars})`)
+	end)
+end

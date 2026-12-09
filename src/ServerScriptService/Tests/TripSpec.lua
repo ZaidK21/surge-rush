@@ -92,18 +92,6 @@ return function(t)
 		t.ok(not sawVip, "VipWeight 0 never meets a VIP")
 	end)
 
-	t.test("bust penalty: capped fine, EXP never below an empty bar", function()
-		local fine, exp, asc = TripMath.BustPenalty({ Cash = 1e6, Rank = 3, Exp = 1000, AscExp = 0 })
-		t.eq(fine, GameConfig.Criminal.CashFineCap)
-		t.eq(exp, 300, "5% of rank 3's 6000")
-		t.eq(asc, false)
-		local _, exp2 = TripMath.BustPenalty({ Cash = 100, Rank = 3, Exp = 100, AscExp = 0 })
-		t.eq(exp2, 100, "only what is in the bar")
-		local _, exp3, asc3 = TripMath.BustPenalty({ Cash = 0, Rank = 10, Exp = 0, AscExp = 50 })
-		t.eq(exp3, 50)
-		t.eq(asc3, true)
-	end)
-
 	t.test("districts: radius anchors win, otherwise the nearest anchor", function()
 		local anchors = {
 			{ Id = "surge_hub", Position = Vector3.new(148, 0, -148), Radius = 150 },
