@@ -166,6 +166,9 @@ def audit(scene, n_dirs=20000, log=print, crumb_area=0.06):
                 i = hit[2]
                 if glass[i]:
                     break                                   # a window: seeing out is intended
+                if nrm[i].dot(d) >= 0:                      # a two-sided panel: its front face shares this spot
+                    i = next((j for _, _, j, _ in tree.find_nearest_range(hit[0], 1e-4)
+                              if nrm[j].dot(d) < 0 and nrm[j].dot(nrm[i]) < -0.9), i)
                 if nrm[i].dot(d) < 0:                       # drawn: this is what the occupant sees
                     if isl[i] < crumb_area:
                         nc += 1

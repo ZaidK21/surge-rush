@@ -289,6 +289,63 @@ if "glass" in role_bm:
         bmesh.ops.delete(gbm, geom=_small, context="FACES")
     print(f"  {len(_small)} faces of small clear pieces (badge covers) turned into paint")
 
+
+def debadge(max_m=0.25, flush_m=0.04, thin_m=0.01, logo_m=0.1, min_faces=30):
+    """Badges on a body modelled as one mesh (names can't find them): small chrome pieces stuck on the paint
+    (lettering, model plates: paper thin; brand logos: small, on the centre line) become paint, a smooth debadged
+    panel. Only detailed pieces: long trim strips are split into 2-face segments, mirror glass and lamp bezels are thick."""
+    if "paint" not in role_bm:
+        return 0
+    from mathutils.bvhtree import BVHTree
+    paint = BVHTree.FromBMesh(role_bm["paint"])
+    n = 0
+    for role in ("chrome", "trim"):
+        bm = role_bm.get(role)
+        if not bm:
+            continue
+        bm.faces.ensure_lookup_table()
+        seen, picked = set(), []
+        for f0 in bm.faces:
+            if f0.index in seen:
+                continue
+            isl, st = [], [f0]
+            seen.add(f0.index)
+            while st:
+                f = st.pop()
+                isl.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index not in seen:
+                            seen.add(g.index)
+                            st.append(g)
+            vs = {v for f in isl for v in f.verts}
+            ext = [max(v.co[i] for v in vs) - min(v.co[i] for v in vs) for i in range(3)]
+            cx = (max(v.co.x for v in vs) + min(v.co.x for v in vs)) / 2
+            thin = min(ext) <= thin_m * spm
+            logo = role == "chrome" and abs(cx) < 0.05 * spm and max(ext) < logo_m * spm
+            # trim needs more detail: the X7's 1 cm black bits are inserts filling holes in its doors, not stickers
+            big_enough = len(isl) >= (min_faces if role == "chrome" else 100) and max(ext) >= (0.02 if role == "chrome" else 0.03) * spm
+            if not big_enough or max(ext) > max_m * spm or not (thin or logo):
+                continue
+            if all((paint.find_nearest(v.co, flush_m * spm)[0] is not None) for v in vs):
+                picked += isl
+        if picked:
+            tmp = bm.copy()
+            keep = {f.index for f in picked}
+            tmp.faces.ensure_lookup_table()
+            bmesh.ops.delete(tmp, geom=[f for f in tmp.faces if f.index not in keep], context="FACES")
+            me = bpy.data.meshes.new("tmp")
+            tmp.to_mesh(me)
+            tmp.free()
+            role_bm["paint"].from_mesh(me)
+            bpy.data.meshes.remove(me)
+            bmesh.ops.delete(bm, geom=picked, context="FACES")
+            n += len(picked)
+    return n
+
+
+print(f"  {debadge()} faces of badges stuck on the paint turned into paint")
+
 if STAGE == "roles":
     for r, bm in role_bm.items():
         to_obj("ROLE_" + r, bm)
@@ -634,6 +691,8 @@ def measure_b_pillar(y_from, y_to, step=0.04):
 
 
 _bp = measure_b_pillar(seat_y - 2.6, seat_y + 0.6)
+if not _bp or _bp[0] <= 0.12:  # short windshields put the first seat guess too far back: look forward to the windshield top
+    _bp = measure_b_pillar(seat_y - 2.6, ws_top_y - 0.3)
 b_pillar_y = SPEC.get("b_pillar_y") or (_bp[1] if _bp and _bp[0] > 0.12 else seat_y - 1.85)
 print(f"  B pillar at y {b_pillar_y:.2f}" + (f" ({_bp[0]:.2f} wide, measured)" if _bp else " (no window gap found: estimate)"))
 DOORS = SPEC.get("doors", 4)
@@ -1826,6 +1885,16 @@ def drop_generated_crumbs(min_area=0.06):
 
 
 print("  loose generated fragments removed", drop_generated_crumbs())
+
+# behind the rear seat back's top, up to the parcel shelf: the back stops short of a tall car's shelf and the slot
+# between them shows the bare boot. Added last: as a wall or an occluder it would change how the liner closes seams
+# and what the visibility passes cut (lesson 36). So nothing trims it: a band narrower than the rear bench, well above
+# the wheel houses, or it shows through the body.
+if cab.rear and scene.objects.get("Carpet"):
+    _z0 = cab.floor_z + 1.8
+    interior_kit.join([scene.objects["Carpet"], interior_kit.cube(
+        "Bulkhead", (0, cab.rear_seat_y - 1.15, (_z0 + cab.belt_z + 0.05) / 2),
+        (2 * cab.half_door - 0.6, 0.1, cab.belt_z + 0.05 - _z0))], "Carpet")
 
 # ----------------------------------------------------------------------------- 8. report, save, export
 for o in [o for o in scene.objects if o.type == "MESH" and not o.name.startswith(("Marker_", "Preview_"))]:
