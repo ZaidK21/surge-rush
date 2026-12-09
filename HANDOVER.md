@@ -88,25 +88,19 @@ Done in code, not yet verified in Studio:
 Cars converted: X7 and E-Class (luxury, the two reference cars) and the starter (Nissan Versa hatchback by
 Velrifea, CC-BY, `cars.json` key `eco_starter_versa`, stem `StarterSedan`, shown in game as "Pacer Sedan").
 
-### The starter car: what is left
+### The starter car: status (Dec 9)
 
-Outside is finished (debadged, lamps split, wheels straightened, modelled alloys replace texture-only rims).
-The source has no interior; our kit and the cabin liner fill it. The interior audit is over its limit:
-`INTERIOR_AUDIT leaks=1.92` (limit 1.0; X7 0.41, E-Class 0.28). Remaining leak spots (studs, car frame):
-- right front door, above the door card, x +2.56 y -0.4..0 z 2.1-2.4 (holes in the dark band between the door
-  card top and the window line; the left side is fine, so the source is asymmetric there);
-- driver-side roof corner at the windshield top, x -1.92 y +0.36 z 4.28;
-- rear boot floor, x 0 y -6.31 z 1.53 (seen from the rear seats).
+Interior audit passes: `INTERIOR_AUDIT leaks=0.91 crumbs=0.01` (limit 1.0 / 0.5; was 1.92 / 0.05). Three generic
+fixes did it (lessons 32-33): the liner's rear cut follows the body (the hatch's boot floor was cut off), a last
+debris pass removes generated fragments an occupant sees, and faces reaching into a wheel house are split before
+they are squashed out of it. Outside hole check `QA_TOTAL 276` (was 440): a little magenta in one rear spoke gap
+and at the ends of the front grille. The rear wheels' lower spokes show the ground behind (no wheel house below
+the axle), like a real car.
 
-Outside hole check: `QA_TOTAL 440` (magenta in `blender/exports/review/StarterSedan_qa.png`). Since the rims became
-open-spoke alloys you can see through them: at the front, cabin kit parts show through the spokes and at the top of
-the arches (the source has no inner front wheel arch); at the rear, sky shows through (nothing behind the rim).
-Look at `wheel_tubs()` in `convert_car.py`: every wheel needs a closed, dark wheel house behind its rim.
-Smaller: a little magenta at the ends of the front grille.
-
-Tried and reverted (both made the reference cars worse, see lesson 31): ignoring "far" holes in the liner's
-eye-hole rule, and an inside gasket strip around every glass edge. Rule: every pipeline change re-runs all three
-cars (`lux_bmw_x7`, `lux_mb_w212`, `eco_starter_versa`) and no audit number may get worse.
+Reference cars after the same change (leaks / crumbs / QA px): E-Class 0.28 / 0.01 / 1052 (was 0.28 / 0.13 / 1206),
+X7 0.41 / 0.12 / 47 (unchanged). Rule: every pipeline change re-runs all three cars (`lux_bmw_x7`, `lux_mb_w212`,
+`eco_starter_versa`) and no audit number may get worse. Test a change on copies (a temporary `cars.json` key with
+another stem) so the real exports stay intact. The X7 is an internal test car only (BeamNG origin): never publish it.
 
 Cloud test place (private experience "Surge Rush TEST"): universe `10781076194`, start place `133556933927377`.
 The Open Cloud key is a network secret on the owner's Default cloud environment (header `x-api-key`, host
@@ -122,12 +116,13 @@ Run the tests on Roblox's servers without Studio: publish, then POST
 
 ## Next steps, in order
 
-1. Close the starter's three leak spots (generic fix, all three cars re-run).
+1. Convert the remaining cars class by class (all downloaded, see `docs/CAR_CANDIDATES.md`; Economy first).
 2. Verify v3 in Studio (README "Studio checklist (v3)", then "Studio checklist (menu)"), on PC, a gamepad and
    the phone emulator. Later: rim style meshes (only the rim colour shows now), a roundabout exit card.
 3. Verify Phase 2 in Studio (README checklist). Then the optional passenger behaviour modules in
    `ServerScriptService/PassengerBehaviors/` (hooks `OnPickup`, `OnTick`, `OnDropoff`; TripService runs without them).
-4. More cars (the owner downloads them; candidates in `docs/CAR_CANDIDATES.md`), then the map and buildings
-   (city pack), and real traffic and police bodies in place of `Shared/BoxCar`.
+4. The map and buildings (City Pack: per-model licences on poly.pizza still unchecked; the site blocks automated
+   requests, so the owner sends the pack or its licence list), and real traffic and police bodies in place of
+   `Shared/BoxCar` (models downloaded: Phoenix 455 Interceptor, Fairheaven LT '80, generic passenger car pack).
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    one `DistrictAnchor` part per district, the credits screen, the game logo.
