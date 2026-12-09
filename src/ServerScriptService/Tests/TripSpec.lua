@@ -1,0 +1,138 @@
+--!nonstrict
+-- TripSpec — rules in Shared/TripMath, Shared/Districts and Economy.TunedStats. Studio only (Tests/RunAll).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TripMath = require(ReplicatedStorage.Shared.TripMath)
+local Districts = require(ReplicatedStorage.Shared.Districts)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local GameConfig = require(ReplicatedStorage.Config.GameConfig)
+
+local function near(a: number, b: number): boolean
+	return math.abs(a - b) < 1e-6
+end
+
+-- roll() that returns the given numbers in order
+local function rolls(...)
+	local list, i = { ... }, 0
+	return function()
+		i += 1
+		return list[i]
+	end
+end
+
+return function(t)
+	t.test("rating -> fare multiplier follows the curve and clamps", function()
+		t.ok(near(TripMath.RatingMultiplier(5.0), 1.25), "5.0")
+		t.ok(near(TripMath.RatingMultiplier(4.0), 1.0), "4.0")
+		t.ok(near(TripMath.RatingMultiplier(4.25), 1.05), "4.25 halfway")
+		t.ok(near(TripMath.RatingMultiplier(2.0), 0.8), "2.0 halfway")
+		t.ok(near(TripMath.RatingMultiplier(0.5), 0.7), "below the curve")
+		t.ok(near(TripMath.RatingMultiplier(9), 1.25), "above the curve")
+	end)
+
+	t.test("ETA = (base + route / speed) * passenger factor", function()
+		t.ok(near(TripMath.EtaSeconds(700, 1), 8 + 10), "700 studs")
+		t.ok(near(TripMath.EtaSeconds(1400, 0.75), (8 + 20) * 0.75), "airport rush")
+	end)
+
+	t.test("stars: crashes, lateness, strictness, leniency", function()
+		t.eq(TripMath.Stars(0, 0.9, 1, 0), 5, "clean and on time")
+		t.eq(TripMath.Stars(0, GameConfig.Trip.EtaGraceFactor, 1, 0), 5, "exactly at the on-time limit")
+		t.eq(TripMath.Stars(1, 1.0, 1, 0), 5, "one bump is forgiven (4.5 rounds up)")
+		t.eq(TripMath.Stars(2, 1.0, 1, 0), 4, "two bumps")
+		t.eq(TripMath.Stars(1, 1.0, 2, 0), 4, "a VIP notices one bump")
+		t.eq(TripMath.Stars(2, 1.0, 1, 0.5), 5, "a lenient car halves the penalty")
+		t.eq(TripMath.Stars(0, 1.45, 1, 0), 4, "20% past the limit")
+		t.eq(TripMath.Stars(0, 3.25, 1, 0), 1, "never below 1")
+		t.eq(TripMath.Stars(10, 3.25, 0, 0), 5, "getaway crews don't rate")
+	end)
+
+	t.test("fare = (base + km * per km) * payout * multipliers", function()
+		t.eq(TripMath.Fare(1.5, 1, 1), 230)
+		t.eq(TripMath.Fare(2.0, 1.6, 1.25), 580)
+		t.eq(TripMath.Fare(0, 1, 1), GameConfig.Progression.BaseFare)
+	end)
+
+	t.test("tips: only 4-5 stars, chance + car bonus, range of the fare", function()
+		t.eq(TripMath.Tip(1000, 3, 1, { 0.1, 0.1 }, 0, rolls(0, 0.5)), 0, "3 stars never tip")
+		t.eq(TripMath.Tip(1000, 5, 1, { 0.1, 0.1 }, 0, rolls(0.5, 0.5)), 100, "sure tipper")
+		t.eq(TripMath.Tip(1000, 5, 0.2, { 0.1, 0.1 }, 0, rolls(0.5, 0.5)), 0, "roll above the chance")
+		t.eq(TripMath.Tip(1000, 5, 0.2, { 0.1, 0.1 }, 0.4, rolls(0.5, 0.5)), 100, "car tip bonus raises the chance")
+		t.eq(TripMath.Tip(1000, 4, 1, { 0, 1.5 }, 0, rolls(0, 0.5)), 750, "mystery rider range")
+		t.eq(TripMath.Tip(1000, 5, 0, { 0, 0 }, 0.3, rolls(0, 0.9)), 0, "getaway range is zero")
+	end)
+
+	t.test("base EXP scales with passenger and rank", function()
+		t.eq(TripMath.BaseExp(1, 1.0), GameConfig.Progression.BaseTripExp)
+		t.eq(TripMath.BaseExp(3, 1.4), 55)
+	end)
+
+	t.test("party size follows the weights and the cap", function()
+		t.eq(TripMath.RiderCount(1, 0.99), 1, "one seat")
+		t.eq(TripMath.RiderCount(3, 0.0), 1)
+		t.eq(TripMath.RiderCount(3, 0.59), 1)
+		t.eq(TripMath.RiderCount(3, 0.61), 2)
+		t.eq(TripMath.RiderCount(3, 0.99), 3)
+		t.eq(TripMath.RiderCount(2, 0.99), 2, "capped at 2")
+		t.eq(TripMath.RiderCount(0, 0.5), 1, "never zero")
+	end)
+
+	t.test("passenger choice respects rank, VIP weight and the criminal switch", function()
+		local rng = Random.new(7)
+		for _ = 1, 200 do
+			t.eq(TripMath.PickPassenger(1, nil, 1, 1, true, rng).Id, "standard", "rank 1 only meets commuters")
+		end
+		local sawCriminal, sawVip = false, false
+		for _ = 1, 400 do
+			local p = TripMath.PickPassenger(3, nil, 0, 1, false, rng)
+			sawCriminal = sawCriminal or p.Category == "Criminal"
+			sawVip = sawVip or p.Id == "vip"
+		end
+		t.ok(not sawCriminal, "no getaway jobs while criminal offers are off")
+		t.ok(not sawVip, "VipWeight 0 never meets a VIP")
+	end)
+
+	t.test("bust penalty: capped fine, EXP never below an empty bar", function()
+		local fine, exp, asc = TripMath.BustPenalty({ Cash = 1e6, Rank = 3, Exp = 1000, AscExp = 0 })
+		t.eq(fine, GameConfig.Criminal.CashFineCap)
+		t.eq(exp, 300, "5% of rank 3's 6000")
+		t.eq(asc, false)
+		local _, exp2 = TripMath.BustPenalty({ Cash = 100, Rank = 3, Exp = 100, AscExp = 0 })
+		t.eq(exp2, 100, "only what is in the bar")
+		local _, exp3, asc3 = TripMath.BustPenalty({ Cash = 0, Rank = 10, Exp = 0, AscExp = 50 })
+		t.eq(exp3, 50)
+		t.eq(asc3, true)
+	end)
+
+	t.test("districts: radius anchors win, otherwise the nearest anchor", function()
+		local anchors = {
+			{ Id = "surge_hub", Position = Vector3.new(148, 0, -148), Radius = 150 },
+			{ Id = "downtown", Position = Vector3.new(0, 0, 0) },
+			{ Id = "old_town", Position = Vector3.new(-444, 0, 444) },
+			{ Id = "expressway", Position = Vector3.new(2300, 0, -700), Radius = 850 },
+		}
+		t.eq(Districts.At(Vector3.new(148, 0, -100), anchors), "surge_hub")
+		t.eq(Districts.At(Vector3.new(100, 0, 100), anchors), "downtown")
+		t.eq(Districts.At(Vector3.new(-600, 0, 600), anchors), "old_town")
+		t.eq(Districts.At(Vector3.new(2100, 0, -500), anchors), "expressway")
+		t.eq(Districts.At(Vector3.new(5, 0, 5), {}), Districts.Fallback, "no anchors")
+	end)
+
+	t.test("tuned stats: Engine scales speed, Comfort and perks add to tips", function()
+		local car = Economy.NewCarRecord("starter_sedan")
+		car.Tune.Engine = 10
+		car.Tune.Comfort = 5
+		car.Perks = { TipBonus = 0.03 }
+		local base = Economy.TunedStats("starter_sedan", nil)
+		local s = Economy.TunedStats("starter_sedan", car)
+		t.ok(near(s.TopSpeed, base.TopSpeed * 1.1), "TopSpeed +10%")
+		t.ok(near(s.TipBonus, base.TipBonus + 0.05 + 0.03), "TipBonus")
+		t.ok(near(s.RatingLeniency, base.RatingLeniency + 0.05), "RatingLeniency")
+		t.ok(near(s.Durability, base.Durability), "Armor 0")
+		t.eq(Economy.TunedStats("nope", nil), nil)
+	end)
+
+	t.test("route length is flat", function()
+		t.ok(near(TripMath.RouteLength({ Vector3.new(0, 0, 0), Vector3.new(3, 50, 4), Vector3.new(3, 0, 14) }), 15))
+	end)
+end

@@ -1,0 +1,285 @@
+--!nonstrict
+-- VehicleService (ModuleScript) — ServerScriptService/Services/VehicleService
+-- Spawns one car per player, gives the driver network ownership (lag-free driving),
+-- and sanity-checks the car's motion (speed + teleport) because the client simulates it.
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local RoadGraph = require(ReplicatedStorage.Shared.RoadGraph)
+local MathUtil = require(ReplicatedStorage.Shared.MathUtil)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local CarLook = require(ReplicatedStorage.Shared.CarLook)
+local VehicleFactory = require(script.Parent.VehicleFactory)
+local MapBuilder = require(script.Parent.MapBuilder)
+
+local VehicleService = {}
+
+local SPAWN_COOLDOWN = 3
+local CHECK_INTERVAL = 0.5
+local DEFAULT_VEHICLE = "starter_sedan"
+local DataService = require(script.Parent.DataService)
+
+local cars: { [Player]: Model } = {}
+local guard = {}
+local lastSpawn = {}
+local styleKey: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- last look + tune applied to a car
+local graph
+local vehiclesFolder
+
+local applyStyle -- forward declaration (defined above Spawn)
+
+local function owns(player: Player, vehicleId: string): boolean
+	local profile = DataService.Get(player)
+	if not profile then
+		return vehicleId == DEFAULT_VEHICLE -- profile still loading: allow the starter
+	end
+	return profile.Owned[vehicleId] == true
+end
+
+local function uprightAt(pos: Vector3, look: Vector3): CFrame
+	local flat = MathUtil.FlatUnit(look)
+	return CFrame.lookAt(pos, pos + flat)
+end
+
+function VehicleService.GetCar(player: Player): Model?
+	return cars[player]
+end
+
+function VehicleService.Despawn(player: Player)
+	local car = cars[player]
+	cars[player] = nil
+	guard[player] = nil
+	if car then
+		car:Destroy()
+	end
+end
+
+-- Nearest road (within 500 studs) in the right-hand lane, else the Hub pad.
+local function findSpawnCFrame(player: Player): CFrame
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and graph then
+		local node = graph:Nearest(root.Position)
+		if node and MathUtil.FlatDistance(node.Position, root.Position) < 500 and #node.Links > 0 then
+			local other = node.Links[1]
+			for _, l in node.Links do
+				if MathUtil.FlatDistance(l.Position, root.Position) < MathUtil.FlatDistance(other.Position, root.Position) then
+					other = l
+				end
+			end
+			local dir = MathUtil.FlatUnit(other.Position - node.Position)
+			local right = Vector3.new(-dir.Z, 0, dir.X)
+			local pos = node.Position + dir * (node.Width / 2 + 12) + right * (node.Width * 0.375) + Vector3.new(0, 3.5, 0)
+			return CFrame.lookAt(pos, pos + dir)
+		end
+	end
+	return MapBuilder.HubPadCFrame * CFrame.new(0, 3.5, 0)
+end
+
+-- Tuning (Engine / Armor: the chassis and the speed guard read these attributes) and the Look
+-- (paint, finish, rims, underglow, roof sign: Shared/CarLook) of the player's saved car record.
+-- Cheap to call often: it only touches the car when the record changed.
+function applyStyle(player: Player, car: Model)
+	local vehicleId = car:GetAttribute("VehicleId")
+	local profile = DataService.Get(player)
+	local record = profile and profile.Cars[vehicleId]
+	local look = record and record.Look or {}
+	local tune = record and record.Tune or {}
+	local key = table.concat({ tostring(look.Paint), tostring(look.Finish), tostring(look.Rims), tostring(look.Underglow),
+		tostring(look.RoofSign), tostring(tune.Engine), tostring(tune.Armor), tostring(tune.Comfort) }, "|")
+	if styleKey[car] == key then
+		return
+	end
+	styleKey[car] = key
+	local tuned = Economy.TunedStats(vehicleId, record)
+	if tuned then
+		car:SetAttribute("TopSpeed", tuned.TopSpeed)
+		car:SetAttribute("Acceleration", tuned.Acceleration)
+		car:SetAttribute("Durability", tuned.Durability)
+	end
+	CarLook.Apply(car, vehicleId, look)
+end
+
+function VehicleService.Spawn(player: Player, vehicleId: string, at: CFrame?)
+	if not owns(player, vehicleId) then
+		return
+	end
+	local now = os.clock()
+	if lastSpawn[player] and now - lastSpawn[player] < SPAWN_COOLDOWN then
+		return
+	end
+	lastSpawn[player] = now
+
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return
+	end
+
+	local cf = at or findSpawnCFrame(player)
+	VehicleService.Despawn(player)
+	local car = VehicleFactory.Build(vehicleId, player)
+	if not car then
+		return
+	end
+	applyStyle(player, car)
+	car:PivotTo(cf)
+	car.Parent = vehiclesFolder
+	local body = car.PrimaryPart
+	body:SetNetworkOwner(player)
+	pcall(function()
+		car.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+		car:AddPersistentPlayer(player)
+	end)
+	cars[player] = car
+	guard[player] = { LastPos = body.Position, LastValid = cf, LastTime = os.clock(), Strikes = 0 }
+
+	local seat = car:FindFirstChild("DriverSeat")
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Drive"
+	prompt.ObjectText = car.Name
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = seat
+	prompt.Triggered:Connect(function(who)
+		local h = who.Character and who.Character:FindFirstChildOfClass("Humanoid")
+		if who == player and h and seat.Occupant == nil then
+			seat:Sit(h)
+		end
+	end)
+	-- Only the owner may drive; anyone else is ejected.
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local occ = seat.Occupant
+		prompt.Enabled = occ == nil
+		if occ and occ.Parent ~= player.Character then
+			local weld = seat:FindFirstChild("SeatWeld")
+			if weld then
+				weld:Destroy()
+			end
+		end
+	end)
+	task.defer(function()
+		if hum.Parent and car.Parent then
+			seat:Sit(hum)
+		end
+	end)
+end
+
+local function freezeAndReturn(player: Player, car: Model, st, reason: string)
+	st.Strikes += 1
+	warn(string.format("[VehicleService] %s: %s (strike %d)", player.Name, reason, st.Strikes))
+	local body = car.PrimaryPart
+	car:SetAttribute("Frozen", true)
+	body:SetNetworkOwner(nil)
+	body.AssemblyLinearVelocity = Vector3.zero
+	body.AssemblyAngularVelocity = Vector3.zero
+	car:PivotTo(st.LastValid)
+	st.LastPos = st.LastValid.Position
+	task.delay(1, function()
+		if car.Parent and cars[player] == car then
+			body:SetNetworkOwner(player)
+			car:SetAttribute("Frozen", false)
+		end
+	end)
+	-- TODO (later phase): repeated strikes -> flag for review / kick.
+end
+
+local function checkCar(player: Player, car: Model, st)
+	local body = car.PrimaryPart
+	if not body or car:GetAttribute("Frozen") then
+		st.LastTime = os.clock()
+		return
+	end
+	local now = os.clock()
+	local dt = now - st.LastTime
+	st.LastTime = now
+	local top = car:GetAttribute("TopSpeed") or 100
+	local pos = body.Position
+	local moved = MathUtil.FlatDistance(pos, st.LastPos)
+	local allowed = (top * 1.5 + 40) * dt + 25 -- generous: drops, ramps, the R reset
+	local flatSpeed = (body.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+	st.LastPos = pos
+	if moved > allowed then
+		freezeAndReturn(player, car, st, string.format("moved %.0f studs in %.2fs", moved, dt))
+	elseif flatSpeed > top * 1.4 + 25 then
+		freezeAndReturn(player, car, st, string.format("speed %.0f > limit", flatSpeed))
+	elseif pos.Y < Workspace.FallenPartsDestroyHeight + 50 then
+		freezeAndReturn(player, car, st, "fell out of the world")
+	else
+		st.LastValid = uprightAt(pos + Vector3.new(0, 2, 0), body.CFrame.LookVector)
+	end
+end
+
+function VehicleService.Start()
+	vehiclesFolder = Instance.new("Folder")
+	vehiclesFolder.Name = "Vehicles"
+	vehiclesFolder.Parent = Workspace
+
+	local graphFolder = ReplicatedStorage:WaitForChild("RoadGraph")
+	graph = RoadGraph.FromFolder(graphFolder)
+
+	local function onPlayer(player: Player)
+		player:SetAttribute("EquippedVehicle", DEFAULT_VEHICLE)
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, p in Players:GetPlayers() do
+		task.spawn(onPlayer, p)
+	end
+	-- The saved choice of car (ShopService EquipVehicle / BuyVehicle) drives the kiosk.
+	local function syncEquipped(player: Player)
+		local profile = DataService.Get(player)
+		if profile and profile.Owned[profile.Equipped] then
+			player:SetAttribute("EquippedVehicle", profile.Equipped)
+		end
+	end
+	DataService.Loaded:Connect(syncEquipped)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, p in Players:GetPlayers() do
+				syncEquipped(p)
+				local car = cars[p]
+				if car and car.Parent then
+					applyStyle(p, car) -- a new paint or tune level shows within a second
+				end
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		VehicleService.Despawn(player)
+		lastSpawn[player] = nil
+	end)
+
+	Remotes.Get("SpawnVehicle").OnServerEvent:Connect(function(player, vehicleId)
+		if typeof(vehicleId) ~= "string" then
+			return
+		end
+		VehicleService.Spawn(player, vehicleId, nil)
+	end)
+
+	local kiosk = MapBuilder.HubKiosk
+	if kiosk then
+		kiosk:FindFirstChildOfClass("ProximityPrompt").Triggered:Connect(function(player)
+			VehicleService.Spawn(player, player:GetAttribute("EquippedVehicle") or DEFAULT_VEHICLE, MapBuilder.HubPadCFrame * CFrame.new(0, 3.5, 0))
+		end)
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(CHECK_INTERVAL)
+			for player, car in cars do
+				local st = guard[player]
+				if st and car.Parent then
+					checkCar(player, car, st)
+				end
+			end
+		end
+	end)
+end
+
+return VehicleService

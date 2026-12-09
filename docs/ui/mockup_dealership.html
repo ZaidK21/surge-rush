@@ -1,0 +1,184 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{
+  --graphite:#1E2124; --ink:#121417; --panel:#1A1D20; --line:rgba(242,239,234,.10);
+  --off:#F2EFEA; --mute:#8A8F94; --amber:#F2A33A; --amber-d:#C9822A; --red:#D8443A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;font-family:"Inter Display",sans-serif;color:var(--off);
+  background:
+   radial-gradient(1100px 420px at 50% 86%, rgba(242,163,58,.16), transparent 70%),
+   radial-gradient(900px 700px at 50% 40%, #2a2e33 0%, #16181b 62%, #0e1013 100%);}
+/* faint showroom wall panels */
+.wall{position:absolute;inset:0 0 38% 0;background:repeating-linear-gradient(90deg,transparent 0 238px,rgba(255,255,255,.025) 238px 240px);
+  mask-image:linear-gradient(#000 40%,transparent)}
+/* ── top bar ── */
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;padding:0 56px;
+  background:linear-gradient(#0e1013ee,#0e101300)}
+.brand{font-weight:900;font-style:italic;font-size:22px;letter-spacing:.5px;margin-right:44px;white-space:nowrap}
+.brand b{color:var(--amber)}
+.key{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:6px;
+  border:1.5px solid rgba(242,239,234,.35);font:700 14px "Inter Display";color:var(--off);opacity:.8}
+.tabs{display:flex;align-items:center;gap:6px;margin:0 10px}
+.tab{isolation:isolate;font-weight:800;font-style:italic;font-size:19px;letter-spacing:.6px;padding:12px 22px;color:rgba(242,239,234,.55);
+  text-transform:uppercase;position:relative}
+.tab.on{color:var(--graphite)}
+.tab.on::before{content:"";position:absolute;inset:4px 0;background:var(--amber);transform:skewX(-14deg);z-index:-1;border-radius:3px}
+.tab .dot{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.right{margin-left:auto;display:flex;align-items:center;gap:28px}
+.rank{display:flex;align-items:center;gap:14px}
+.badge{width:46px;height:46px;display:grid;place-items:center;font:900 italic 20px "Inter Display";color:var(--graphite);
+  background:var(--off);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.rank .t{font:800 italic 15px "Inter Display";letter-spacing:.8px}
+.rank .bar{width:170px;height:5px;background:rgba(242,239,234,.14);border-radius:3px;margin-top:7px;overflow:hidden}
+.rank .bar i{display:block;height:100%;width:64%;background:var(--amber)}
+.rank .s{font:500 12px "Inter Display";color:var(--mute);margin-top:5px}
+.cash{font:900 italic 30px "Inter Display";letter-spacing:.3px}
+.cash span{color:var(--amber);margin-right:2px}
+/* ── class rail ── */
+.rail{position:absolute;left:56px;top:150px;width:300px}
+.rail h6{font:700 12px "Inter Display";letter-spacing:2.4px;color:var(--mute);margin-bottom:18px}
+.cls{position:relative;padding:14px 0 14px 22px;border-left:3px solid var(--line)}
+.cls .n{font:900 italic 27px "Inter Display";letter-spacing:.2px}
+.cls .m{font:500 13px "Inter Display";color:var(--mute);margin-top:3px}
+.cls.on{border-left-color:var(--amber)}
+.cls.on .n{color:var(--off)}
+.cls.lock .n{color:rgba(242,239,234,.32)}
+.cls.lock .m{color:rgba(138,143,148,.75)}
+.cls svg{position:absolute;right:0;top:22px;opacity:.55}
+.perk{margin-top:30px;padding:18px 18px 18px 20px;background:rgba(14,16,19,.55);border:1px solid var(--line);border-radius:10px}
+.perk .k{font:700 11px "Inter Display";letter-spacing:2.2px;color:var(--amber)}
+.perk p{font:500 15px/1.45 "Inter Display";margin-top:8px;color:rgba(242,239,234,.86)}
+/* ── hero ── */
+.stage{position:absolute;left:330px;right:560px;top:120px;height:640px}
+.floor{position:absolute;left:10%;right:10%;bottom:150px;height:120px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(242,239,234,.10),transparent);border:1px solid rgba(242,239,234,.06)}
+.floor::after{content:"";position:absolute;inset:18% 12%;border-radius:50%;border:1px dashed rgba(242,163,58,.28)}
+.car{position:absolute;left:50%;bottom:34px;width:1120px;transform:translateX(-50%);filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
+.rot{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:600 12px "Inter Display";letter-spacing:2px;color:var(--mute);
+  display:flex;gap:10px;align-items:center}
+/* ── spec panel ── */
+.spec{position:absolute;right:56px;top:140px;width:470px}
+.tag{display:inline-block;font:800 italic 13px "Inter Display";letter-spacing:1.6px;color:var(--graphite);background:var(--off);
+  padding:5px 12px;transform:skewX(-12deg)}
+.tag span{display:inline-block;transform:skewX(12deg)}
+.name{font:900 italic 84px/0.95 "Inter Display";letter-spacing:-1.5px;margin-top:16px;text-transform:uppercase}
+.desc{font:500 17px/1.45 "Inter Display";color:rgba(242,239,234,.72);margin-top:14px}
+.price{display:flex;align-items:baseline;gap:14px;margin-top:22px}
+.price b{font:900 italic 44px "Inter Display"}
+.price small{font:600 14px "Inter Display";color:var(--mute)}
+.stats{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.st{display:grid;grid-template-columns:130px 1fr 44px;align-items:center;gap:16px;height:38px}
+.st .l{font:700 13px "Inter Display";letter-spacing:1.4px;color:var(--mute);text-transform:uppercase}
+.seg{display:flex;gap:4px}
+.seg i{flex:1;height:10px;background:rgba(242,239,234,.12);transform:skewX(-20deg)}
+.seg i.f{background:var(--off)}
+.seg i.h{background:linear-gradient(90deg,var(--off) 50%,rgba(242,239,234,.12) 50%)}
+.st .v{font:800 italic 18px "Inter Display";text-align:right}
+.chips{display:flex;gap:10px;margin-top:18px}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:rgba(14,16,19,.55);border:1px solid var(--line);
+  font:600 13px "Inter Display";color:rgba(242,239,234,.85)}
+.buy{margin-top:28px;display:flex;align-items:center;justify-content:space-between;height:70px;padding:0 28px;background:var(--amber);color:var(--graphite);
+  clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.buy b{font:900 italic 24px "Inter Display";letter-spacing:.8px}
+.buy .key{border-color:rgba(30,33,36,.55);color:var(--graphite)}
+.after{font:500 13px "Inter Display";color:var(--mute);margin-top:12px}
+/* ── strip ── */
+.strip{position:absolute;left:56px;right:56px;bottom:40px;display:flex;gap:16px;align-items:flex-end}
+.tile{position:relative;width:286px;height:176px;background:linear-gradient(#24282d,#1a1d20);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tile img{position:absolute;left:50%;top:6px;width:330px;transform:translateX(-50%)}
+.tile .ghost{position:absolute;left:50%;top:34px;transform:translateX(-50%);opacity:.18}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,#0e1013 60%);display:flex;justify-content:space-between;align-items:flex-end}
+.tile .cap b{font:800 italic 17px "Inter Display";text-transform:uppercase}
+.tile .cap span{font:700 14px "Inter Display";color:rgba(242,239,234,.75)}
+.tile.on{height:196px;border:2px solid var(--amber);box-shadow:0 0 0 4px rgba(242,163,58,.15)}
+.own{position:absolute;top:10px;left:10px;font:800 11px "Inter Display";letter-spacing:1.6px;padding:4px 8px;border-radius:4px;background:rgba(242,239,234,.92);color:var(--graphite)}
+.drive{position:absolute;top:10px;left:10px;font:800 11px "Inter Display";letter-spacing:1.6px;padding:4px 8px;border-radius:4px;background:var(--amber);color:var(--graphite)}
+.hints{margin-left:auto;display:flex;flex-direction:column;gap:12px;align-items:flex-end;padding-bottom:6px;font:600 14px "Inter Display";color:rgba(242,239,234,.7)}
+.hints div{display:flex;align-items:center;gap:10px}
+.toast{position:absolute;right:56px;top:112px;display:none}
+</style></head><body>
+<div class="wall"></div>
+
+<div class="top">
+  <div class="brand">SURGE <b>RUSH</b></div>
+  <span class="key">Q</span>
+  <div class="tabs">
+    <div class="tab on">Dealership</div>
+    <div class="tab">Garage</div>
+    <div class="tab">Driver Pass<span class="dot"></span></div>
+    <div class="tab">Quests<span class="dot"></span></div>
+    <div class="tab">Leaderboards</div>
+    <div class="tab">Store</div>
+  </div>
+  <span class="key">E</span>
+  <div class="right">
+    <div class="rank">
+      <div class="badge">3</div>
+      <div><div class="t">APPRENTICE · TIER II</div><div class="bar"><i></i></div><div class="s">3,840 / 6,000 EXP</div></div>
+    </div>
+    <div class="cash"><span>$</span>61,400</div>
+  </div>
+</div>
+
+<div class="rail">
+  <h6>CLASSES</h6>
+  <div class="cls"><div class="n">ECONOMY</div><div class="m">5 cars · 2 owned</div></div>
+  <div class="cls on"><div class="n">COMFORT &amp; SUV</div><div class="m">5 cars · 1 owned</div></div>
+  <div class="cls lock"><div class="n">VINTAGE</div><div class="m">Opens at rank 4 · Adept</div>
+    <svg width="18" height="22" viewBox="0 0 18 22" fill="none" stroke="#F2EFEA" stroke-width="2"><rect x="2" y="10" width="14" height="10" rx="2"/><path d="M5 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <div class="cls lock"><div class="n">LUXURY</div><div class="m">Opens at rank 5 · Vanguard</div>
+    <svg width="18" height="22" viewBox="0 0 18 22" fill="none" stroke="#F2EFEA" stroke-width="2"><rect x="2" y="10" width="14" height="10" rx="2"/><path d="M5 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <div class="cls lock"><div class="n">SUPER</div><div class="m">Opens at rank 8 · Grandmaster</div>
+    <svg width="18" height="22" viewBox="0 0 18 22" fill="none" stroke="#F2EFEA" stroke-width="2"><rect x="2" y="10" width="14" height="10" rx="2"/><path d="M5 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <div class="perk"><div class="k">CLASS PERK</div><p>Tough bodies shrug off police rams. <b style="color:#F2EFEA">+5% fares</b> on every trip.</p></div>
+</div>
+
+<div class="stage">
+  <div class="floor"></div>
+  <img class="car" src="eclass_hero.png">
+  <div class="rot"><svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="#8A8F94" stroke-width="1.8"><path d="M3 7h16M3 7l4-4M3 7l4 4M19 7l-4-4M19 7l-4 4"/></svg>DRAG TO ROTATE</div>
+</div>
+
+<div class="spec">
+  <div class="tag"><span>COMFORT &amp; SUV · 4 OF 5</span></div>
+  <div class="name">Ostra E</div>
+  <div class="desc">Executive saloon. Smooth enough to nap in.</div>
+  <div class="price"><b>$57,000</b><small>you have $61,400</small></div>
+  <div class="stats">
+    <div class="st"><div class="l">Top speed</div><div class="seg"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="h"></i><i></i><i></i><i></i></div><div class="v">6.7</div></div>
+    <div class="st"><div class="l">Acceleration</div><div class="seg"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="h"></i><i></i><i></i><i></i><i></i></div><div class="v">5.8</div></div>
+    <div class="st"><div class="l">Handling</div><div class="seg"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="h"></i><i></i><i></i></div><div class="v">7.8</div></div>
+    <div class="st"><div class="l">Toughness</div><div class="seg"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="h"></i><i></i><i></i></div><div class="v">7.4</div></div>
+  </div>
+  <div class="chips">
+    <div class="chip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#F2EFEA" stroke-width="1.6"><circle cx="8" cy="5" r="3"/><path d="M2.5 15c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/></svg>3 passengers</div>
+    <div class="chip"><svg width="16" height="16" viewBox="0 0 16 16" fill="#F2A33A"><path d="M8 1l2.1 4.4 4.9.6-3.6 3.4.9 4.8L8 11.9 3.7 14.2l.9-4.8L1 6l4.9-.6z"/></svg>+9% tip chance</div>
+    <div class="chip">Forgiving ratings</div>
+  </div>
+  <div class="buy"><b>BUY · $57,000</b><span class="key">ENTER</span></div>
+  <div class="after">After buying: $4,400 left · paint it in the Garage</div>
+</div>
+
+<div class="strip">
+  <div class="tile"><span class="own">OWNED</span>
+    <svg class="ghost" width="220" height="80" viewBox="0 0 220 80" fill="#F2EFEA"><path d="M14 52c0-8 6-12 16-14l34-6 26-18c6-4 12-6 20-6h40c8 0 14 3 19 8l14 14 18 4c6 1 9 5 9 11v9H14z"/><circle cx="52" cy="62" r="14"/><circle cx="168" cy="62" r="14"/></svg>
+    <div class="cap"><b>Trailo</b><span>$30,000</span></div></div>
+  <div class="tile">
+    <svg class="ghost" width="220" height="80" viewBox="0 0 220 80" fill="#F2EFEA"><path d="M10 54c0-7 5-11 14-12l40-6 22-16c7-5 13-6 22-6h48c9 0 13 3 17 9l10 13 22 4c6 1 9 5 9 11v7H10z"/><circle cx="50" cy="62" r="14"/><circle cx="170" cy="62" r="14"/></svg>
+    <div class="cap"><b>Nordvik Estate</b><span>$38,000</span></div></div>
+  <div class="tile">
+    <svg class="ghost" width="220" height="80" viewBox="0 0 220 80" fill="#F2EFEA"><path d="M14 52c0-8 6-12 16-14l34-6 26-18c6-4 12-6 20-6h40c8 0 14 3 19 8l14 14 18 4c6 1 9 5 9 11v9H14z"/><circle cx="52" cy="62" r="14"/><circle cx="168" cy="62" r="14"/></svg>
+    <div class="cap"><b>Volta Q</b><span>$47,000</span></div></div>
+  <div class="tile on"><img src="eclass_hero.png">
+    <div class="cap"><b>Ostra E</b><span>$57,000</span></div></div>
+  <div class="tile"><img src="x7.png">
+    <div class="cap"><b>Bastion X</b><span>$68,000</span></div></div>
+  <div class="hints">
+    <div><span class="key">A</span><span class="key">D</span> Car</div>
+    <div><span class="key">W</span><span class="key">S</span> Class</div>
+    <div><span class="key">ESC</span> Close</div>
+  </div>
+</div>
+</body></html>

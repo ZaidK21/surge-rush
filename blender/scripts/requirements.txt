@@ -1,0 +1,8 @@
+# Python packages for the Blender pipeline scripts (run with the bpy wheel, not inside the Blender app):
+#   python -m venv venv && ./venv/bin/pip install -r blender/scripts/requirements.txt
+#   ./venv/bin/python -I blender/scripts/convert_car.py <cars.json key>
+bpy==5.3.0
+numpy==2.5.5
+scipy==1.18.1          # cabin_liner.py: distance transform and flood fill of the cabin air; interior_audit.py
+scikit-image==0.26.0   # cabin_liner.py: marching cubes for the liner surface
+pillow==13.0.0         # review sheets

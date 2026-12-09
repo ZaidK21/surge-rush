@@ -1,0 +1,103 @@
+--!strict
+-- SettingsSchema (ModuleScript) — ReplicatedStorage/Shared/SettingsSchema
+-- The player's settings (the gear in the menu top bar) and the "seen once" flags for helper
+-- texts that only show the first time. Saved in the profile as profile.Settings.
+-- The server runs Sanitize on everything the client sends: unknown keys are dropped, every
+-- value is checked against its type and its allowed choices, so a bad client can only ever
+-- store a valid settings table.
+
+local SettingsSchema = {}
+
+-- Each field: Kind = "choice" (one of Options), "number" (Min..Max), "bool".
+SettingsSchema.Fields = {
+	Units = { Kind = "choice", Options = { "kmh", "mph" }, Default = "kmh" },
+	Steering = { Kind = "choice", Options = { "Buttons", "Joystick" }, Default = "Buttons" },
+	CamShake = { Kind = "number", Min = 0, Max = 1, Default = 0.6 },
+	MenuSounds = { Kind = "number", Min = 0, Max = 1, Default = 0.7 },
+	GpsChime = { Kind = "bool", Default = true },
+	MinimapZoom = { Kind = "choice", Options = { "Auto", "Close", "Far" }, Default = "Auto" },
+	-- "Auto" = shown in the player's first sessions only (see DRIVE_HINT_SESSIONS); the toggle
+	-- in Settings turns it to "On" or "Off" for good.
+	DriveHints = { Kind = "choice", Options = { "Auto", "On", "Off" }, Default = "Auto" },
+}
+
+-- Order of the rows in the Settings panel, with their labels.
+SettingsSchema.Rows = {
+	{ Key = "Units", Label = "Speed units", Labels = { kmh = "km/h", mph = "mph" } },
+	{ Key = "Steering", Label = "Phone steering" },
+	{ Key = "CamShake", Label = "Camera shake" },
+	{ Key = "MenuSounds", Label = "Menu sounds" },
+	{ Key = "GpsChime", Label = "GPS chime" },
+	{ Key = "MinimapZoom", Label = "Minimap zoom" },
+	{ Key = "DriveHints", Label = "Driving key hints", Toggle = true },
+}
+
+-- Helper texts shown once, then remembered (Settings.Seen[key] = true).
+SettingsSchema.SeenKeys = {
+	"DealerRotate", -- "Drag to rotate" under the dealership car
+	"GarageTune", -- "Paint and tune it in the Garage"
+	"PassXp", -- how Driver Pass XP is earned
+	"Streak", -- how the login streak works
+	"Trial", -- what a rank trial is
+}
+
+SettingsSchema.DRIVE_HINT_SESSIONS = 2
+
+function SettingsSchema.Defaults(): { [string]: any }
+	local out: { [string]: any } = { Seen = {} }
+	for key, f in SettingsSchema.Fields do
+		out[key] = f.Default
+	end
+	return out
+end
+
+local function valid(f: any, v: any): boolean
+	if f.Kind == "choice" then
+		return type(v) == "string" and table.find(f.Options, v) ~= nil
+	elseif f.Kind == "number" then
+		return type(v) == "number" and v == v and v >= f.Min and v <= f.Max -- v == v rejects NaN
+	elseif f.Kind == "bool" then
+		return type(v) == "boolean"
+	end
+	return false
+end
+
+-- Returns a clean settings table. `raw` may be anything (it comes from the client);
+-- `base` (the current saved settings) fills whatever raw leaves out or gets wrong.
+function SettingsSchema.Sanitize(raw: any, base: any?): { [string]: any }
+	local out = SettingsSchema.Defaults()
+	local b = if type(base) == "table" then base else {}
+	local r = if type(raw) == "table" then raw else {}
+	for key, f in SettingsSchema.Fields do
+		if valid(f, r[key]) then
+			out[key] = r[key]
+		elseif valid(f, b[key]) then
+			out[key] = b[key]
+		end
+		if f.Kind == "number" then
+			out[key] = math.floor(out[key] * 100 + 0.5) / 100
+		end
+	end
+	-- Seen flags only ever go from false to true, and only for known keys.
+	for _, key in SettingsSchema.SeenKeys do
+		local was = type(b.Seen) == "table" and b.Seen[key] == true
+		local now = type(r.Seen) == "table" and r.Seen[key] == true
+		if was or now then
+			out.Seen[key] = true
+		end
+	end
+	return out
+end
+
+-- Are the driving key hints showing for this player? (sessions = profile.Sessions)
+function SettingsSchema.DriveHintsOn(settings: any, sessions: number?): boolean
+	local mode = type(settings) == "table" and settings.DriveHints or "Auto"
+	if mode == "On" then
+		return true
+	elseif mode == "Off" then
+		return false
+	end
+	return (sessions or 0) <= SettingsSchema.DRIVE_HINT_SESSIONS
+end
+
+return SettingsSchema

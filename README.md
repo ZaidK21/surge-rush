@@ -1,0 +1,314 @@
+# Surge Rush — Project Structure
+
+Phase 0 (schemas) and Phase 1 (driving, cameras, GPS, test city, starter car) are written. Start with `PHASE1_SETUP.md`.
+
+The career, dealership, Driver Pass, store and live-ops systems are also written, server and client (design: `docs/DESIGN_PROGRESSION.md`). Phase 2 (the trip loop) is written: TripService fires `GameEvents.TripCompleted`, which they all earn from.
+
+## Explorer hierarchy
+
+```
+ReplicatedStorage
+├── Config/                      (ModuleScripts — all balancing lives here)
+│   ├── GameConfig               global knobs: distances, dispatch, trip, rating, bust rules
+│   ├── RankConfig               ranks (the career): EXP, tiers, trials, payouts, class unlocks, rank-up cash
+│   ├── VehicleConfig            5 classes (Economy, Comfort, Vintage, Luxury, Super) + every car and price
+│   ├── TuningConfig             Engine / Armor / Comfort upgrades, per-car mastery rewards
+│   ├── CosmeticsConfig          paints, finishes, rims, underglow, roof signs, horns, plates, titles
+│   ├── DriverPassConfig         seasons, Pass XP, Free + Premium reward tracks
+│   ├── LiveOpsConfig            surge events, rush hour, login streak, weekly leaderboards, 2-week events
+│   ├── MonetizationConfig       game passes + developer products (ids from the Creator Dashboard)
+│   ├── DistrictConfig           districts and the rank that sends orders there
+│   ├── PassengerConfig          passenger types (add one entry = new special passenger)
+│   ├── QuestConfig              daily + weekly quest pools
+│   └── PoliceConfig             (Phase 4) police tiers: speed, aggression, roadblocks
+├── Shared/
+│   ├── Remotes                  creates/returns every RemoteEvent/RemoteFunction
+│   ├── Economy                  pure rules shared by client + server: prices, gates, EXP, streak, weeks
+│   ├── Objectives               quest / trial / event progress from a trip or an escape
+│   ├── Types                    shared Luau types
+│   └── MathUtil                 studs↔km, ETA, curve interpolation
+└── Assets/                      client-visible meshes: NPC props, UI icons
+
+ServerStorage
+├── Vehicles/                    car Models (Blender meshes + chassis rig)
+├── Police/                      police car models
+└── Passengers/                  NPC rigs
+
+ServerScriptService
+├── Main (Script)                boots services in order
+├── Services/
+│   ├── DataService              DataStore load/save, retries, session lock, autosave, BindToClose, migrations
+│   ├── GameEvents               server event bus: TripCompleted, TripCancelled, CriminalEscaped, Busted
+│   ├── ProgressService          EXP, ranks, tiers, trials, mastery, quests (listens to GameEvents)
+│   ├── ShopService              dealership, tuning, cosmetics, plates, titles
+│   ├── DriverPassService        Pass XP, tier claims, Premium
+│   ├── LiveOpsService           surge, rush hour, streak, leaderboards, events
+│   ├── MonetizationService      ProcessReceipt (idempotent), game passes, grants
+│   ├── VehicleService           spawning, ownership, network owner, sanity checks
+│   ├── TripService              orders, pickup → drop-off, stop-hold check, ETA, crashes, stars, payout
+│   ├── Riders                   rider characters (spawn, board, sit, get out)
+│   ├── PoliceService            (Phase 4) pursuit + ambush AI, bust logic
+│   └── AntiExploitService       speed/teleport checks, remote rate limits
+└── PassengerBehaviors/          optional per-passenger hooks (UrgentTimer, Getaway…)
+
+StarterPlayer/StarterPlayerScripts
+└── Controllers/
+    ├── CameraController         FPV ⇄ TPV toggle (V / gamepad Y)
+    ├── GPSController            route, chevrons, kerb ring + pin, turn chime; dashboard SurfaceGui (FPV)
+    ├── HudController            minimap, speedometer, turn card, district name, controls hint
+    ├── SettingsController       the player's settings (gear in the menu top bar)
+    ├── VehicleInputController   throttle/steer input, client-side physics feel
+    ├── ProfileController        read-only copy of your profile for the UI
+    ├── LiveOpsController        toasts, surge banner, rush hour tag, daily streak popup
+    ├── MenuController           the MENU (M / gamepad Select): Dealership, Garage, Driver Pass,
+    │                            Quests, Leaderboards, Store  (pages in UI/Menu/)
+    └── FeedbackController       camera shake, FOV kick, sounds, VFX
+
+StarterGui                       (built in code; the phone card is UI/Phone, driven by TripController)
+
+Workspace
+├── Map/ (Roads, Buildings, Props)  Blender meshes
+├── Zones/ (PickupPoints, DropoffPoints, Hub)
+└── Terrain                      generated from heightmap
+```
+
+## Style
+
+See `STYLE_GUIDE.md` (stylized-real 70/30, palette, scale, cameras, HUD, city kit, quality gates) and `docs/palette.png`.
+
+## Blender pipeline
+
+```
+blender/
+├── references/   your reference images go here
+├── scripts/      bpy scripts that generate each asset (re-runnable, versioned)
+└── exports/      .fbx files for the Roblox 3D Importer + preview renders
+```
+
+Before converting a model or writing a generator, read `blender/PIPELINE_LESSONS.md`. Python packages: `blender/scripts/requirements.txt`.
+
+## Locked decisions (Dec 2026)
+
+| Topic | Decision |
+|---|---|
+| Name | **Surge Rush** — simple, sleek wordmark |
+| Brand colors | Neutral: graphite `#1E2124`, warm off-white `#F2EFEA`, concrete grey `#8A8F94`; one accent, signal amber `#F2A33A`, for "surge"/money/GPS route |
+| Art style | **Chunky stylized** (toy proportions, clean rounded blocks, flat bold colors, amber roof sign). See STYLE_GUIDE.md section 1 |
+| Time/weather | Day, evening, golden hour, night + rain |
+| Platform | **PC first** (keyboard/mouse), still scaled to run on phones |
+| First-person HUD | Forza style: round minimap bottom-left + speedometer bottom-right stay visible, dashboard screen also shows GPS. Third-person: same minimap |
+| Driver | Player's own Roblox avatar (arms on the wheel in first-person) |
+| Passengers | Standard Roblox avatars |
+| Motorbikes | None — cars only |
+| Ranks | 10: Novice → Initiate → Apprentice → Adept → Vanguard → Champion → Paragon → Grandmaster → Mythic → Ascendant |
+| Starter car | "Pacer Sedan": "[FREE] Nissan Versa 1.8 SL 2010" by Velrifea (Sketchfab, CC-BY), a 5-door hatchback, debadged and converted like the other cars (`cars.json` key `eco_starter_versa`). Its photo textures are not used. The old stylized Pacer is retired |
+| Cars | Bought with cash at the dealership. Ranks open classes: Economy 1, Comfort 2, Vintage 4, Luxury 5, Super 8 |
+| Robux | Cosmetics, Driver Pass, cash packs, passes. Never ranks, classes or stats. No loot boxes |
+| Workflow | Rojo sync into Studio |
+
+## City districts and unlocks (soft gate)
+
+Every district can be driven from day one; dispatch only sends orders to districts your rank has unlocked (`DistrictConfig`).
+
+| Rank | Unlocks |
+|---|---|
+| 1 Novice | Surge Hub, Downtown, Old Town, Expressway Ring |
+| 2 Initiate | Neon Market |
+| 3 Apprentice | Airport (Airport Rush orders) |
+| 4 Adept | Garden District |
+| 5 Vanguard | Coast |
+| 6 Champion | Highlands |
+| 7 Paragon | Harbor Docks (getaway hotspot) |
+| 8 Grandmaster | Skyline Heights (VIP heavy) |
+| 9 Mythic | Summit Pass |
+| 10 Ascendant | Endless Ascendant Levels (prestige). Surge events run city-wide for everyone from rank 1 |
+
+## Progression design (~60 h to Ascendant)
+
+Full design and the reasons: `docs/DESIGN_PROGRESSION.md`. Model: `tools/pacing.py` (re-run after changing any number; `tools/check_config.py` fails if the Luau configs drift from it). Assumes ~30 trips/hour and quests done daily.
+
+| Rank | Hours in rank | Total hours | EXP to fill | Tiers | Promotion trial | Min rating | Opens |
+|---|---|---|---|---|---|---|---|
+| Novice | 0.25 | 0.25 | 600 | 1 | — | — | Economy class |
+| Initiate | 1 | 1.25 | 2,500 | 2 | Clockwork: 3 on-time trips in a row | — | Comfort class, $5k |
+| Apprentice | 2 | 3.25 | 6,000 | 3 | Five Star Service: 3 five-stars in a row | — | $7.5k |
+| Adept | 3.5 | 6.75 | 11,500 | 3 | Final Call: 2 Airport Rush on time | 4.0 | Vintage class, $10k |
+| Vanguard | 5 | 11.75 | 18,500 | 4 | Clean Getaway: escape 1 Getaway Job | 4.0 | Luxury class, $15k |
+| Champion | 7 | 18.75 | 28,000 | 4 | Red Carpet: 3 five-star VIP rides | 4.3 | $20k |
+| Paragon | 9.5 | 28.25 | 42,000 | 5 | Untouched: 5 no-crash trips in a row | 4.3 | $25k |
+| Grandmaster | 13 | 41.25 | 61,000 | 6 | Most Wanted: escape 2 Getaway Jobs | 4.5 | Super class, $40k |
+| Mythic | 18 | 59.25 | 91,000 | 7 | The Ascension Run: 8 five-stars in a row | 4.5 | $50k |
+| Ascendant | endless | — | 27,000 per Ascendant Level (~5 h) | — | — | — | $75k, gold sign |
+
+Cars (24 cash cars + event cars): owning all of them takes about 135 h, whichever way you buy. The longest save is ~19 h (the last Super). The first Super comes at ~31 h if you chase it, or ~85 h if you buy everything cheaper first.
+
+Systems that keep it fresh without pure grinding:
+- **Tiers**: cash every tier, so the bar moves every 15 min early and every 2–3 h late.
+- **Promotion Trials**: a short skill test at the end of each rank. Extra EXP is banked up to 25% of the next rank, so nothing is wasted while you attempt it.
+- **Dealership**: every class has 5 cars; each class plays differently (Vintage +20% EXP, Luxury VIPs, Super +10% fares).
+- **Car mastery**: 20 levels per car from driving it, a reward every 2 levels (cash, satin, custom plate, Pass XP, a tip perk, rims, sign, pearl, badge).
+- **Car tuning** (`TuningConfig`): Engine / Armor / Comfort, 10 levels each, priced by class.
+- **Driver Pass**: 6-week seasons, 50 tiers, free and Premium tracks.
+- **Daily/weekly quests + login streak**: about half of all EXP; a missed day is forgiven.
+- **Surge events** every 15–25 min in a random district (2x fares, 1.5x EXP), **Rush Hour** on weekend evenings (UTC).
+- **Weekly leaderboards** (cash, 5-star streak, getaways, surge trips) with cash, a sign and a title for the top.
+- **2-week events** with tokens and an event car that can be earned.
+
+## Phase 1 files
+
+| Where | File | Role |
+|---|---|---|
+| ReplicatedStorage/Shared | ArcadeChassis | client-side raycast car physics (arcade feel) |
+| | RoadGraph | road network + A* routing (GPS, spawning, minimap) |
+| | MathUtil, Signal, Remotes | helpers / networking |
+| | Economy, Objectives | progression rules (pure, tested by Tests/EconomySpec in Studio) |
+| ServerScriptService | Main | boots services |
+| Services | MapBuilder | block-out test city + road graph |
+| | VehicleFactory | builds a car (placeholder or imported Blender model) |
+| | VehicleService | spawn, network ownership, speed/teleport checks |
+| | LightingService | day / golden hour / evening / night / rain cycle |
+| StarterPlayerScripts/Controllers | VehicleInputController | seat detection, input, physics stepping |
+| | CameraController | chase + cockpit cameras (V) |
+| | CockpitController | avatar hands on the wheel (R15 IK) |
+| | GPSController | routing, re-routing, turn instructions, beacon |
+| | HudController / DashboardController | minimap + speedometer / in-car GPS screen |
+| | DebugController | G test route, L lighting (Studio) |
+| StarterPlayerScripts/UI | Theme, Minimap, Speedometer, DashboardScreen | UI components |
+| blender/scripts | pacer_sedan.py | procedural starter car (re-runnable) |
+| blender/exports | PacerSedan.fbx/.obj/.blend + renders | import into Studio |
+
+## Career, shop and live-ops files
+
+| Where | File | Role |
+|---|---|---|
+| ReplicatedStorage/Config | TuningConfig, CosmeticsConfig, DriverPassConfig, LiveOpsConfig, MonetizationConfig | all numbers for these systems |
+| ReplicatedStorage/Shared | Economy, Objectives | pure rules used by both sides (the UI shows the same lock reasons the server enforces) |
+| Services | DataService, GameEvents | profile (versioned schema + migrations), session lock, event bus |
+| | ProgressService | EXP, tiers, trials, mastery, quests; listens to `GameEvents.TripCompleted` / `CriminalEscaped` |
+| | ShopService, DriverPassService, LiveOpsService, MonetizationService | dealership + paint shop, pass, surge / streak / leaderboards / events, Robux |
+| ServerScriptService/Tests | RunAll, EconomySpec | run automatically in Studio play; results in Output: `[Tests] N passed, 0 failed` |
+| StarterPlayerScripts/Controllers | ProfileController, LiveOpsController, MenuController | profile mirror, toasts + surge banner + streak popup, the MENU |
+| StarterPlayerScripts/UI | Theme, Kit, CarStage, Menu/Dealership, Garage, Pass, Quests, Leaderboards, Store | colours + fonts, shared UI parts, live 3D car previews, the six menu pages |
+| tools | pacing.py, check_config.py | pacing model; config cross-checker (run both after any balance change) |
+
+Before publishing: create the game passes and developer products on the Creator Dashboard and paste their ids into `MonetizationConfig` (and each event's `Car.ProductId` in `LiveOpsConfig`). Items with id 0 show "Coming soon". Place one part tagged `DistrictAnchor` with a `DistrictId` attribute in each district so the minimap can ring the surge district.
+
+## Phase 2 files (the trip loop)
+
+| Where | File | Role |
+|---|---|---|
+| ReplicatedStorage/Shared | TripMath | pure trip rules: ETA, stars, fare, tip, EXP, party size, passenger pick, bust penalty |
+| | Districts | which district a point is in (from the `DistrictAnchor` parts) |
+| Services | TripService | orders, pickup, ride, drop-off, payout, crash check, cancel; fires `TripCompleted` / `TripCancelled` |
+| | Riders | the rider characters: wait at the kerb, walk to the car, sit (welded, massless), get out, walk away |
+| | MapBuilder | now also places the greybox `DistrictAnchor` parts |
+| StarterPlayerScripts/Controllers | TripController | phone, E/Q (D-pad right/left) accept/decline, GPS owner "trip" |
+| StarterPlayerScripts/UI | Phone | the phone card: order, trip in progress, summary |
+| ServerScriptService/Tests | TripSpec | tests for TripMath, Districts, tuned stats |
+
+Rules (numbers in `GameConfig.Dispatch`, `Trip`, `Rating`): orders arrive only while you sit in your car's driver
+seat. Fare, km and ETA come from the planned road route, so driving in circles earns nothing. The ride clock runs
+from boarding to your full stop in the drop-off ring. A crash means losing at least 45 studs/s within 0.3 s with
+something solid ahead (braking, drifting and landings never count). Cancelling before pickup is free; after
+pickup the rider rates 1 star.
+
+### Studio checklist
+
+1. Play. Output shows `[Tests] N passed, 0 failed` and no red errors.
+2. Sit in the car. Within about 6-18 s an order appears on the right: **E** accepts, **Q** declines (D-pad on a
+   gamepad, tap on touch). Decline, and a new order comes about 3 s later.
+3. Accept: the GPS routes to the pickup and the riders stand on the pavement. Stop in the ring: they walk over
+   and get in (1-3, back seats first).
+4. Drive to the drop-off and come to a full stop. The phone shows stars, fare, tip and EXP; the menu shows the
+   cash and EXP added.
+5. Bump a wall hard during a ride: the phone edge flashes red and counts a bump. Braking hard must NOT count.
+6. Press C mid-ride (respawn the car): the riders move to the new car.
+7. Cancel during a ride (press twice): the riders get out beside the car and the rating takes 1 star.
+8. Key 6 (Studio): the next order is a getaway job (2 riders, police alert, no rating).
+9. G (test route) does not replace an active trip route.
+
+## Menu and HUD v2 (one look everywhere)
+
+Spec: `docs/ui/dealership_v2.html`, `docs/ui/mockup_dealership_v2.png`, `docs/ui/mockup_dealership_v2_confirm.png`.
+Every screen (six menu pages, speedometer, minimap, controls hint, phone, dashboard screen, toasts, surge banner,
+streak popup) takes its colours and fonts from `UI/Theme` and its parts from `UI/Kit`. Behaviour is unchanged:
+the same remotes, and the server still checks everything.
+
+| Where | File | Role |
+|---|---|---|
+| ReplicatedStorage/Shared | CarLook | paint, finish, rims colour, underglow and roof sign on a car model; one rule set for the road car (server) and the previews (client) |
+| Services | ShowroomService | builds a display copy of every imported car into `ReplicatedStorage.CarPreviews` (clients can't see ServerStorage) |
+| | VehicleService | now also paints the car you drive with its look (before, cosmetics were saved but never shown on the car) |
+| StarterPlayerScripts/UI | Theme, Kit | tokens (Ink, Card, OffWhite, Sub, Amber, Mint, Red, Premium; Display + BuilderSans fonts) and parts (buttons, keycaps, tags, panels, stat segments, summaries, modal, design canvas) |
+| | CarStage | a car in a ViewportFrame: drag to rotate, scroll or pinch to zoom, turns by itself when idle; "3D model not imported yet" for cars without a model |
+| | Menu/* | Dealership (classes, turntable, stats vs your car, confirm card), Garage (look items preview on the car when you point at them), Driver Pass (tier road), Quests (trial, streak, daily / weekly, event), Leaderboards, Store |
+| ServerScriptService/Tests | EconomySpec | three CarLook tests added |
+
+Controls in the menu: **M** or gamepad **Select** opens and closes it; **Q / E** (LB / RB) switch tabs; **M** / **B**
+goes back (Escape belongs to Roblox); **W A S D** move between classes and cars; **Enter** buys, drives or claims.
+Gamepad users get a focus ring; keycaps change by themselves to the device you last touched, and hide on touch.
+While the menu is open the car coasts (driving keys are held by the menu), but **E / Q** still accept or decline
+an order, and the phone stays above the menu.
+
+Known limits: rim **style** needs one mesh per style, which don't exist yet, so only the rim colour shows. The
+layout is designed at 1680 x 910 and scales to the screen; on phones it is usable but tight (basic mobile layout).
+
+### Studio checklist (menu)
+
+1. Play. Output shows `[Showroom] N car previews ready` and `[Tests] N passed, 0 failed`.
+2. Press **M**. The Dealership opens on your car's class with the car turning on the stage. Drag it, scroll to zoom.
+3. **A / D** change car, **W / S** change class, **Q / E** change tab. A locked class shows the rank that opens it.
+4. Pick a car you can afford, press **Enter**: the confirm card shows price, cash and cash after. **Enter** buys,
+   **M** cancels. The tile gets "Owned" and the button says "Drive this car".
+5. Garage: point at a paint: the car on the stage changes colour before you buy. Buy it, equip it, leave the menu:
+   the car on the road has the same paint. Tuning still changes top speed (watch the speedometer).
+6. Driver Pass, Quests, Leaderboards, Store: claim buttons work, "Claim all" works, the store shows "Coming soon"
+   for items with id 0.
+7. Gamepad: **Select** opens, LB / RB switch tabs, the focus ring is visible, **A** presses, **B** closes.
+8. While driving with the menu open, an order still pops on the phone above it; **E** accepts it.
+
+
+## Menu, HUD and GPS v3 (minimal)
+
+Spec: the approved previews in `docs/ui/preview_v3_minimal/` (01-13). Rule of thumb: only the words a player
+needs, amber only for the main action and the GPS route, a soft glow on the one most important button,
+helper texts once, colour never alone (▲▼, ✓, lock icon). Phone first; PC uses the same parts.
+
+| Where | File | Role |
+|---|---|---|
+| ReplicatedStorage/Shared | SettingsSchema (new) | settings fields, defaults, `Sanitize` (the server runs it on everything the client sends), "seen once" helper flags |
+| | MathUtil | `FormatDistance(studs, units)`: m / km, or ft / mi when units is "mph" |
+| | RoadGraph | `OneWay` node attribute (roundabouts): that node's links lead out only |
+| ReplicatedStorage/Config | UISoundConfig (new) | the UI sound set (Tap, Tab, Toggle, Buy, Claim, Error, Open, Offer, Surge; Chime follows the GPS chime toggle) |
+| Services | DataService | stores `profile.Settings` (sanitized; the client sends only changed keys) and counts sessions; a stale session lock now frees after 6 min (`GameConfig.DataStore.SessionLockTimeout`), and a save that lost its lock reports failure so Robux receipts retry |
+| | MapBuilder | mixed test city: 3 one-way roundabouts (ring E, S, W), curved coast road + sand + sea, bendy outskirts road, 2 parks; publishes `ReplicatedStorage.MapShapes` for the minimap; warns if a map edit leaves a dead end |
+| Controllers | SettingsController (new) | the player's settings on the client (`Get`, `Set`, `Changed`, `Seen`, `MarkSeen`) |
+| | GPSController | kerb ring at the destination, small pin in the last 60 m, amber chevrons on the road ahead, soft chime before a turn, `Rerouted` signal |
+| | HudController | turn card (arrow + distance), "Re-routing…", district name for 2 s, controls hint (first 2 sessions) |
+| | VehicleInputController | phone drive pad (‹ › gas, brake, drift, view, exit); Settings can switch to the joystick |
+| | CameraController | camera shake on hits (Settings: Camera shake) |
+| | LiveOpsController | surge banner 3 s then a small pill; toasts with a colour dot |
+| UI | Sound (new), Kit, Theme | sounds (respect Menu sounds volume), shared parts, map colours |
+| | Minimap | water, parks and buildings; zoom Auto / Close / Far; soft surge glow |
+| | Speedometer, Phone, Menu/* | the v3 minimal layouts |
+| ServerScriptService/Tests | SettingsSpec (new) | Sanitize, drive-hint sessions, mph distances, one-way road links |
+
+Settings (gear in the menu top bar): speed units, phone steering (buttons / joystick), camera shake, menu sounds,
+GPS chime, minimap zoom, driving key hints.
+
+### Studio checklist (v3)
+
+1. Play. Output shows `[Tests] N passed, 0 failed` and no `[MapBuilder] road graph` warning.
+2. Drive to a roundabout (east, south or west on the ring): traffic goes counter-clockwise, and the minimap shows
+   the ring. Drive the coast road (south) and the outskirts road (west): the GPS does not call the gentle bends.
+3. Take an order: the pickup pill shows distance and time; amber chevrons lead along the road; the turn card shows
+   an arrow and the distance; a soft chime plays once before each turn; a pin shows over the kerb ring in the
+   last 60 m. Leave the route on purpose: "Re-routing…" shows briefly.
+4. Settings: mph changes the speedometer and every distance (ft / mi); Minimap zoom Close / Far stops the speed
+   zoom; GPS chime off silences the chime. Leave and rejoin: the settings are kept.
+5. Phone (Studio device emulator): drive pad buttons work, the minimap is top-left with the menu button under it,
+   the turn card is right of the minimap. Settings > Phone steering > Joystick switches to the Roblox stick.
+6. Menu pages: helper texts show once, then never again after a rejoin.
+
+Known limits: a roundabout shows as two "turn right" cards (in and out), no "2nd exit" yet; the new roads have no
+pavements or lamps, so riders there wait on the grass; the minimap draws buildings as unrotated rectangles.

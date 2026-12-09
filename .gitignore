@@ -1,0 +1,12 @@
+# third-party source packs and hand-over zips: too big for git, kept as zips
+assets_src/
+handover_zips/
+*.zip
+# generated
+graphify-out/
+blender/exports/
+blender/references/
+*.blend1
+*.rbxl
+*.rbxlx
+__pycache__/
