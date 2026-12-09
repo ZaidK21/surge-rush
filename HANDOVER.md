@@ -87,6 +87,13 @@ Done in code, not yet verified in Studio:
 
 Cars converted: X7 and E-Class (luxury, the two reference cars) and the starter (Nissan Versa hatchback by
 Velrifea, CC-BY, `cars.json` key `eco_starter_versa`, stem `StarterSedan`, shown in game as "Pacer Sedan").
+Economy first pass (Dec 9, not done): Lumo Hatch (`eco_felicia`) leaks 1.50 QA 0, Mareva Saloon (`eco_logan`) leaks
+1.16 QA 74, Sprite Type S (`eco_civic_tr`) leaks 0.08 crumbs 0.19 QA 81, Kaze Sedan (`eco_civic22`) leaks 0.59 QA 76.
+Outsides are close; brand marks left: the Sprite's embossed "H" logos and "Type R" script (debadge turns them into
+paint, but raised paint letters still read), the Renault diamond and the Skoda arrow modelled into the grilles.
+Every interior shows the cabin liner's blobby pillars (also the starter's): the voxel liner is the wrong method for
+visible trim. Proposed next: real pillar and roof-rail trim pieces built from the window outlines, liner only for
+what they don't cover.
 
 ### The starter car: status (Dec 9)
 
@@ -98,7 +105,9 @@ and at the ends of the front grille. The rear wheels' lower spokes show the grou
 the axle), like a real car.
 
 Reference cars after the same change (leaks / crumbs / QA px): E-Class 0.28 / 0.01 / 1052 (was 0.28 / 0.13 / 1206),
-X7 0.41 / 0.12 / 47 (unchanged). Rule: every pipeline change re-runs all three cars (`lux_bmw_x7`, `lux_mb_w212`,
+X7 0.41 / 0.12 / 47 (unchanged). After the Dec 9 economy fixes (commit 92b9b77): starter 0.89 / 0.01 / 276,
+E-Class 0.28 / 0.01 / 1052, X7 0.38 / 0.12 / 47. The cull is not fully deterministic: the same code can differ by
+a few culled faces (0.01 crumbs) between runs, so re-run before blaming a change for a difference that small. Rule: every pipeline change re-runs all three cars (`lux_bmw_x7`, `lux_mb_w212`,
 `eco_starter_versa`) and no audit number may get worse. Test a change on copies (a temporary `cars.json` key with
 another stem) so the real exports stay intact. The X7 is an internal test car only (BeamNG origin): never publish it.
 
@@ -116,7 +125,8 @@ Run the tests on Roblox's servers without Studio: publish, then POST
 
 ## Next steps, in order
 
-1. Convert the remaining cars class by class (all downloaded, see `docs/CAR_CANDIDATES.md`; Economy first).
+1. Replace the liner's visible pillars with real trim pieces (see above), finish debadging, then convert the
+   remaining cars class by class (all downloaded, see `docs/CAR_CANDIDATES.md`; Economy first).
 2. Verify v3 in Studio (README "Studio checklist (v3)", then "Studio checklist (menu)"), on PC, a gamepad and
    the phone emulator. Later: rim style meshes (only the rim colour shows now), a roundabout exit card.
 3. Verify Phase 2 in Studio (README checklist). Then the optional passenger behaviour modules in
