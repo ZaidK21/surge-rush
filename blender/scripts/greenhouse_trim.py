@@ -56,8 +56,15 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
                     continue
                 if glass_at is None:
                     first[i, j], kind[i, j] = r, 1
-                    g = tree.ray_cast(h[0] + d * 0.002, d, 0.6)
-                    mounted[i, j] = g[0] is not None and is_glass[g[2]]
+                    o2, left = h[0] + d * 0.002, 0.6       # glass behind, through thin layers (the X7: mount housing,
+                    for _ in range(3):                      # then a blacked-out band modelled 0.01 under the glass)
+                        g = tree.ray_cast(o2, d, left)
+                        if g[0] is None:
+                            break
+                        if is_glass[g[2]]:
+                            mounted[i, j] = True
+                            break
+                        o2, left = g[0] + d * 0.002, left - g[3] - 0.002
                 elif r - glass_at < blackout:       # blacked-out glass: body right behind it is a pillar
                     first[i, j], kind[i, j] = glass_at, 1
                 else:
