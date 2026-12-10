@@ -20,7 +20,7 @@ from scipy import ndimage
 
 
 def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.06, step=0.08, r_min=0.5,
-          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, log=print, debug=None):
+          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, relax=20, log=print, debug=None):
     """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
     liner_upper removed) or (None, reason)."""
     r_ref = 1.6
@@ -29,6 +29,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     ny, nt = len(ys), len(th)
     first = np.full((ny, nt), np.inf)      # first thing out from the axis (body or glass)
     kind = np.zeros((ny, nt), np.uint8)    # 0 nothing, 1 body, 2 glass
+    near = np.full((ny, nt), np.inf)       # something right by the axis that the ray looked past
     for i, y in enumerate(ys):
         for j, t in enumerate(th):
             d = Vector((math.sin(t), 0.0, math.cos(t)))
@@ -41,6 +42,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
                 r = gone + h[3]
                 org, gone = h[0] + d * 0.002, r + 0.002
                 if r < r_min:                       # something on the axis itself (a cowl underside): look past it
+                    near[i, j] = min(near[i, j], r)
                     continue
                 if is_glass[h[2]]:
                     if glass_at is None:
@@ -79,7 +81,22 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     rb = first[idx[0], idx[1]]                # each sample: the nearest body radius
     rb = ndimage.gaussian_filter(ndimage.minimum_filter(rb, size=3), 2.5)
     reach = np.where(np.isfinite(first), first, np.inf)
-    R = np.minimum(rb, reach - 0.03) - gap
+    # never past what the ray meets over body, smooth: a plain per-sample minimum stepped every row of the A-pillar
+    # (its body samples include the windshield's blacked-out band, which rakes in steeply) into a sawtooth
+    R = np.where(body, np.minimum(rb, reach - 0.03), rb)
+    for _ in range(relax):
+        R = ndimage.gaussian_filter(R, 1.0)
+        R = np.where(body, np.minimum(R, reach - 0.03), R)
+    # where the sheet ends besides the window outline: where it would pass what the rays meet, glass or something by
+    # the axis they looked past (at the domain's ends it poked out through the cowl and the parcel shelf). Over the
+    # glass it keeps its smooth depth rather than follow a raked windshield in. Smoothed, since it jumps at every
+    # body/glass sample pair (the ray grid's staircase); the sheet keeps >= gap - 0.05 inside what it ends at.
+    clear = np.minimum(reach, near) - 0.03 - R
+    R = R - gap
+    F = np.minimum(F, ndimage.gaussian_filter(np.minimum(clear, 0.3), 1.5) + 0.05)
+    F[np.abs(F) < 1e-6] = 1e-6
+    if debug is not None:
+        debug.update(R=R, first=first, ys=ys, th=th)
     P = np.stack([R * np.sin(th)[None, :], np.broadcast_to(ys[:, None], R.shape), belt_z + R * np.cos(th)[None, :]], -1)
 
     bm = bmesh.new()
@@ -96,7 +113,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             t = F[a] / (F[a] - F[b])
             v = bm.verts.new(P[a] + t * (P[b] - P[a]))
             ev[key] = v
-            rim[v] = min(reach[a], reach[b])
+            rim[v] = None
         return ev[key]
 
     for i in range(ny - 1):
@@ -128,8 +145,9 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
                 rad = Vector((v.co.x, 0.0, v.co.z - belt_z))
                 r_now = rad.length
                 # only as deep as the sheet's standoff: further out it would stand in the opening as a fin (the
-                # windshield lies ahead of the A-pillar, not out from the axis)
-                r_to = min(rim[v] - 0.015, r_now + gap + 0.08)
+                # windshield lies ahead of the A-pillar, not out from the axis); never through what is really there
+                hit = tree.ray_cast(v.co, rad.normalized(), gap + 0.1)
+                r_to = r_now + (gap + 0.08 if hit[0] is None else min(gap + 0.08, hit[3] - 0.015))
                 if r_to <= r_now + 0.005:
                     break
                 out[v] = bm.verts.new(Vector((0.0, v.co.y, belt_z)) + rad.normalized() * r_to)
@@ -160,7 +178,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             if not (0 <= i < ny and 0 <= j < nt):
                 continue
             r = math.hypot(c.x, c.z - belt_z)
-            if F[i, j] > -0.1 and r > R[i, j] - 0.15:      # between the sheet and the body: hidden or doubled
+            if r > R[i, j] - 0.15:      # between the sheet (or its smooth depth over a window) and the body
                 kill.append(f)
         bmesh.ops.delete(liner_upper, geom=kill, context="FACES")
         bmesh.ops.delete(liner_upper, geom=[v for v in liner_upper.verts if not v.link_faces], context="VERTS")
