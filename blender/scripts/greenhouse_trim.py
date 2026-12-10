@@ -35,6 +35,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     first = np.full((ny, nt), np.inf)      # first thing out from the axis (body or glass)
     kind = np.zeros((ny, nt), np.uint8)    # 0 nothing, 1 body, 2 glass
     near = np.full((ny, nt), np.inf)       # something right by the axis that the ray looked past
+    mounted = np.zeros((ny, nt), bool)     # body with glass right behind it: a part mounted on the glass
     for i, y in enumerate(ys):
         for j, t in enumerate(th):
             d = Vector((math.sin(t), 0.0, math.cos(t)))
@@ -55,6 +56,8 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
                     continue
                 if glass_at is None:
                     first[i, j], kind[i, j] = r, 1
+                    g = tree.ray_cast(h[0] + d * 0.002, d, 0.6)
+                    mounted[i, j] = g[0] is not None and is_glass[g[2]]
                 elif r - glass_at < blackout:       # blacked-out glass: body right behind it is a pillar
                     first[i, j], kind[i, j] = glass_at, 1
                 else:
@@ -63,9 +66,10 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             if kind[i, j] == 0 and glass_at is not None:
                 first[i, j], kind[i, j] = glass_at, 2
     body = kind == 1
-    # the windshield's header runs straight across, as in a real car: in its middle half, body jutting forward of the
-    # glass's rearmost reach (the X7's mirror mount and sensor housing, modelled into the roof) is window. Wider than
-    # the middle half, it reached back into the corners and bared loose pieces of that housing.
+    # the windshield's header runs straight across, as in a real car: in its middle half, a part mounted on the glass
+    # that juts forward of the glass's rearmost reach (the X7's mirror mount and sensor housing) is window. Not the roof
+    # itself (that bared its inside: Kaze leaks 0.17 -> 0.25), nor wider than the middle half (that reached back into
+    # the corners and bared loose pieces of the housing).
     lab, _ = ndimage.label(~body)
     if (lab[-1] > 0).any():
         ws = lab == np.bincount(lab[-1][lab[-1] > 0]).argmax()     # the window that reaches the front end
@@ -75,8 +79,9 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             back = ws[:, mid].argmax(0)                 # rearmost window row in each middle column
             for j, b in zip(mid, back):
                 if b - back.min() <= int(round(header_fill / step)):   # deeper: a glass roof joined on, not a mount
-                    body[back.min():b, j] = False
-                    kind[back.min():b, j] = 2
+                    fill = np.arange(back.min(), b)[mounted[back.min():b, j]]
+                    body[fill, j] = False
+                    kind[fill, j] = 2
     if body.mean() < 0.2:
         return None, f"only {body.mean():.0%} of the greenhouse is body (an open car?)"
     cell = step * step
@@ -245,12 +250,8 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             if not (0 <= i < ny and 0 <= j < nt):
                 continue
             r = math.hypot(c.x, c.z - belt_z)
-            if c.z >= belt_z + keep_sill:
-                if r > R[i, j] - 0.15:  # between the sheet (or its smooth depth over a window) and the body
-                    kill.append(f)
-            elif c.z > belt_z + 0.06 and r < R[i, j] + 0.03 and F[i, j] > 0.05:
-                kill.append(f)          # on a sill, liner level with or in front of the sheet made lumps (A-pillar feet);
-                # right at the belt it stays: it seals the sheet's bottom edge to the door top
+            if c.z >= belt_z + keep_sill and r > R[i, j] - 0.15:   # between the sheet and the body
+                kill.append(f)
         bmesh.ops.delete(liner_upper, geom=kill, context="FACES")
         bmesh.ops.delete(liner_upper, geom=[v for v in liner_upper.verts if not v.link_faces], context="VERTS")
         removed = len(kill)
