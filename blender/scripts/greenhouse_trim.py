@@ -17,10 +17,12 @@ import bmesh
 import numpy as np
 from mathutils import Vector
 from scipy import ndimage
+from skimage import measure
 
 
 def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.06, step=0.08, r_min=0.5,
-          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, relax=20, log=print, debug=None):
+          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, relax=20, tuck_band=0.5, tuck=0.05, log=print,
+          debug=None):
     """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
     liner_upper removed) or (None, reason)."""
     r_ref = 1.6
@@ -79,10 +81,9 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     # where the sheet is: a smoothed signed distance to the window outlines, pushed out over the glass by overlap
     samp = (step, r_ref * (th[1] - th[0]))
     sdf = ndimage.distance_transform_edt(body, sampling=samp) - ndimage.distance_transform_edt(~body, sampling=samp)
-    F = ndimage.gaussian_filter(sdf, 2.0) + overlap      # less and the outline is a staircase of the ray grid
-    # but that wipes out thin strips (a door's glass divider bar), which then leave gaps beside them: a lighter
-    # smoothing keeps them (lighter still and it brought the staircase back along narrow pillars)
-    F = np.maximum(F, ndimage.gaussian_filter(sdf, 1.2) + overlap)
+    # the outline is the ray grid's staircase straightened, with small round corners, like a real window opening (a
+    # blur of it instead rounded every corner off by half a stud and wiped out thin strips such as divider bars)
+    F = Fo = _clean_outline(sdf, *samp) + overlap
     if debug is not None:
         debug.update(kind=np.where(body, 1, np.where(kind == 1, 0, kind)), F=F)
     F[np.abs(F) < 1e-6] = 1e-6
@@ -108,6 +109,16 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     clear = np.minimum(reach, near) - 0.03 - R
     R = R - gap
     F = np.minimum(F, np.minimum(ndimage.gaussian_filter(np.minimum(clear, 0.3), 1.5) + 0.05, clear + gap - 0.02))
+    # by an opening the sheet curls out to just inside the wall, the way a headliner tucks up to the glass. Left at
+    # its depth, the step hid a band of glass all round the opening (the eye looks along a raked windshield, so a 0.1
+    # step hid 0.2+ of glass) and the openings looked like portholes with fat pillars.
+    wall = np.minimum(reach, near)
+    wall = np.where(np.isfinite(wall), wall, R + gap + 0.3)
+    wall_s = ndimage.gaussian_filter(ndimage.minimum_filter(wall, 3), 2.0)   # smooth, or the pillars ripple
+    wgt = np.clip(1.0 - (Fo - overlap) / tuck_band, 0.0, 1.0) ** 2
+    R = R + wgt * np.maximum(wall_s - tuck - R, 0.0)
+    F = np.minimum(F, wall - 0.02 - R)              # no sample past its own wall
+    F = _clean_outline(F, *samp)                    # and the cuts above straightened too (they left ragged feet)
     F[np.abs(F) < 1e-6] = 1e-6
     if debug is not None:
         debug.update(R=R, first=first, ys=ys, th=th)
@@ -224,3 +235,51 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         bmesh.ops.delete(liner_upper, geom=[v for v in liner_upper.verts if not v.link_faces], context="VERTS")
         removed = len(kill)
     return bm, removed
+
+
+def _clean_outline(sdf, du, dv, tol=0.06, corner=0.12):
+    """Signed distance (studs, > 0 on the sheet) to the window outlines of sdf (> 0 on the sheet), cleaned like a real
+    window opening: the ray grid's staircase straightened into runs (Douglas-Peucker to tol), corners rounded to a
+    small fixed radius. The domain's own edges are no outline: there the windows are closed off only for the sign."""
+    rows, cols = sdf.shape
+    hi = (rows - 1) * du, (cols - 1) * dv
+    e = 3    # the domain's edges are carried on e samples, so the seam closing a window there is out of tol's reach
+    Fp = np.pad(np.pad(sdf, e, mode="edge"), 1, constant_values=10.0)
+    pts = np.stack(np.meshgrid(np.arange(rows) * du, np.arange(cols) * dv, indexing="ij"), -1).reshape(-1, 2)
+    dist, inside = np.full(len(pts), 10.0), np.zeros(len(pts), bool)
+    for c in measure.find_contours(Fp, 0.0):
+        p = measure.approximate_polygon((c - 1.0 - e) * (du, dv), tol)[:-1]
+        if len(p) < 3:
+            continue
+        out = []
+        for k in range(len(p)):
+            a, b, q = p[k - 1], p[k], p[(k + 1) % len(p)]
+            la, lq = np.linalg.norm(a - b), np.linalg.norm(q - b)
+            r = min(corner, la / 2.5, lq / 2.5)
+            p1, p2 = b + (a - b) / max(la, 1e-9) * r, b + (q - b) / max(lq, 1e-9) * r
+            out += [(1 - t) ** 2 * p1 + 2 * (1 - t) * t * b + t * t * p2 for t in np.linspace(0, 1, 5)]
+        poly = np.array(out)
+        inside ^= measure.points_in_poly(pts, poly)     # the padding counts as sheet, so contours ring the windows
+        a, b = poly, np.roll(poly, -1, 0)
+        far = [(q[:, 0] < -2.5 * du) | (q[:, 0] > hi[0] + 2.5 * du) | (q[:, 1] < -2.5 * dv) | (q[:, 1] > hi[1] + 2.5 * dv)
+               for q in (a, b)]
+        keep = ~(far[0] & far[1])
+        a, ab = a[keep], (b - a)[keep]
+        for s in range(0, len(a), 256):
+            A, AB = a[s:s + 256], ab[s:s + 256]
+            ap = pts[:, None, :] - A[None]
+            t = np.clip((ap * AB[None]).sum(-1) / np.maximum((AB * AB).sum(-1), 1e-12)[None], 0, 1)
+            dist = np.minimum(dist, np.linalg.norm(ap - t[..., None] * AB[None], axis=-1).min(1))
+    return np.where(inside, -dist, dist).reshape(rows, cols)
+
+
+if __name__ == "__main__":     # self-check: a staircase window comes back straight-edged, open to the domain's end
+    g = np.full((40, 40), 1.0)
+    for i in range(10, 30):
+        g[i, 8 + (i - 10) // 4:30] = -1.0               # left side a staircase, 4 rows per step
+    g[35:, 15:25] = -1.0                                # a window running off the end
+    d = _clean_outline(g, 0.08, 0.08)
+    assert d[20, 20] < 0 < d[2, 2] and d[39, 20] < 0 and d[34, 5] > 0, "sign"
+    x = [np.interp(0.0, -d[i, 5:20], np.arange(5, 20) * 0.08) for i in range(12, 28)]   # left edge per row
+    assert np.ptp(np.diff(x)) < 0.03, f"left edge still steps: {np.round(np.diff(x), 3)}"
+    print("greenhouse_trim self-check ok")
