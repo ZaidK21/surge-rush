@@ -20,8 +20,8 @@ from scipy import ndimage
 from skimage import measure
 
 
-def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.06, step=0.08, r_min=0.5,
-          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, relax=20, tuck_band=0.5, tuck=0.05, header_fill=0.8,
+def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.05, step=0.08, r_min=0.5,
+          blackout=0.35, min_area=0.05, snap_tol=0.03, keep_sill=0.3, keep_ends=0.5, relax=20, flush=0.01, slope=0.15, pillar_w=1.2, band_k=8, header_fill=0.8,
           log=print,
           debug=None):
     """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
@@ -36,42 +36,47 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     kind = np.zeros((ny, nt), np.uint8)    # 0 nothing, 1 body, 2 glass
     near = np.full((ny, nt), np.inf)       # something right by the axis that the ray looked past
     mounted = np.zeros((ny, nt), bool)     # body with glass right behind it: a part mounted on the glass
+    gr = np.full((ny, nt), np.nan)         # radius of the glass where a ray meets glass first, of the body otherwise:
+    br = np.full((ny, nt), np.nan)         # two smooth surfaces, which the ray grid samples as a staircase at an edge
+    def cast(y, t):
+        """What the ray from the axis at (y, theta) meets: kind (0 nothing, 1 body, 2 glass), first radius, nearest
+        thing it looked past, body mounted on glass, glass radius if glass came first, body radius if body did."""
+        d = Vector((math.sin(t), 0.0, math.cos(t)))
+        org, gone = Vector((0.0, y, belt_z)), 0.0
+        glass_at, nr, mt = None, np.inf, False
+        for _ in range(8):
+            h = tree.ray_cast(org, d, 8.0 - gone)
+            if h[0] is None:
+                break
+            r = gone + h[3]
+            org, gone = h[0] + d * 0.002, r + 0.002
+            if r < r_min:                       # something on the axis itself (a cowl underside): look past it
+                nr = min(nr, r)
+                continue
+            if is_glass[h[2]]:
+                if glass_at is None:
+                    glass_at = r
+                continue
+            if glass_at is None:
+                o2, left = h[0] + d * 0.002, 0.6       # glass behind, through thin layers (the X7: mount housing,
+                for _ in range(3):                      # then a blacked-out band modelled 0.01 under the glass)
+                    g = tree.ray_cast(o2, d, left)
+                    if g[0] is None:
+                        break
+                    if is_glass[g[2]]:
+                        mt = True
+                        break
+                    o2, left = g[0] + d * 0.002, left - g[3] - 0.002
+                return 1, r, nr, mt, np.nan, r
+            # blacked-out glass: body right behind it is a pillar
+            return (1 if r - glass_at < blackout else 2), glass_at, nr, mt, glass_at, np.nan
+        if glass_at is not None:
+            return 2, glass_at, nr, mt, glass_at, np.nan
+        return 0, np.inf, nr, mt, np.nan, np.nan
+
     for i, y in enumerate(ys):
         for j, t in enumerate(th):
-            d = Vector((math.sin(t), 0.0, math.cos(t)))
-            org, gone = Vector((0.0, y, belt_z)), 0.0
-            glass_at = None
-            for _ in range(8):
-                h = tree.ray_cast(org, d, 8.0 - gone)
-                if h[0] is None:
-                    break
-                r = gone + h[3]
-                org, gone = h[0] + d * 0.002, r + 0.002
-                if r < r_min:                       # something on the axis itself (a cowl underside): look past it
-                    near[i, j] = min(near[i, j], r)
-                    continue
-                if is_glass[h[2]]:
-                    if glass_at is None:
-                        glass_at = r
-                    continue
-                if glass_at is None:
-                    first[i, j], kind[i, j] = r, 1
-                    o2, left = h[0] + d * 0.002, 0.6       # glass behind, through thin layers (the X7: mount housing,
-                    for _ in range(3):                      # then a blacked-out band modelled 0.01 under the glass)
-                        g = tree.ray_cast(o2, d, left)
-                        if g[0] is None:
-                            break
-                        if is_glass[g[2]]:
-                            mounted[i, j] = True
-                            break
-                        o2, left = g[0] + d * 0.002, left - g[3] - 0.002
-                elif r - glass_at < blackout:       # blacked-out glass: body right behind it is a pillar
-                    first[i, j], kind[i, j] = glass_at, 1
-                else:
-                    first[i, j], kind[i, j] = glass_at, 2
-                break
-            if kind[i, j] == 0 and glass_at is not None:
-                first[i, j], kind[i, j] = glass_at, 2
+            kind[i, j], first[i, j], near[i, j], mounted[i, j], gr[i, j], br[i, j] = cast(y, t)
     body = kind == 1
     # the windshield's header runs straight across, as in a real car: in its middle half, a part mounted on the glass
     # that juts forward of the glass's rearmost reach (the X7's mirror mount and sensor housing) is window. Not the roof
@@ -110,7 +115,45 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     sdf = ndimage.distance_transform_edt(body, sampling=samp) - ndimage.distance_transform_edt(~body, sampling=samp)
     # the outline is the ray grid's staircase straightened, with small round corners, like a real window opening (a
     # blur of it instead rounded every corner off by half a stud and wiped out thin strips such as divider bars)
-    F = Fo = _clean_outline(sdf, *samp) + overlap
+    fin = np.isfinite(first)
+    rad = first[tuple(ndimage.distance_transform_edt(~fin, return_distances=False, return_indices=True))] \
+        if fin.any() else np.full(first.shape, r_ref)
+    lift = (ndimage.gaussian_filter(rad, 1.0), th[0], r_ref)       # the walls the outline lies on
+    # the outline sits on the glass's real edge: each point of the staircase's contour is moved across it, by halving
+    # with rays, to where the verdict changes. On a raked A-pillar the axis rays meet the glass at a skim, so half a
+    # grid step there is 0.2+ of glass, and the sheet's edge covered that much clear glass as a wavy band.
+    def snap(p, n):
+        out = p.copy()
+        for k in range(len(p)):
+            a, b = p[k] - n[k] * 1.5 * step, p[k] + n[k] * 1.5 * step
+            if min(a[0], b[0]) < 0 or max(a[0], b[0]) > (ny - 1) * samp[0] or \
+                    min(a[1], b[1]) < 0 or max(a[1], b[1]) > (nt - 1) * samp[1]:
+                continue
+            side = [cast(ys[0] + q[0], th[0] + q[1] / r_ref)[0] == 1 for q in (a, b)]
+            mask = [body[int(round(q[0] / samp[0])), int(round(q[1] / samp[1]))] for q in (a, b)]
+            if side[0] == side[1] or side != mask:      # no edge here, or one the grid's clean-up decided otherwise
+                continue
+            for _ in range(7):
+                m = (a + b) / 2
+                if (cast(ys[0] + m[0], th[0] + m[1] / r_ref)[0] == 1) == side[0]:
+                    a = m
+                else:
+                    b = m
+            out[k] = (a + b) / 2
+        return out
+
+    F = _clean_outline(sdf, *samp, tol=snap_tol, lift=lift, snap=snap)
+    # the overlap onto the glass seals the slot between a glass edge and the body (rays slipped through it and out the
+    # back of the body beside the pillars). It is a distance on the glass, not on the grid: where the axis rays skim a
+    # raked windshield a grid step is 0.2+ of glass, and 0.06 on the grid covered a wavy band of it and merged thin
+    # pillars into the roof. Measured on a smooth fit of the glass (the first-hit radius steps at every edge).
+    rg = _local_plane(gr)
+    rg = np.where(np.isnan(rg), lift[0], rg)
+    dru, drv = np.gradient(rg, *samp)
+    gu, gv = np.gradient(F, *samp)
+    gn = np.hypot(gu, gv) + 1e-9
+    k = np.hypot(gu / gn * np.hypot(1.0, dru), gv / gn * np.hypot(rg / r_ref, drv))    # studs of glass per grid stud
+    F = F + overlap / np.maximum(k, 0.5)
     if debug is not None:
         debug.update(kind=np.where(body, 1, np.where(kind == 1, 0, kind)), F=F)
     F[np.abs(F) < 1e-6] = 1e-6
@@ -136,20 +179,110 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     clear = np.minimum(reach, near) - 0.03 - R
     R = R - gap
     F = np.minimum(F, np.minimum(ndimage.gaussian_filter(np.minimum(clear, 0.3), 1.5) + 0.05, clear + gap - 0.02))
-    # by an opening the sheet curls out to just inside the wall, the way a headliner tucks up to the glass. Left at
-    # its depth, the step hid a band of glass all round the opening (the eye looks along a raked windshield, so a 0.1
-    # step hid 0.2+ of glass) and the openings looked like portholes with fat pillars.
     wall = np.minimum(reach, near)
     wall = np.where(np.isfinite(wall), wall, R + gap + 0.3)
-    wall_s = ndimage.gaussian_filter(ndimage.minimum_filter(wall, 3), 2.0)   # smooth, or the pillars ripple
-    wgt = np.clip(1.0 - (Fo - overlap) / tuck_band, 0.0, 1.0) ** 2
-    R = R + wgt * np.maximum(wall_s - tuck - R, 0.0)
     F = np.minimum(F, wall - 0.02 - R)              # no sample past its own wall
-    F = _clean_outline(F, *samp)                    # and the cuts above straightened too (they left ragged feet)
-    R = np.minimum(R, wall - 0.03)                  # still: straightened, it poked out through a windshield base
+    F = _clean_outline(F, *samp, lift=lift)         # and the cuts above straightened too (they left ragged feet)
+    # by an opening the sheet lies on the glass and leaves it no steeper than `slope`, the way a headliner sits on the
+    # glass's black band. Anything standing off the glass at the edge hides the clear glass beyond it: the eye looks
+    # along a raked windshield (about 10 deg at the header), so the old 0.1 step hid 0.2-0.5 of glass as a wavy band.
+    # What it lies on is never the raw samples: along a pillar's edge the rays alternate between glass and metal, and a
+    # sheet that followed them was a sawtooth. Nor a blur of them (that dips at every glass/metal step and left the
+    # sheet 0.05-0.1 off the glass). Glass and metal are each a smooth surface: fit each on its own, extend it across
+    # the edge, and lie on whichever is nearer. `under` keeps that behind every sample where the fit misses a little.
+    T = np.fmin(_local_plane(gr), _local_plane(br))
+    T = np.where(np.isnan(T), -np.inf, T)
+    under = ndimage.gaussian_filter(np.maximum(np.where(np.isfinite(T), T, wall) - wall, 0.0), 1.0)
+    R0 = R                                          # the sheet's own depth decides which liner faces it replaces
+    hi = wall - flush
+    R = np.minimum(np.where(F > 0, np.maximum(R, T - under - flush - slope * np.maximum(F, 0.0)), hi), hi)
+    # A pillar between two windows (the A-pillars, a hatch's C-pillars) is its own part: a band whose two edges are the
+    # glass's exact edges and which runs straight across from one to the other (on the chord, just inside the metal
+    # where that stands further in). On the ray grid it was 2-4 samples wide at a skim, ~0.16 of glass a sample, and
+    # whatever depth the grid sheet took, its edges came out as a sawtooth. A sheet inside the chord between two
+    # window edges also hides glass from some seat; on the chord it hides none.
+    Gw = _local_plane(np.where(kind == 2, gr, np.nan))      # the clear glass alone, a smooth surface
+    Tb = np.where(np.isfinite(T), T - under - flush, hi)
+    # A pillar's foot runs on below where the side window ends, down to the belt line (the domain's side edge) beside
+    # an end window (windshield, rear glass). There the band keeps its straight outer edge, carried on from the rows
+    # above, and the grid sheet fills only the corner beside it, cut along that line. (Ending the band at the belt
+    # instead crossed it over itself; leaving the foot to the grid crumpled it.)
+    wl, _ = ndimage.label(F <= 0)
+    endwin = np.isin(wl, np.setdiff1d(np.union1d(wl[0], wl[-1]), [0]))
+    tw = th[1] - th[0]
+
+    def band(i, ta, ra, tb, rb):
+        ts = np.linspace(ta, tb, band_k + 1)
+        chord = ra * rb * math.sin(tb - ta) / (ra * np.sin(ts - ta) + rb * np.sin(tb - ts))
+        rs = np.minimum(chord, np.interp(ts, th, Tb[i]))
+        rs[[0, -1]] = ra, rb
+        return ts, rs
+
+    def cross(i, a, b):                                  # where the outline crosses between window a and sheet b
+        t = th[a] + F[i, a] / (F[i, a] - F[i, b]) * (th[b] - th[a])
+        return t, np.interp(t, th, Gw[i]) - flush
+
+    bands, feet = {}, []
+    for i in range(ny):
+        pos = np.r_[False, F[i] > 0, False]
+        for j0, j1 in zip(np.nonzero(pos[1:] & ~pos[:-1])[0], np.nonzero(pos[:-1] & ~pos[1:])[0] - 1):
+            if (j1 - j0 + 1) * tw * r_ref > pillar_w:     # a roof, not a pillar
+                continue
+            if 0 < j0 and j1 < nt - 1:                     # between two windows
+                (ta, ra), (tb, rb) = cross(i, j0 - 1, j0), cross(i, j1 + 1, j1)
+                if np.isfinite(ra) and np.isfinite(rb):
+                    bands.setdefault(i, []).append(band(i, ta, ra, tb, rb) + (j0, j1, {}))
+            elif (j0 == 0) != (j1 == nt - 1) and endwin[i, j1 + 1 if j0 == 0 else j0 - 1]:
+                feet.append((i, j0, j1))
+    for order in (1, -1):                                  # feet below a band (windshield), then above one (rear)
+        for i, j0, j1 in sorted(feet, key=lambda f: order * f[0]):
+            if i in bands and any(b[2] <= j1 and b[3] >= j0 for b in bands[i]):
+                continue
+            side = 0 if j0 == 0 else -1                    # which end of the band is carried on
+            near = lambda k: [b[0][side] for b in bands.get(i + k, []) if b[2] <= j1 + 2 and b[3] >= j0 - 2][:1]
+            prev = []
+            for k in range(1, 5):                          # the straight edge of the rows before, up to four
+                t = near(-order * k)
+                if not t:
+                    break
+                prev += t
+            if not prev:
+                continue
+            nxt = near(order)
+            if nxt:                                         # a one-row gap (a window's tip): halfway across it
+                tv = (prev[0] + nxt[0]) / 2
+            elif len(prev) > 1:
+                tv = np.polyval(np.polyfit(np.arange(1, len(prev) + 1), prev, 1), 0.0)
+            else:
+                tv = prev[0]
+            tv = min(max(tv, th[0]), th[-1])               # at the belt line it runs along it
+            rv = np.interp(tv, th, R[i])                   # meets the corner's sheet at its own depth
+            if j0 == 0:
+                tb, rb = cross(i, j1 + 1, j1)
+                if not tv < tb - tw or not np.isfinite(rb):
+                    continue
+                ts, rs = band(i, tv, rv, tb, rb)
+                jb = np.nonzero(th[j0:j1 + 1] >= tv)[0] + j0
+                cut = {j: (tv - th[j]) * r_ref for j in range(j0, jb[0])}
+            else:
+                ta, ra = cross(i, j0 - 1, j0)
+                if not ta + tw < tv or not np.isfinite(ra):
+                    continue
+                ts, rs = band(i, ta, ra, tv, rv)
+                jb = np.nonzero(th[j0:j1 + 1] <= tv)[0] + j0
+                cut = {j: (th[j] - tv) * r_ref for j in range(jb[-1] + 1, j1 + 1)}
+            bands.setdefault(i, []).append((ts, rs, jb[0], jb[-1], cut))
+    links = [(i, a, b) for i, row in bands.items() for a in row for b in bands.get(i + 1, [])
+             if min(a[0][-1], b[0][-1]) >= max(a[0][0], b[0][0])]        # runs that overlap in the next row
+    for i, a, b in links:
+        for k, (ts, rs, j0, j1, cut) in ((i, a), (i + 1, b)):
+            R[k, j0:j1 + 1] = np.interp(th[j0:j1 + 1], ts, rs)       # where the grid sheet meets the band's ends
+            F[k, j0:j1 + 1] = -1e-4                                  # the band takes over
+            for j, f in cut.items():                                 # the corner beside a foot ends at its edge
+                F[k, j] = f
     F[np.abs(F) < 1e-6] = 1e-6
     if debug is not None:
-        debug.update(R=R, first=first, ys=ys, th=th)
+        debug.update(R=R, first=first, ys=ys, th=th, F=F, bands=bands, kind=kind)
     P = np.stack([R * np.sin(th)[None, :], np.broadcast_to(ys[:, None], R.shape), belt_z + R * np.cos(th)[None, :]], -1)
 
     bm = bmesh.new()
@@ -182,6 +315,15 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
                         poly.append(evert(p, q))
                 if len(poly) >= 3:
                     bm.faces.new(poly)
+    sides = set()                                       # a band's two long edges get reveals like any opening's
+    for i, (ts, rs, *_), (ts2, rs2, *_) in links:     # the pillar bands, row to row
+        va = [bm.verts.new((r * math.sin(t), ys[i], belt_z + r * math.cos(t))) for t, r in zip(ts, rs)]
+        vb = [bm.verts.new((r * math.sin(t), ys[i + 1], belt_z + r * math.cos(t))) for t, r in zip(ts2, rs2)]
+        for f in range(band_k):
+            bm.faces.new((va[f], va[f + 1], vb[f + 1], vb[f]))
+        sides |= {va[0], va[-1], vb[0], vb[-1]}
+    grid = rim | set(gv.values())
+    bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v not in grid], dist=1e-5)
     # face the axis (the occupants)
     for f in bm.faces:
         c = f.calc_center_median()
@@ -205,7 +347,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         if sum(f.calc_area() for f in isl) < 0.1:
             bmesh.ops.delete(bm, geom=isl, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-    rim = {v for v in rim if v.is_valid}
+    rim = {v for v in rim | sides if v.is_valid}
     bm.normal_update()
     # reveals: from each window opening's edge out behind the sheet towards the glass, halfway between straight out from
     # the axis (alone, they cut back through a steeply curving pillar as ridges) and the sheet's normal (alone, they
@@ -240,7 +382,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             made += 1
     bm.normal_update()
     log(f"  greenhouse trim: {ny}x{nt} rays, {body.mean():.0%} body, {len(bm.faces) - made} sheet faces, "
-        f"{made} reveal faces")
+        f"{made} reveal faces, {len(links) * band_k} pillar band faces")
 
     removed = 0
     if liner_upper is not None:
@@ -257,7 +399,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             if not (0 <= i < ny and 0 <= j < nt):
                 continue
             r = math.hypot(c.x, c.z - belt_z)
-            if c.z >= belt_z + keep_sill and r > R[i, j] - 0.15:   # between the sheet and the body
+            if c.z >= belt_z + keep_sill and r > R0[i, j] - 0.15:   # between the sheet and the body
                 kill.append(f)
         bmesh.ops.delete(liner_upper, geom=kill, context="FACES")
         bmesh.ops.delete(liner_upper, geom=[v for v in liner_upper.verts if not v.link_faces], context="VERTS")
@@ -265,28 +407,51 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     return bm, removed
 
 
-def _clean_outline(sdf, du, dv, tol=0.06, corner=0.12):
+def _clean_outline(sdf, du, dv, tol=0.06, corner=0.12, lift=None, snap=None):
     """Signed distance (studs, > 0 on the sheet) to the window outlines of sdf (> 0 on the sheet), cleaned like a real
     window opening: the ray grid's staircase straightened into runs (Douglas-Peucker to tol), corners rounded to a
-    small fixed radius. The domain's own edges are no outline: there the windows are closed off only for the sign."""
+    small fixed radius. The domain's own edges are no outline: there the windows are closed off only for the sign.
+    lift = (radius per sample, theta of column 0, r_ref): straighten on that surface in 3D, not on the grid; a line
+    straight on the (y, theta) grid is a curve in the car. snap(points, normals) moves outline points (grid units, studs)
+    onto the exact edge before straightening."""
     rows, cols = sdf.shape
     hi = (rows - 1) * du, (cols - 1) * dv
     e = 3    # the domain's edges are carried on e samples, so the seam closing a window there is out of tol's reach
     Fp = np.pad(np.pad(sdf, e, mode="edge"), 1, constant_values=10.0)
     pts = np.stack(np.meshgrid(np.arange(rows) * du, np.arange(cols) * dv, indexing="ij"), -1).reshape(-1, 2)
     dist, inside = np.full(len(pts), 10.0), np.zeros(len(pts), bool)
+    up = down = lambda p: p
+    if lift is not None:
+        rad, t0, r_ref = lift
+
+        def up(p):          # grid -> 3D on the surface (axis at the origin); down() is exact whatever the radius
+            r = ndimage.map_coordinates(rad, [p[:, 0] / du, p[:, 1] / dv], order=1, mode="nearest")
+            t = t0 + p[:, 1] / r_ref
+            return np.stack([r * np.sin(t), p[:, 0], r * np.cos(t)], -1)
+
+        def down(q):
+            return np.stack([q[:, 1], (np.arctan2(q[:, 0], q[:, 2]) - t0) * r_ref], -1)
     for c in measure.find_contours(Fp, 0.0):
-        p = measure.approximate_polygon((c - 1.0 - e) * (du, dv), tol)[:-1]
+        p = (c - 1.0 - e) * (du, dv)
+        if snap is not None:
+            tg = np.roll(p, -1, 0) - np.roll(p, 1, 0)
+            p = snap(p, np.stack([-tg[:, 1], tg[:, 0]], -1) / np.maximum(np.linalg.norm(tg, axis=1), 1e-9)[:, None])
+        p = _dp(up(p), tol)[:-1]
         if len(p) < 3:
             continue
+        rr = [min(corner, np.linalg.norm(p[k - 1] - p[k]) / 2.5, np.linalg.norm(p[(k + 1) % len(p)] - p[k]) / 2.5)
+              for k in range(len(p))]
         out = []
         for k in range(len(p)):
             a, b, q = p[k - 1], p[k], p[(k + 1) % len(p)]
             la, lq = np.linalg.norm(a - b), np.linalg.norm(q - b)
-            r = min(corner, la / 2.5, lq / 2.5)
-            p1, p2 = b + (a - b) / max(la, 1e-9) * r, b + (q - b) / max(lq, 1e-9) * r
+            p1, p2 = b + (a - b) / max(la, 1e-9) * rr[k], b + (q - b) / max(lq, 1e-9) * rr[k]
             out += [(1 - t) ** 2 * p1 + 2 * (1 - t) * t * b + t * t * p2 for t in np.linspace(0, 1, 5)]
-        poly = np.array(out)
+            # the straight run on to the next corner, sampled densely: straight in 3D, it is a curve on the grid
+            q1 = q + (b - q) / max(lq, 1e-9) * rr[(k + 1) % len(p)]
+            n = int(np.linalg.norm(q1 - p2) / 0.03) if lift is not None else 0
+            out += [p2 + (q1 - p2) * s for s in np.linspace(0, 1, n + 2)[1:-1]]
+        poly = down(np.array(out))
         inside ^= measure.points_in_poly(pts, poly)     # the padding counts as sheet, so contours ring the windows
         a, b = poly, np.roll(poly, -1, 0)
         far = [(q[:, 0] < -2.5 * du) | (q[:, 0] > hi[0] + 2.5 * du) | (q[:, 1] < -2.5 * dv) | (q[:, 1] > hi[1] + 2.5 * dv)
@@ -299,6 +464,40 @@ def _clean_outline(sdf, du, dv, tol=0.06, corner=0.12):
             t = np.clip((ap * AB[None]).sum(-1) / np.maximum((AB * AB).sum(-1), 1e-12)[None], 0, 1)
             dist = np.minimum(dist, np.linalg.norm(ap - t[..., None] * AB[None], axis=-1).min(1))
     return np.where(inside, -dist, dist).reshape(rows, cols)
+
+
+def _local_plane(a, s=1.5):
+    """A smooth surface through the valid (not NaN) samples of a: at each sample, the value of a plane fitted to the
+    valid samples around it (Gaussian weights, sigma s samples). Unlike a blur it keeps a slope and extends the surface
+    past where it was sampled. NaN where too few samples are near."""
+    v = ~np.isnan(a)
+    U, V = np.meshgrid(np.arange(a.shape[0], dtype=float), np.arange(a.shape[1], dtype=float), indexing="ij")
+    g = lambda x: ndimage.gaussian_filter(np.where(v, x, 0.0), s)
+    n = np.maximum(g(np.ones_like(a)), 1e-9)
+    mu, mv, ma = g(U) / n, g(V) / n, g(a) / n
+    cuu, cvv = g(U * U) / n - mu * mu + 0.05, g(V * V) / n - mv * mv + 0.05     # + a little: no slope from a lone line
+    cuv, cua, cva = g(U * V) / n - mu * mv, g(U * a) / n - mu * ma, g(V * a) / n - mv * ma
+    det = cuu * cvv - cuv * cuv
+    out = ma + (cua * cvv - cva * cuv) / det * (U - mu) + (cva * cuu - cua * cuv) / det * (V - mv)
+    return np.where(n > 0.15, out, np.nan)
+
+
+def _dp(p, tol):
+    """Douglas-Peucker in any dimension; a closed contour comes back closed (last point = first)."""
+    keep, todo = {0, len(p) - 1}, [(0, len(p) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        ab, ap = p[b] - p[a], p[a + 1:b] - p[a]
+        L = float(np.dot(ab, ab))
+        t = np.clip(ap @ ab / L, 0, 1) if L > 1e-12 else np.zeros(len(ap))
+        d = np.linalg.norm(ap - t[:, None] * ab, axis=1)
+        k = int(d.argmax())
+        if d[k] > tol:
+            keep.add(a + 1 + k)
+            todo += [(a, a + 1 + k), (a + 1 + k, b)]
+    return p[sorted(keep)]
 
 
 if __name__ == "__main__":     # self-check: a staircase window comes back straight-edged, open to the domain's end

@@ -1753,7 +1753,7 @@ else:
         _o = to_obj("Headliner_Trim", _sheet, free=True)
         for _p in _o.data.polygons:
             _p.use_smooth = True
-        tag_source(_o, "liner")
+        tag_source(_o, "hole_plug" if os.environ.get("GH_DEV_TAG") else "liner")   # DEV-ONLY
         interior_kit.join([scene.objects["Headliner"], _o], "Headliner")
     for _key, _part in (("upper", "Headliner"), ("lower", "Interior")):
         _o = to_obj(_part + "_Liner", _liner[_key], free=True)
