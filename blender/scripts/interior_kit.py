@@ -490,8 +490,9 @@ def _revolve(name, prof, segs=32):
     return o
 
 
-def _prism(name, pts, z0, z1, smooth=35):
-    """Closed slab: the outline pts [(x, y)] (local wheel plane) from z0 (back) to z1 (front, toward the driver)."""
+def _prism(name, pts, z0, z1, smooth=35, bevel=0.0):
+    """Closed slab: the outline pts [(x, y)] (local wheel plane) from z0 (back) to z1 (front, toward the driver),
+    its outline edges rounded by bevel."""
     bm = bmesh.new()
     lo = [bm.verts.new((x, y, z0)) for x, y in pts]
     hi = [bm.verts.new((x, y, z1)) for x, y in pts]
@@ -501,13 +502,16 @@ def _prism(name, pts, z0, z1, smooth=35):
     for k in range(n):
         bm.faces.new((lo[k], lo[(k + 1) % n], hi[(k + 1) % n], hi[k]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bevel > 0:
+        rims = [e for e in bm.edges if e.verts[0].co.z == e.verts[1].co.z]
+        bmesh.ops.bevel(bm, geom=rims, offset=bevel, segments=2, affect="EDGES", profile=0.5, clamp_overlap=True)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     o = _new(name, bm)
     _smooth(o, smooth)
     return o
 
 
-def _rr(cx, cy, w, h, r, seg=3):
+def _rr(cx, cy, w, h, r, seg=2):
     return [(cx + u, cy + v) for u, v in rounded_rect(w, h, r, seg)]
 
 
@@ -583,9 +587,9 @@ def modern_wheel(P, SW, TILT):
         # side spoke: a tapered carbon housing from the hub to the rim, the button pod set into its face
         out = [(sx * x, y) for x, y in ((0.27, 0.12), (0.4, 0.125), (0.55, 0.11), (0.575, 0.02), (0.56, -0.12),
                                         (0.44, -0.175), (0.3, -0.17), (0.26, -0.1))]
-        add("SteeringWheel_Piano", _prism("SideSpoke", out if sx > 0 else out[::-1], -0.06, 0.035, 25))
+        add("SteeringWheel_Piano", _prism("SideSpoke", out if sx > 0 else out[::-1], -0.06, 0.035, 50, bevel=0.022))
         cx, cy = sx * 0.415, -0.02
-        add("SteeringWheel", _prism("Pod", _rr(cx, cy, 0.2, 0.2, 0.04), 0.03, 0.046, 25))
+        add("SteeringWheel", _prism("Pod", _rr(cx, cy, 0.2, 0.2, 0.04), 0.03, 0.046, 50, bevel=0.005))
         for dx in (-0.062, 0.062):                       # two pill keys and a square touch key between them
             add("SteeringWheel_Chrome", _prism("Key", _rr(cx + dx, cy + 0.058, 0.044, 0.022, 0.0105), 0.044, 0.056, 25))
         add("SteeringWheel_Chrome", _prism("TouchKey", _rr(cx, cy + 0.058, 0.04, 0.04, 0.012), 0.044, 0.054, 25))
@@ -605,8 +609,8 @@ def modern_wheel(P, SW, TILT):
         add("SteeringWheel_Piano", _prism("Paddle", pad if sx > 0 else pad[::-1], -0.16, -0.14, 30))
         add("SteeringWheel_Piano", beam("PaddleArm", (sx * 0.4, -0.02, -0.07), (sx * 0.5, -0.01, -0.15), 0.05, 0.03, 0.01))
         # twin lower spoke
-        add("SteeringWheel_Piano", beam("LowerSpoke", (sx * 0.075, -0.24, -0.01), (sx * 0.14, -RIM_FLAT + 0.02, -0.01),
-                                        0.055, 0.075, 0.015))
+        add("SteeringWheel_Piano", beam("LowerSpoke", (sx * 0.08, -0.24, -0.01), (sx * 0.15, -RIM_FLAT + 0.02, -0.01),
+                                        0.1, 0.05, 0.02))
     # blank plate between the lower spokes (no logo), with a chrome edge
     add("SteeringWheel_Piano", _prism("LowerPlate", _rr(0, -RIM_FLAT + 0.07, 0.23, 0.075, 0.02), -0.04, 0.025, 25))
     add("SteeringWheel_Chrome", _prism("PlateEdge", _rr(0, -RIM_FLAT + 0.1, 0.17, 0.008, 0.004), 0.02, 0.028, 25))
