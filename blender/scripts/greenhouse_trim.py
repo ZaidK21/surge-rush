@@ -20,7 +20,7 @@ from scipy import ndimage
 
 
 def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.06, step=0.08, r_min=0.5,
-          blackout=0.35, min_area=0.05, log=print):
+          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, log=print):
     """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
     liner_upper removed) or (None, reason)."""
     r_ref = 1.6
@@ -146,7 +146,9 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         kill = []
         for f in liner_upper.faces:
             c = f.calc_center_median()
-            if not (y0 <= c.y <= y1) or c.z < belt_z:
+            # the liner keeps the window sills (it runs down into the door tops there) and the domain's ends (the
+            # rays from the axis meet an upright tailgate glass edge on: they cannot outline it)
+            if not (y0 + keep_ends <= c.y <= y1 - keep_ends) or c.z < belt_z + keep_sill:
                 continue
             t = math.atan2(c.x, c.z - belt_z)
             i = int(round((c.y - y0) / step))
