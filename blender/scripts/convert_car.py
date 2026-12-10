@@ -1906,7 +1906,7 @@ def drop_seen_from(o, eyes, move_to=None, only=None):
         part.transform(o.matrix_world)
         piece = to_obj(move_to + "_moved", part, free=True)
         tag_source(piece, "seal_inside")
-        interior_kit.join([scene.objects[move_to], piece], move_to)
+        weld_tag(interior_kit.join([scene.objects[move_to], piece], move_to), SRC_TAGS["seal_inside"])
     if kill:
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -1915,6 +1915,19 @@ def drop_seen_from(o, eyes, move_to=None, only=None):
         bm.to_mesh(o.data)
         bm.free()
     return len(kill)
+
+
+def weld_tag(o, tag, dist=1e-4):
+    """Faces handed back to a part arrive as a loose island: weld them to the faces they were cut from, or the
+    shading breaks along every seam (the greenhouse trim's A-pillar edges came out wrinkled)."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    lay = bm.faces.layers.int.get("src_tag")
+    mine = {v for f in bm.faces if f[lay] == tag for v in f.verts}
+    tm = bmesh.ops.find_doubles(bm, verts=list(bm.verts), dist=dist)["targetmap"]
+    bmesh.ops.weld_verts(bm, targetmap={a: b for a, b in tm.items() if a in mine or b in mine})
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 _occupants = [e for _, e in interior_audit.eyes_of(scene)]
