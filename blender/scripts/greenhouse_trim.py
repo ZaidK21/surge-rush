@@ -1,0 +1,162 @@
+"""Greenhouse trim: the moulded panel an occupant sees on the pillars and roof rails, as one smooth sheet.
+
+Why: the cabin liner (cabin_liner.py) is the boundary of voxelised cabin air, cut where body would show. Above the
+belt it hugs every fold of the body's inner skin and its edges follow a per-vertex verdict, so the pillars came out
+crumpled with ragged edges. Real pillar trim is a smooth moulding with clean window openings.
+
+The sheet is a height field around the cabin's long axis (x = 0, z = belt): rays fan out from the axis over the top
+half (theta -90..90 deg, 0 = straight up) at every y. Where they meet body the sheet runs `gap` inside it, smoothed;
+where they meet glass (or nothing) it has a window opening, outlined along a smoothed contour that overlaps the
+glass by `overlap`. A reveal runs from each opening's edge straight out to the glass, so no glancing view slips
+between the sheet and the body. The liner's upper faces the sheet replaces (between it and the body) are removed;
+the liner stays below the belt, ahead of the windshield base and behind the rear glass.
+"""
+import math
+
+import bmesh
+import numpy as np
+from mathutils import Vector
+from scipy import ndimage
+
+
+def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.06, step=0.08, r_min=0.5,
+          blackout=0.35, min_area=0.05, log=print):
+    """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
+    liner_upper removed) or (None, reason)."""
+    r_ref = 1.6
+    ys = np.arange(y0, y1 + 1e-6, step)
+    th = np.linspace(-math.pi / 2, math.pi / 2, max(8, int(math.ceil(math.pi * r_ref / step)) + 1))
+    ny, nt = len(ys), len(th)
+    first = np.full((ny, nt), np.inf)      # first thing out from the axis (body or glass)
+    kind = np.zeros((ny, nt), np.uint8)    # 0 nothing, 1 body, 2 glass
+    for i, y in enumerate(ys):
+        for j, t in enumerate(th):
+            d = Vector((math.sin(t), 0.0, math.cos(t)))
+            org, gone = Vector((0.0, y, belt_z)), 0.0
+            glass_at = None
+            for _ in range(8):
+                h = tree.ray_cast(org, d, 8.0 - gone)
+                if h[0] is None:
+                    break
+                r = gone + h[3]
+                org, gone = h[0] + d * 0.002, r + 0.002
+                if r < r_min:                       # something on the axis itself (a cowl underside): look past it
+                    continue
+                if is_glass[h[2]]:
+                    if glass_at is None:
+                        glass_at = r
+                    continue
+                if glass_at is None:
+                    first[i, j], kind[i, j] = r, 1
+                elif r - glass_at < blackout:       # blacked-out glass: body right behind it is a pillar
+                    first[i, j], kind[i, j] = glass_at, 1
+                else:
+                    first[i, j], kind[i, j] = glass_at, 2
+                break
+            if kind[i, j] == 0 and glass_at is not None:
+                first[i, j], kind[i, j] = glass_at, 2
+    body = kind == 1
+    if body.mean() < 0.2:
+        return None, f"only {body.mean():.0%} of the greenhouse is body (an open car?)"
+    cell = step * step
+    # specks: a few body samples in a window (a sensor behind the glass) and slits of glass or nothing in the body
+    # (panel gaps) are noise, not pillars and windows
+    for want in (True, False):
+        lab, n = ndimage.label(body == want)
+        if n:
+            size = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1)) * cell
+            small = np.isin(lab, 1 + np.nonzero(size < min_area)[0])
+            body[small] = not want
+    # where the sheet is: a smoothed signed distance to the window outlines, pushed out over the glass by overlap
+    samp = (step, r_ref * (th[1] - th[0]))
+    sdf = ndimage.distance_transform_edt(body, sampling=samp) - ndimage.distance_transform_edt(~body, sampling=samp)
+    F = ndimage.gaussian_filter(sdf, 1.0) + overlap
+    F[np.abs(F) < 1e-6] = 1e-6
+    # how far out: the body radius, smoothed and never past any body or glass, then gap inside
+    idx = ndimage.distance_transform_edt(~body, return_distances=False, return_indices=True)
+    rb = first[idx[0], idx[1]]                # each sample: the nearest body radius
+    rb = ndimage.gaussian_filter(ndimage.minimum_filter(rb, size=3), 1.5)
+    reach = np.where(np.isfinite(first), first, np.inf)
+    R = np.minimum(rb, reach - 0.03) - gap
+    P = np.stack([R * np.sin(th)[None, :], np.broadcast_to(ys[:, None], R.shape), belt_z + R * np.cos(th)[None, :]], -1)
+
+    bm = bmesh.new()
+    gv, ev, rim = {}, {}, {}
+
+    def gvert(a):
+        if a not in gv:
+            gv[a] = bm.verts.new(P[a])
+        return gv[a]
+
+    def evert(a, b):
+        key = (a, b) if a < b else (b, a)
+        if key not in ev:
+            t = F[a] / (F[a] - F[b])
+            v = bm.verts.new(P[a] + t * (P[b] - P[a]))
+            ev[key] = v
+            rim[v] = min(reach[a], reach[b])
+        return ev[key]
+
+    for i in range(ny - 1):
+        for j in range(nt - 1):
+            a, b, c, d = (i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)
+            for tri in ((a, b, c), (a, c, d)):
+                poly = []
+                for k in range(3):
+                    p, q = tri[k], tri[(k + 1) % 3]
+                    if F[p] > 0:
+                        poly.append(gvert(p))
+                    if (F[p] > 0) != (F[q] > 0):
+                        poly.append(evert(p, q))
+                if len(poly) >= 3:
+                    bm.faces.new(poly)
+    # face the axis (the occupants)
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.normal.dot(Vector((c.x, 0.0, c.z - belt_z))) > 0:
+            f.normal_flip()
+    bm.normal_update()
+    # reveals: from each window opening's edge straight out to the glass
+    out = {}
+    made = 0
+    for e in [e for e in bm.edges if e.is_boundary and all(v in rim for v in e.verts)]:
+        quad = []
+        for v in e.verts:
+            if v not in out:
+                rad = Vector((v.co.x, 0.0, v.co.z - belt_z))
+                r_now = rad.length
+                r_to = min(rim[v] - 0.015, r_now + 0.4)    # no glass in the opening: a short reveal only
+                if r_to <= r_now + 0.005:
+                    break
+                out[v] = bm.verts.new(Vector((0.0, v.co.y, belt_z)) + rad.normalized() * r_to)
+        else:
+            a, b = e.verts
+            away = (a.co + b.co) / 2 - e.link_faces[0].calc_center_median()
+            f = bm.faces.new((a, b, out[b], out[a]))
+            f.normal_update()
+            if f.normal.dot(away) < 0:
+                f.normal_flip()
+            made += 1
+    bm.normal_update()
+    log(f"  greenhouse trim: {ny}x{nt} rays, {body.mean():.0%} body, {len(bm.faces) - made} sheet faces, "
+        f"{made} reveal faces")
+
+    removed = 0
+    if liner_upper is not None:
+        kill = []
+        for f in liner_upper.faces:
+            c = f.calc_center_median()
+            if not (y0 <= c.y <= y1) or c.z < belt_z:
+                continue
+            t = math.atan2(c.x, c.z - belt_z)
+            i = int(round((c.y - y0) / step))
+            j = int(round((t - th[0]) / (th[1] - th[0])))
+            if not (0 <= i < ny and 0 <= j < nt):
+                continue
+            r = math.hypot(c.x, c.z - belt_z)
+            if F[i, j] > -0.1 and r > R[i, j] - 0.15:      # between the sheet and the body: hidden or doubled
+                kill.append(f)
+        bmesh.ops.delete(liner_upper, geom=kill, context="FACES")
+        bmesh.ops.delete(liner_upper, geom=[v for v in liner_upper.verts if not v.link_faces], context="VERTS")
+        removed = len(kill)
+    return bm, removed

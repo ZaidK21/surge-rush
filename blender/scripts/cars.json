@@ -259,5 +259,198 @@
         "interior"
       ]
     ]
+  },
+  "_t_eco_starter_versa": {
+    "stem": "StarterSedanT",
+    "src": "economy/nissan-versa-velrifea/versa.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.3,
+    "class": "economy",
+    "front": "+Y",
+    "_why": "Materials in this model are unnamed (Material.0xx), so every role is mapped by material. Lamp lenses and the third brake light share materials front and rear: role 'lamp' splits them by end. 024/029/035 are the logos and the model-name lettering.",
+    "roles": [
+      [
+        "\\|material\\.0(24|29|35)$",
+        "drop"
+      ],
+      [
+        "\\|material\\.0(03|23)$",
+        "paint"
+      ],
+      [
+        "\\|material\\.022$",
+        "tyre"
+      ],
+      [
+        "\\|material\\.037$",
+        "rim"
+      ],
+      [
+        "\\|material\\.0(25|30)$",
+        "glass"
+      ],
+      [
+        "\\|material\\.0(28|32)$",
+        "lamp"
+      ],
+      [
+        "\\|material\\.026$",
+        "tail"
+      ],
+      [
+        "\\|material\\.0(14|33)$",
+        "chrome"
+      ]
+    ],
+    "default_role": "trim"
+  },
+  "_t_eco_logan": {
+    "stem": "MarevaSaloonT",
+    "src": "sketchfab/economy/renault-logan-2004/source/Logan.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.25,
+    "class": "economy",
+    "front": "-Y",
+    "roles": [
+      [
+        "^lable_",
+        "drop"
+      ],
+      [
+        "^(kuzov|kapot|bagajnik|dver_|bamper)",
+        "paint"
+      ],
+      [
+        "^(fara|povorotnik|protivotumanki)",
+        "head"
+      ],
+      [
+        "^fonar",
+        "tail"
+      ],
+      [
+        "^(disk|bolt)_",
+        "rim"
+      ],
+      [
+        "^rezina",
+        "tyre"
+      ],
+      [
+        "^nomer",
+        "plate"
+      ],
+      [
+        "^(salon|sidenie|dop)",
+        "interior"
+      ],
+      [
+        "^(dno|bak|vihlop)",
+        "under"
+      ]
+    ],
+    "_why": "The whole body shares one texture-atlas material, so roles go by object name (Russian part names: kuzov body, kapot bonnet, bagajnik boot, dver door, bamper bumper, fara headlamp, fonar tail lamp, disk rim, rezina tyre, salon/sidenie interior/seats, dno floor). flatten: the Renault diamond is a recess modelled into the grille's centre bar (no piece of its own to drop); it is pressed flat into the bar.",
+    "flatten": [
+      {
+        "obj": "^Bamper_pered_3_low$",
+        "box": [
+          [
+            -0.085,
+            -4.15,
+            1.085
+          ],
+          [
+            0.085,
+            -3.9,
+            1.325
+          ]
+        ]
+      }
+    ]
+  },
+  "_t_eco_felicia": {
+    "stem": "LumoHatchT",
+    "src": "sketchfab/economy/skoda-felicia-1998/source/Felicia Interior SKF.blend",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 3.86,
+    "class": "economy",
+    "front": "-X",
+    "roles": [
+      [
+        "\\|metal white$",
+        "paint"
+      ],
+      [
+        "\\|blinker$",
+        "trim"
+      ],
+      [
+        "\\|back lights$",
+        "tail"
+      ],
+      [
+        "\\|turn lights$",
+        "head"
+      ],
+      [
+        "^(shift stick|dials_bool|plane|cargo splitter)\\|",
+        "interior"
+      ]
+    ],
+    "_why": "Body panels use a material named 'Metal White' (chrome by default) and side strips and window frames use 'Blinker' (a lamp by default)."
+  },
+  "_t_lux_mb_w212": {
+    "stem": "EClassT",
+    "src": "luxury/Luxury Cars/mersedes-benz-e-class-w212/source/MB 212/MB 212.glb",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.87,
+    "class": "luxury",
+    "roles": [
+      [
+        "\\|gum\\.",
+        "tyre"
+      ],
+      [
+        "gar_gum1",
+        "trim"
+      ],
+      [
+        "wood_trim|mbe_tex1|gar_pn1",
+        "interior"
+      ],
+      [
+        "silver\\.00[36]|wheel1",
+        "rim"
+      ],
+      [
+        "object_4\\|m_013[34]",
+        "disc"
+      ],
+      [
+        "aliceblue",
+        "chrome"
+      ],
+      [
+        "darkred|object_250\\|material\\.001",
+        "tail"
+      ],
+      [
+        "material\\.0(10|05|17)|object_(122|301|392|402|472|604|807|893|182|184|458|485|553|682|760|885|440|745)\\|m_0132",
+        "head"
+      ]
+    ],
+    "drop_obj": "^Object_(511|571|812|816|817|960)$"
+  },
+  "_t_lux_bmw_x7": {
+    "stem": "X7T",
+    "src": "luxury/Luxury Cars/bmw-x7-m60i/source/BMW X7 M60i/BMW X7 M60i.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 5.18,
+    "class": "luxury"
   }
 }

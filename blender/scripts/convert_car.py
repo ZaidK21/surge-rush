@@ -1740,6 +1740,21 @@ _liner, _why = cabin_liner.build(
 if _liner is None:
     print(f"  WARNING no cabin liner: {_why}. Occupants will see through the body: fix the model or the seam closing")
 else:
+    # pillars and roof rails: one smooth moulded sheet with clean window openings in place of the liner's upper part
+    # there (the voxel surface came out crumpled). See greenhouse_trim.py.
+    import greenhouse_trim
+    _tree, _lab, _ = cabin_liner._wall_tree([w for w in _walls if w[1] in (cabin_liner.BODY, cabin_liner.GLASS)])
+    _sheet, _gh = greenhouse_trim.build(_tree, [l == cabin_liner.GLASS for l in _lab], cab.belt_z, min(_gy),
+                                        ws_bottom_y, _liner["upper"])
+    if _sheet is None:
+        print(f"  no greenhouse trim: {_gh}")
+    else:
+        print(f"  greenhouse trim replaces {_gh} upper liner faces")
+        _o = to_obj("Headliner_Trim", _sheet, free=True)
+        for _p in _o.data.polygons:
+            _p.use_smooth = True
+        tag_source(_o, "liner")
+        interior_kit.join([scene.objects["Headliner"], _o], "Headliner")
     for _key, _part in (("upper", "Headliner"), ("lower", "Interior")):
         _o = to_obj(_part + "_Liner", _liner[_key], free=True)
         for _p in _o.data.polygons:
