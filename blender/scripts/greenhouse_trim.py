@@ -62,17 +62,24 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         return None, f"only {body.mean():.0%} of the greenhouse is body (an open car?)"
     cell = step * step
     # specks: a few body samples in a window (a sensor behind the glass) and slits of glass or nothing in the body
-    # (panel gaps) are noise, not pillars and windows
+    # (panel gaps) are noise, not pillars and windows. A long thin body strip is real, though: a door's divider bar
+    # between its glass and a quarter glass (wiped out, it left gaps to the outside beside the bar).
     for want in (True, False):
         lab, n = ndimage.label(body == want)
         if n:
             size = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1)) * cell
-            small = np.isin(lab, 1 + np.nonzero(size < min_area)[0])
-            body[small] = not want
+            speck = size < min_area
+            if want:
+                span = [max((sl[0].stop - sl[0].start) * step, (sl[1].stop - sl[1].start) * step) for sl in
+                        ndimage.find_objects(lab)]
+                speck &= np.array(span) < 0.4
+            body[np.isin(lab, 1 + np.nonzero(speck)[0])] = not want
     # where the sheet is: a smoothed signed distance to the window outlines, pushed out over the glass by overlap
     samp = (step, r_ref * (th[1] - th[0]))
     sdf = ndimage.distance_transform_edt(body, sampling=samp) - ndimage.distance_transform_edt(~body, sampling=samp)
     F = ndimage.gaussian_filter(sdf, 2.0) + overlap      # less and the outline is a staircase of the ray grid
+    # but that wipes out thin strips (a door's glass divider bar), which then leave gaps beside them: keep those
+    F = np.maximum(F, ndimage.gaussian_filter(sdf, 0.7) + overlap)
     if debug is not None:
         debug.update(kind=np.where(body, 1, np.where(kind == 1, 0, kind)), F=F)
     F[np.abs(F) < 1e-6] = 1e-6
@@ -90,10 +97,11 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     # where the sheet ends besides the window outline: where it would pass what the rays meet, glass or something by
     # the axis they looked past (at the domain's ends it poked out through the cowl and the parcel shelf). Over the
     # glass it keeps its smooth depth rather than follow a raked windshield in. Smoothed, since it jumps at every
-    # body/glass sample pair (the ray grid's staircase); the sheet keeps >= gap - 0.05 inside what it ends at.
+    # body/glass sample pair (the ray grid's staircase); the sheet keeps >= gap - 0.05 inside what it ends at. The
+    # smoothing can carry a lone blocked sample (a parcel shelf corner) back in, so no sample may pass its wall.
     clear = np.minimum(reach, near) - 0.03 - R
     R = R - gap
-    F = np.minimum(F, ndimage.gaussian_filter(np.minimum(clear, 0.3), 1.5) + 0.05)
+    F = np.minimum(F, np.minimum(ndimage.gaussian_filter(np.minimum(clear, 0.3), 1.5) + 0.05, clear + gap - 0.02))
     F[np.abs(F) < 1e-6] = 1e-6
     if debug is not None:
         debug.update(R=R, first=first, ys=ys, th=th)
