@@ -83,6 +83,48 @@ asset_io.relink_images(asset_io.asset_root(SRC))
 scene = bpy.context.scene
 dg = bpy.context.evaluated_depsgraph_get()
 
+def flatten_logo(me, box, ring=0.05):
+    """A brand logo modelled into a panel (no piece of its own to drop: the Logan's Renault diamond is a recess in
+    the grille bar). Vertices inside box (source world units, [[x,y,z],[x,y,z]]) move onto the plane fitted to the
+    vertices of outward faces just around it (a quadric: the surface curves a little), so the shape is pressed flat
+    into the surrounding surface. Returns {vertex index: the fitted surface's normal there} for the moved vertices:
+    their shading must follow the new surface (per-face normals showed facets, averaged ones a ghost outline)."""
+    lo, hi = Vector(box[0]), Vector(box[1])
+    inside = lambda p, m=0.0: all(lo[i] - m <= p[i] <= hi[i] + m for i in range(3))
+    ins = [v.index for v in me.vertices if inside(v.co)]
+    near = [p for p in me.polygons if any(inside(me.vertices[i].co, ring) and not inside(me.vertices[i].co)
+                                          for i in p.vertices)]
+    if not ins or not near:
+        return {}
+    up = sum((p.normal * p.area for p in near), Vector()).normalized()      # the surrounding surface's facing
+    rim = {i for p in near if p.normal @ up > 0.8 for i in p.vertices
+           if inside(me.vertices[i].co, ring) and not inside(me.vertices[i].co)}   # not the bar's side walls
+    if len(rim) < 3:
+        return {}
+    pts = np.array([me.vertices[i].co[:] for i in rim])
+    c = pts.mean(axis=0)
+    u0, _, n = np.linalg.svd(pts - c)[2]          # plane axes; the surface's gentle curve as a quadric over them
+    v0 = np.cross(n, u0)
+
+    def basis(P):
+        q = P - c
+        u, v = q @ u0, q @ v0
+        return np.stack([np.ones_like(u), u, v, u * u, u * v, v * v], 1)
+    coef = np.linalg.lstsq(basis(pts), (pts - c) @ n, rcond=None)[0]
+    P = np.array([me.vertices[i].co[:] for i in ins])
+    P -= np.outer((P - c) @ n - basis(P) @ coef, n)
+    for i, co in zip(ins, P):
+        me.vertices[i].co = co
+    me.update()
+    u, v = (P - c) @ u0, (P - c) @ v0
+    du = coef[1] + 2 * coef[3] * u + coef[4] * v
+    dv = coef[2] + coef[4] * u + 2 * coef[5] * v
+    N = n[None] - du[:, None] * u0[None] - dv[:, None] * v0[None]
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    N *= np.sign(N @ np.array(up[:]))[:, None]    # facing out, like the surface around it
+    return {i: Vector(nv) for i, nv in zip(ins, N)}
+
+
 role_bm = {}               # role -> bmesh (world space)
 mat_report = {}            # (role, mat) -> [faces, centroid sum]
 obj_info = []              # (name, centre, size, faces, slot roles) for spotting badges
@@ -92,12 +134,21 @@ for o in list(scene.objects):
     ev = o.evaluated_get(dg)
     me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=False, depsgraph=dg)
     me.transform(o.matrix_world)
+    _flat = {}
+    for _fl in SPEC.get("flatten", []):
+        if re.search(_fl["obj"], o.name, re.I):
+            _flat.update(flatten_logo(me, _fl["box"]))
+            print(f"  {o.name}: {len(_flat)} vertices of a modelled logo pressed flat")
     # how the source is meant to be shaded (its authored or smoothing-group normals), kept per face corner so the
     # decimated body can be shaded the same way (transfer_normals)
     _cn = me.corner_normals
     if len(_cn):
         _a = me.attributes.new("src_n", "FLOAT_VECTOR", "CORNER")
-        _a.data.foreach_set("vector", [c for n in _cn for c in n.vector])
+        _vn = [c for n in _cn for c in n.vector]
+        for _li, _lp in enumerate(me.loops):   # a pressed-flat logo keeps no authored shading of its old shape
+            if _lp.vertex_index in _flat:
+                _vn[3 * _li:3 * _li + 3] = _flat[_lp.vertex_index][:]
+        _a.data.foreach_set("vector", _vn)
     slot_roles = {}
     for i, slot in enumerate(o.material_slots or [None]):
         mn = slot.material.name if slot and slot.material else ""
@@ -292,13 +343,15 @@ if "glass" in role_bm:
 
 def debadge(max_m=0.25, flush_m=0.04, thin_m=0.01, logo_m=0.1, min_faces=30):
     """Badges on a body modelled as one mesh (names can't find them): small chrome pieces stuck on the paint
-    (lettering, model plates: paper thin; brand logos: small, on the centre line) become paint, a smooth debadged
-    panel. Only detailed pieces: long trim strips are split into 2-face segments, mirror glass and lamp bezels are thick."""
+    (lettering, model plates: paper thin; brand logos: small, on the centre line) are dropped. Repainted, raised
+    letters still read as text in the body colour (the Civic's "Type R"); the panel lies under them, and a hole a
+    badge leaves is closed by fill_see_through_holes. Only detailed pieces: long trim strips are split into 2-face
+    segments, mirror glass and lamp bezels are thick."""
     if "paint" not in role_bm:
         return 0
     from mathutils.bvhtree import BVHTree
     paint = BVHTree.FromBMesh(role_bm["paint"])
-    n = 0
+    n, logos = 0, []
     for role in ("chrome", "trim"):
         bm = role_bm.get(role)
         if not bm:
@@ -325,26 +378,27 @@ def debadge(max_m=0.25, flush_m=0.04, thin_m=0.01, logo_m=0.1, min_faces=30):
             logo = role == "chrome" and abs(cx) < 0.05 * spm and max(ext) < logo_m * spm
             # trim needs more detail: the X7's 1 cm black bits are inserts filling holes in its doors, not stickers
             big_enough = len(isl) >= (min_faces if role == "chrome" else 100) and max(ext) >= (0.02 if role == "chrome" else 0.03) * spm
+            lo = [min(v.co[i] for v in vs) - 0.01 * spm for i in range(3)]
+            hi = [max(v.co[i] for v in vs) + 0.01 * spm for i in range(3)]
+            # the black inlay of a dropped logo (the Civic's tailgate H) is a few small trim pieces inside its outline
+            inlay = role == "trim" and any(all(a[i] <= lo[i] + 0.02 * spm and hi[i] - 0.02 * spm <= b[i]
+                                               for i in range(3)) for a, b in logos)
+            if inlay:
+                picked += isl
+                continue
             if not big_enough or max(ext) > max_m * spm or not (thin or logo):
                 continue
             if all((paint.find_nearest(v.co, flush_m * spm)[0] is not None) for v in vs):
                 picked += isl
+                if logo:
+                    logos.append((lo, hi))
         if picked:
-            tmp = bm.copy()
-            keep = {f.index for f in picked}
-            tmp.faces.ensure_lookup_table()
-            bmesh.ops.delete(tmp, geom=[f for f in tmp.faces if f.index not in keep], context="FACES")
-            me = bpy.data.meshes.new("tmp")
-            tmp.to_mesh(me)
-            tmp.free()
-            role_bm["paint"].from_mesh(me)
-            bpy.data.meshes.remove(me)
             bmesh.ops.delete(bm, geom=picked, context="FACES")
             n += len(picked)
     return n
 
 
-print(f"  {debadge()} faces of badges stuck on the paint turned into paint")
+print(f"  {debadge()} faces of badges stuck on the paint dropped")
 
 if STAGE == "roles":
     for r, bm in role_bm.items():
