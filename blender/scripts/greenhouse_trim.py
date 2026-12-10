@@ -20,7 +20,7 @@ from scipy import ndimage
 
 
 def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.06, step=0.08, r_min=0.5,
-          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, log=print):
+          blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, log=print, debug=None):
     """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
     liner_upper removed) or (None, reason)."""
     r_ref = 1.6
@@ -70,12 +70,14 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     # where the sheet is: a smoothed signed distance to the window outlines, pushed out over the glass by overlap
     samp = (step, r_ref * (th[1] - th[0]))
     sdf = ndimage.distance_transform_edt(body, sampling=samp) - ndimage.distance_transform_edt(~body, sampling=samp)
-    F = ndimage.gaussian_filter(sdf, 1.0) + overlap
+    F = ndimage.gaussian_filter(sdf, 2.0) + overlap      # less and the outline is a staircase of the ray grid
+    if debug is not None:
+        debug.update(kind=np.where(body, 1, np.where(kind == 1, 0, kind)), F=F)
     F[np.abs(F) < 1e-6] = 1e-6
     # how far out: the body radius, smoothed and never past any body or glass, then gap inside
     idx = ndimage.distance_transform_edt(~body, return_distances=False, return_indices=True)
     rb = first[idx[0], idx[1]]                # each sample: the nearest body radius
-    rb = ndimage.gaussian_filter(ndimage.minimum_filter(rb, size=3), 1.5)
+    rb = ndimage.gaussian_filter(ndimage.minimum_filter(rb, size=3), 2.5)
     reach = np.where(np.isfinite(first), first, np.inf)
     R = np.minimum(rb, reach - 0.03) - gap
     P = np.stack([R * np.sin(th)[None, :], np.broadcast_to(ys[:, None], R.shape), belt_z + R * np.cos(th)[None, :]], -1)
@@ -125,7 +127,9 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             if v not in out:
                 rad = Vector((v.co.x, 0.0, v.co.z - belt_z))
                 r_now = rad.length
-                r_to = min(rim[v] - 0.015, r_now + 0.4)    # no glass in the opening: a short reveal only
+                # only as deep as the sheet's standoff: further out it would stand in the opening as a fin (the
+                # windshield lies ahead of the A-pillar, not out from the axis)
+                r_to = min(rim[v] - 0.015, r_now + gap + 0.08)
                 if r_to <= r_now + 0.005:
                     break
                 out[v] = bm.verts.new(Vector((0.0, v.co.y, belt_z)) + rad.normalized() * r_to)
