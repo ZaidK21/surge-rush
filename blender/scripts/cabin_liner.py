@@ -411,10 +411,14 @@ def _split_sides(bm, belt_z, cowl, min_area=0.15):
 
 
 def _upper(f, belt_z, cowl):
-    c = f.calc_center_median()
+    return headliner_side(f.calc_center_median(), f.normal, belt_z, cowl)
+
+
+def headliner_side(c, n, belt_z, cowl):
+    """The liner's colour rule, for a face centre c with unit normal n (world space): True for the headliner colour.
+    Also used for the window seal faces the occupants see, so they take the colour of the liner around them."""
     # the cowl strip under the windshield is dash coloured where it lies flat or faces the occupants like the dash
     # front: a box alone also took the A-pillars' feet (they face sideways), and the border climbed each pillar
-    n = f.normal
     facing_back = n.y < -0.7 and abs(n.x) < 0.4     # a patch on the dash front looks straight at the occupants
     if cowl and c.y > cowl[0] and c.z < cowl[1] + COWL_RISE and (n.z > COWL_UP or facing_back):
         return False
