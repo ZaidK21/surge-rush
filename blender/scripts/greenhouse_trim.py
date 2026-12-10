@@ -119,6 +119,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     R = R + wgt * np.maximum(wall_s - tuck - R, 0.0)
     F = np.minimum(F, wall - 0.02 - R)              # no sample past its own wall
     F = _clean_outline(F, *samp)                    # and the cuts above straightened too (they left ragged feet)
+    R = np.minimum(R, wall - 0.03)                  # still: straightened, it poked out through a windshield base
     F[np.abs(F) < 1e-6] = 1e-6
     if debug is not None:
         debug.update(R=R, first=first, ys=ys, th=th)
