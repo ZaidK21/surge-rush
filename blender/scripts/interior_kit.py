@@ -462,30 +462,158 @@ def build_modern(c):
             "phone": (Vector((-(HB - 0.42), FY - 0.3, TOP - 0.62)), Matrix.Identity(4))}
 
 
+def _revolve(name, prof, segs=32):
+    """Closed solid of revolution about local Z from a profile [(r, z)], back to front; r == 0 ends in a point."""
+    bm = bmesh.new()
+    rings = []
+    for r, z in prof:
+        if r < 1e-6:
+            rings.append([bm.verts.new((0, 0, z))])
+            continue
+        rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / segs), r * math.sin(2 * math.pi * k / segs), z))
+                      for k in range(segs)])
+    for ra, rb in zip(rings, rings[1:]):
+        for k in range(segs):
+            if len(ra) == 1:
+                bm.faces.new((ra[0], rb[(k + 1) % segs], rb[k]))
+            elif len(rb) == 1:
+                bm.faces.new((ra[k], ra[(k + 1) % segs], rb[0]))
+            else:
+                bm.faces.new((ra[k], ra[(k + 1) % segs], rb[(k + 1) % segs], rb[k]))
+    for ring in (rings[0], rings[-1]):
+        if len(ring) > 2:
+            bm.faces.new(ring)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    o = _new(name, bm)
+    _smooth(o, 50)
+    return o
+
+
+def _prism(name, pts, z0, z1, smooth=35, bevel=0.0):
+    """Closed slab: the outline pts [(x, y)] (local wheel plane) from z0 (back) to z1 (front, toward the driver),
+    its outline edges rounded by bevel."""
+    bm = bmesh.new()
+    lo = [bm.verts.new((x, y, z0)) for x, y in pts]
+    hi = [bm.verts.new((x, y, z1)) for x, y in pts]
+    bm.faces.new(lo)
+    bm.faces.new(hi)
+    n = len(pts)
+    for k in range(n):
+        bm.faces.new((lo[k], lo[(k + 1) % n], hi[(k + 1) % n], hi[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bevel > 0:
+        rims = [e for e in bm.edges if e.verts[0].co.z == e.verts[1].co.z]
+        bmesh.ops.bevel(bm, geom=rims, offset=bevel, segments=2, affect="EDGES", profile=0.5, clamp_overlap=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    o = _new(name, bm)
+    _smooth(o, smooth)
+    return o
+
+
+def _rr(cx, cy, w, h, r, seg=2):
+    return [(cx + u, cy + v) for u, v in rounded_rect(w, h, r, seg)]
+
+
+RIM_R, RIM_FLAT = 0.63, 0.54     # rim centre-line radius; the flat bottom sits this far below the centre
+
+
+def _rim_point(a):
+    """Rim centre line at angle a (radians, 0 = top, clockwise): a circle with a flat bottom (soft corners)."""
+    x, y = RIM_R * math.sin(a), RIM_R * math.cos(a)
+    k = 0.035
+    t = (y + RIM_FLAT) / k
+    return Vector((x, -RIM_FLAT + k * (t if t > 30 else math.log1p(math.exp(t))), 0))
+
+
+def d_rim(name, a0, a1, steps, sides=12):
+    """Tube along the flat-bottomed rim, oval (deeper toward the driver than across), with thumb rests at 10 and
+    2 o'clock. Arcs of one rim share their end rings exactly, so leather and carbon meet without a gap."""
+    bm = bmesh.new()
+    rings = []
+    for i in range(steps + 1):
+        a = math.radians(a0 + (a1 - a0) * i / steps)
+        p = _rim_point(a)
+        t = (_rim_point(a + 1e-3) - _rim_point(a - 1e-3)).normalized()
+        n = Vector((t.y, -t.x, 0))                       # in the wheel plane, outward
+        g = sum(math.exp(-((math.degrees(a) - gg) / 13) ** 2) for gg in (-58, 58))
+        w, d = 0.088 + 0.022 * g, 0.112 + 0.012 * g
+        rings.append([bm.verts.new(p + w * math.cos(f) * n + d * math.sin(f) * Vector((0, 0, 1)))
+                      for f in (2 * math.pi * j / sides for j in range(sides))])
+    for ra, rb in zip(rings, rings[1:]):
+        for j in range(sides):
+            bm.faces.new((ra[j], ra[(j + 1) % sides], rb[(j + 1) % sides], rb[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = _new(name, bm)
+    _smooth(o, 60)
+    return o
+
+
 def modern_wheel(P, SW, TILT):
+    """Sport wheel: flat-bottomed rim (gloss carbon top and bottom, leather sides with thumb rests), a round leather
+    horn pad with no logo and a double stitched seam, carbon spokes holding two button pods (keys and a knurled
+    scroll roller each), a twin lower spoke and shift paddles. Local frame: wheel plane XY (+Y up), +Z toward the
+    driver. The SteeringWheel part itself is symmetric about the column (pad + pods): Roblox centres a MeshPart on
+    its bounds and the game turns the wheel about that centre."""
     to_world = Matrix.Translation(SW) @ Matrix.Rotation(TILT, 4, "X")
-    rim_arc("SteeringWheel_Leather", to_world, -128, 128, 44)
-    P.add("SteeringWheel_Dark", rim_arc("RimLower", to_world, 128, 232, 14, base_r=0.112))
 
-    def local(o):
+    def add(group, o):
         o.data.transform(to_world)
-        return o
+        return P.add(group, o)
 
-    hub = [local(cylinder("Hub", 0.27, 0.1, (0, 0, 0.0), axis="Z", verts=32))]   # flat hub, flush with the spokes
+    # rim: carbon 10-to-2, leather sides, carbon lower corners and flat bottom
+    for g, a0, a1, n in (("SteeringWheel_Piano", -50, 50, 16), ("SteeringWheel_Dark", 50, 130, 14),
+                         ("SteeringWheel_Piano", 130, 230, 22), ("SteeringWheel_Dark", 230, 310, 14)):
+        add(g, d_rim("Rim", a0, a1, n))
+    # horn pad: plain domed leather, no logo
+    add("SteeringWheel", _revolve("HornPad", [(0.0, -0.02), (0.255, -0.02), (0.272, 0.01), (0.278, 0.04), (0.268, 0.068),
+                                              (0.242, 0.086), (0.17, 0.1), (0.0, 0.106)], 36))
+    # double stitched seam just inside the pad's shoulder (thread in the theme's wheel colour): one quad per stitch,
+    # lying on the dome, facing the driver
+    bm = bmesh.new()
+    for rr_ in (0.214, 0.228):
+        z = 0.1 - (rr_ - 0.17) * (0.014 / 0.072) + 0.002
+        for k in range(36):
+            a = 2 * math.pi * (k + 0.5 * (rr_ > 0.22)) / 36
+            rad, tan = Vector((math.cos(a), math.sin(a), -0.19)), Vector((-math.sin(a), math.cos(a), 0))
+            c0 = Vector((rr_ * math.cos(a), rr_ * math.sin(a), z))
+            bm.faces.new([bm.verts.new(c0 + tan * du + rad * dv)
+                          for du, dv in ((-0.008, 0.0022), (0.008, 0.0022), (0.008, -0.0022), (-0.008, -0.0022))])
+    add("SteeringWheel_Leather", _new("Stitches", bm))
+    # carbon surround the pad sits in, and the spokes it carries
+    add("SteeringWheel_Piano", _revolve("HubRing", [(0.2, -0.075), (0.3, -0.075), (0.318, -0.045), (0.31, -0.005),
+                                                    (0.285, 0.012), (0.2, 0.012)], 36))
     for sx in (-1, 1):
-        hub.append(local(cube("SideSpoke", (sx * 0.4, -0.02, 0.0), (0.36, 0.2, 0.1), bevel=0.04)))
-        P.add("SteeringWheel_Chrome", local(cube("PadFrame", (sx * 0.39, -0.02, 0.055), (0.27, 0.165, 0.012), bevel=0.02)))
-        P.add("SteeringWheel_Piano", local(cube("TouchPad", (sx * 0.39, -0.02, 0.062), (0.24, 0.14, 0.012), bevel=0.018)))
-        cxp = sx * 0.39
-        icons = (((0, 0.04, 0.035, 0.012), (0, -0.04, 0.035, 0.012), (-0.045, 0, 0.012, 0.035), (0.045, 0, 0.012, 0.035)) if sx < 0
-                 else ((0, 0.015, 0.04, 0.01), (0, 0.015, 0.01, 0.04), (0, -0.05, 0.04, 0.01)))
-        for (dx, dy, w, h) in icons:
-            P.add("SteeringWheel_Chrome", local(cube("PadIcon", (cxp + dx, -0.02 + dy, 0.07), (w, h, 0.005))))
-        P.add("SteeringWheel_Chrome", local(cube("Paddle", (sx * 0.6, -0.03, -0.14), (0.12, 0.22, 0.02), bevel=0.015)))
-    hub.append(local(cube("LowerSpoke", (0, -0.4, -0.01), (0.2, 0.32, 0.08), bevel=0.035)))
-    for sx in (-1, 1):
-        P.add("SteeringWheel_Chrome", local(beam("LowerBar", (sx * 0.05, -0.25, 0.045), (sx * 0.14, -0.55, 0.03), 0.035, 0.025, 0.01)))
-    join(hub, "SteeringWheel")
+        # side spoke: a tapered carbon housing from the hub to the rim, the button pod set into its face
+        out = [(sx * x, y) for x, y in ((0.27, 0.12), (0.4, 0.125), (0.55, 0.11), (0.575, 0.02), (0.56, -0.12),
+                                        (0.44, -0.175), (0.3, -0.17), (0.26, -0.1))]
+        add("SteeringWheel_Piano", _prism("SideSpoke", out if sx > 0 else out[::-1], -0.06, 0.035, 50, bevel=0.022))
+        cx, cy = sx * 0.415, -0.02
+        add("SteeringWheel", _prism("Pod", _rr(cx, cy, 0.2, 0.2, 0.04), 0.03, 0.046, 50, bevel=0.005))
+        for dx in (-0.062, 0.062):                       # two pill keys and a square touch key between them
+            add("SteeringWheel_Chrome", _prism("Key", _rr(cx + dx, cy + 0.058, 0.044, 0.022, 0.0105), 0.044, 0.056, 25))
+        add("SteeringWheel_Chrome", _prism("TouchKey", _rr(cx, cy + 0.058, 0.04, 0.04, 0.012), 0.044, 0.054, 25))
+        add("SteeringWheel", _prism("TouchKeyFace", _rr(cx, cy + 0.058, 0.026, 0.026, 0.007), 0.05, 0.057, 25))
+        for dy, dx in ((0.005, -0.062), (0.005, 0.062)):  # small keys under the top row
+            add("SteeringWheel_Chrome", _prism("Key", _rr(cx + dx, cy + dy, 0.03, 0.018, 0.008), 0.044, 0.053, 25))
+        add("SteeringWheel_Chrome", _prism("Slider", _rr(cx, cy - 0.05, 0.16, 0.014, 0.006), 0.044, 0.05, 25))
+        roller = cylinder("Roller", 0.017, 0.045, (0, 0, 0), axis="X", verts=10)
+        roller.data.transform(Matrix.Translation((cx, cy - 0.05, 0.064)))   # (cylinder() keeps loc on the object)
+        for f in roller.data.polygons:                   # knurled: faceted, not smooth
+            f.use_smooth = False
+        add("SteeringWheel_Chrome", roller)
+        for dx in (-0.055, 0.055):
+            add("SteeringWheel_Chrome", _prism("Key", _rr(cx + dx, cy - 0.082, 0.032, 0.016, 0.007), 0.044, 0.052, 25))
+        # shift paddle behind the spoke
+        pad = [(sx * x, y) for x, y in ((0.45, 0.06), (0.62, 0.1), (0.72, 0.02), (0.7, -0.12), (0.5, -0.08))]
+        add("SteeringWheel_Piano", _prism("Paddle", pad if sx > 0 else pad[::-1], -0.16, -0.14, 30))
+        add("SteeringWheel_Piano", beam("PaddleArm", (sx * 0.4, -0.02, -0.07), (sx * 0.5, -0.01, -0.15), 0.05, 0.03, 0.01))
+        # twin lower spoke
+        add("SteeringWheel_Piano", beam("LowerSpoke", (sx * 0.08, -0.24, -0.01), (sx * 0.15, -RIM_FLAT + 0.02, -0.01),
+                                        0.1, 0.05, 0.02))
+    # blank plate between the lower spokes (no logo), with a chrome edge
+    add("SteeringWheel_Piano", _prism("LowerPlate", _rr(0, -RIM_FLAT + 0.07, 0.23, 0.075, 0.02), -0.04, 0.025, 25))
+    add("SteeringWheel_Chrome", _prism("PlateEdge", _rr(0, -RIM_FLAT + 0.1, 0.17, 0.008, 0.004), 0.02, 0.028, 25))
 
 
 def rim_arc(name, to_world, a0, a1, steps, R=0.63, base_r=0.115, grips=(-62, 62)):

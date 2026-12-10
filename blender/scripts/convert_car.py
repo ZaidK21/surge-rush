@@ -1740,6 +1740,21 @@ _liner, _why = cabin_liner.build(
 if _liner is None:
     print(f"  WARNING no cabin liner: {_why}. Occupants will see through the body: fix the model or the seam closing")
 else:
+    # pillars and roof rails: one smooth moulded sheet with clean window openings in place of the liner's upper part
+    # there (the voxel surface came out crumpled). See greenhouse_trim.py.
+    import greenhouse_trim
+    _tree, _lab, _ = cabin_liner._wall_tree([w for w in _walls if w[1] in (cabin_liner.BODY, cabin_liner.GLASS)])
+    _sheet, _gh = greenhouse_trim.build(_tree, [l == cabin_liner.GLASS for l in _lab], cab.belt_z, min(_gy),
+                                        ws_bottom_y, _liner["upper"])
+    if _sheet is None:
+        print(f"  no greenhouse trim: {_gh}")
+    else:
+        print(f"  greenhouse trim replaces {_gh} upper liner faces")
+        _o = to_obj("Headliner_Trim", _sheet, free=True)
+        for _p in _o.data.polygons:
+            _p.use_smooth = True
+        tag_source(_o, "liner")
+        interior_kit.join([scene.objects["Headliner"], _o], "Headliner")
     for _key, _part in (("upper", "Headliner"), ("lower", "Interior")):
         _o = to_obj(_part + "_Liner", _liner[_key], free=True)
         for _p in _o.data.polygons:
@@ -1891,7 +1906,7 @@ def drop_seen_from(o, eyes, move_to=None, only=None):
         part.transform(o.matrix_world)
         piece = to_obj(move_to + "_moved", part, free=True)
         tag_source(piece, "seal_inside")
-        interior_kit.join([scene.objects[move_to], piece], move_to)
+        weld_tag(interior_kit.join([scene.objects[move_to], piece], move_to), SRC_TAGS["seal_inside"])
     if kill:
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -1900,6 +1915,19 @@ def drop_seen_from(o, eyes, move_to=None, only=None):
         bm.to_mesh(o.data)
         bm.free()
     return len(kill)
+
+
+def weld_tag(o, tag, dist=1e-4):
+    """Faces handed back to a part arrive as a loose island: weld them to the faces they were cut from, or the
+    shading breaks along every seam (the greenhouse trim's A-pillar edges came out wrinkled)."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    lay = bm.faces.layers.int.get("src_tag")
+    mine = {v for f in bm.faces if f[lay] == tag for v in f.verts}
+    tm = bmesh.ops.find_doubles(bm, verts=list(bm.verts), dist=dist)["targetmap"]
+    bmesh.ops.weld_verts(bm, targetmap={a: b for a, b in tm.items() if a in mine or b in mine})
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 _occupants = [e for _, e in interior_audit.eyes_of(scene)]
