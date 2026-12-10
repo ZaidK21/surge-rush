@@ -1733,16 +1733,18 @@ _gy = [v.co.y for v in glass_bm.verts]
 # rear cut: the back of the body, not the rear glass. A hatch's boot floor runs on behind the lowest point of the
 # tailgate glass and the rear seats see it; a sedan's trunk is sealed off by the seat back, so it gets no liner.
 _rear_y = min(min(_gy) - 0.3, min((o.matrix_world @ v.co).y for o in scene.objects if o.name == "Shell" for v in o.data.vertices))
+_cowl = (ws_bottom_y - 0.9, ws_bottom_z + 0.25)
 _liner, _why = cabin_liner.build(
     _walls, [e for _, e in interior_audit.eyes_of(scene)],
     box=((_rear_y, cab.floor_z - 0.3), (ws_bottom_y + 0.4, cab.roof_z + 1.5)),
-    belt_z=cab.belt_z, cowl=(ws_bottom_y - 0.9, ws_bottom_z + 0.25))
+    belt_z=cab.belt_z, cowl=_cowl)
 if _liner is None:
     print(f"  WARNING no cabin liner: {_why}. Occupants will see through the body: fix the model or the seam closing")
 else:
     # pillars and roof rails: one smooth moulded sheet with clean window openings in place of the liner's upper part
     # there (the voxel surface came out crumpled). See greenhouse_trim.py.
     import greenhouse_trim
+
     _tree, _lab, _ = cabin_liner._wall_tree([w for w in _walls if w[1] in (cabin_liner.BODY, cabin_liner.GLASS)])
     _sheet, _gh = greenhouse_trim.build(_tree, [l == cabin_liner.GLASS for l in _lab], cab.belt_z, min(_gy),
                                         ws_bottom_y, _liner["upper"])
@@ -1755,6 +1757,11 @@ else:
             _p.use_smooth = True
         tag_source(_o, "liner")
         interior_kit.join([scene.objects["Headliner"], _o], "Headliner")
+        # the liner the sill rule keeps over the dash's ends bulges in front of the sheet: drop_dash_lump() decides
+        _lay = _liner["upper"].faces.layers.int.new("dash_lump")
+        for _f in _liner["upper"].faces:
+            _c = _f.calc_center_median()
+            _f[_lay] = int(_c.y >= cab.face_y and _c.z >= cab.dash_top - 0.03)
     for _key, _part in (("upper", "Headliner"), ("lower", "Interior")):
         _o = to_obj(_part + "_Liner", _liner[_key], free=True)
         for _p in _o.data.polygons:
@@ -1857,8 +1864,8 @@ tag_source(scene.objects.get("WindowSeal"), "seal")
 def drop_seen_from(o, eyes, move_to=None, only=None):
     """Delete faces of o whose front side an occupant can see (glass is see-through; like Roblox, a face seen from
     behind is not drawn, so it neither shows nor hides anything). For the dark backing: it may close seams for the
-    outside view, it must never show inside the cabin. move_to: hand those faces to that part instead (the window
-    seal is headliner seen from outside: what the occupants see of it keeps the headliner's colour).
+    outside view, it must never show inside the cabin. move_to(centre, normal) -> part name: hand those faces to that
+    part instead (the window seal is lining seen from outside: what the occupants see of it keeps the liner's colour).
     only: test just these face indices."""
     occ = [x for x in scene.objects if x.type == "MESH" and not x.name.startswith(("Glass", "Marker_", "Preview_"))]
     vs, ps, own, nrm = [], [], [], []
@@ -1897,16 +1904,23 @@ def drop_seen_from(o, eyes, move_to=None, only=None):
                    for q in pts):
                 kill.append(p.index)
                 break
-    if kill and move_to and scene.objects.get(move_to):
-        part = bmesh.new()
-        part.from_mesh(o.data)
-        part.faces.ensure_lookup_table()
-        ks = set(kill)
-        bmesh.ops.delete(part, geom=[f for f in part.faces if f.index not in ks], context="FACES")
-        part.transform(o.matrix_world)
-        piece = to_obj(move_to + "_moved", part, free=True)
-        tag_source(piece, "seal_inside")
-        weld_tag(interior_kit.join([scene.objects[move_to], piece], move_to), SRC_TAGS["seal_inside"])
+    if kill and move_to:
+        nm = mw.to_3x3().inverted_safe().transposed()
+        groups = {}
+        for i in kill:
+            p = o.data.polygons[i]
+            groups.setdefault(move_to(mw @ p.center, (nm @ p.normal).normalized()), set()).add(i)
+        for target, ks in groups.items():
+            if not scene.objects.get(target):
+                continue
+            part = bmesh.new()
+            part.from_mesh(o.data)
+            part.faces.ensure_lookup_table()
+            bmesh.ops.delete(part, geom=[f for f in part.faces if f.index not in ks], context="FACES")
+            part.transform(o.matrix_world)
+            piece = to_obj(target + "_moved", part, free=True)
+            tag_source(piece, "seal_inside")
+            weld_tag(interior_kit.join([scene.objects[target], piece], target), SRC_TAGS["seal_inside"])
     if kill:
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -1933,8 +1947,10 @@ def weld_tag(o, tag, dist=1e-4):
 _occupants = [e for _, e in interior_audit.eyes_of(scene)]
 print(f"  backing faces an occupant sees the front of: {drop_seen_from(backing, _occupants)} removed")
 if scene.objects.get("WindowSeal"):
-    print(f"  window seal faces an occupant sees: {drop_seen_from(scene.objects['WindowSeal'], _occupants, 'Headliner')}"
-          " given back the headliner colour")
+    # in the headliner's colour the seal faces on the dash top along the windshield base showed as light stripes
+    _seal_part = lambda c, n: "Headliner" if cabin_liner.headliner_side(c, n, cab.belt_z, _cowl) else "Interior"
+    print(f"  window seal faces an occupant sees: {drop_seen_from(scene.objects['WindowSeal'], _occupants, _seal_part)}"
+          " given back the colour of the liner around them")
 _split = bool(os.environ.get("CC_SPLIT_DEBUG"))    # audits: keep the backing and the window seal apart
 if _split:
     backing.name = "DebugBacking"
@@ -1945,6 +1961,68 @@ else:
     if scene.objects.get("WindowSeal"):
         interior_kit.join([scene.objects["Trim"], scene.objects["WindowSeal"]], "Trim")
 
+
+
+def drop_dash_lump():
+    """The liner the greenhouse trim's sill rule keeps over the dash's ends bulges in front of the trim: a lump at each
+    A-pillar foot. A face there goes only if no occupant would see bare body or open air in its place, tested on the
+    finished cabin: over an open gap between the dash end and the door it stays. (Dropping them all opened that gap:
+    Mareva leaks 0.32 -> 0.34; tested before the culls, a dash face the culls later remove still hid the gap.)"""
+    o = scene.objects.get("Headliner")
+    a = o.data.attributes.get("dash_lump") if o else None
+    if a is None:
+        return None
+    flag = [0] * len(o.data.polygons)
+    a.data.foreach_get("value", flag)
+    o.data.attributes.remove(a)
+    cand = {i for i, v in enumerate(flag) if v}
+    vs, ps, ok, nrm = [], [], [], []      # ok: a drawn cabin part, or glass (seeing out is intended)
+    for x in scene.objects:
+        if x.type != "MESH" or x.name.startswith(("Marker_", "Preview_")):
+            continue
+        mw_x, nm = x.matrix_world, x.matrix_world.to_3x3().inverted_safe().transposed()
+        good = x.name.startswith("Glass") or not x.name.startswith(EXTERIOR_PREFIX + ("Backing",))
+        for p in x.data.polygons:
+            if x == o and p.index in cand:
+                continue
+            ps.append(list(range(len(vs), len(vs) + len(p.vertices))))
+            vs.extend(mw_x @ x.data.vertices[i].co for i in p.vertices)
+            ok.append(good if not x.name.startswith("Glass") else None)
+            nrm.append((nm @ p.normal).normalized())
+    t = BVHTree.FromPolygons(vs, ps, epsilon=0.0)
+
+    def shows_ok(e, d):
+        org = e.copy()
+        for _ in range(32):
+            hit = t.ray_cast(org, d, 50.0)
+            if hit[0] is None:
+                return False                                # open air: a hole
+            if ok[hit[2]] is None or nrm[hit[2]].dot(d) < 0:
+                return ok[hit[2]] is not False              # glass, or the first drawn face
+            org = hit[0] + d * 1e-3                         # seen from behind: not drawn, looked through
+        return False
+    mw, nmo = o.matrix_world, o.matrix_world.to_3x3().inverted_safe().transposed()
+    kill = []
+    for i in cand:
+        p = o.data.polygons[i]
+        n, c = (nmo @ p.normal).normalized(), mw @ p.center
+        pts = [c] + [c.lerp(mw @ o.data.vertices[k].co, 0.85) for k in p.vertices]
+        if all(shows_ok(e, (q - e).normalized()) for e in _occupants for q in pts if n.dot(q - e) < 0):
+            kill.append(i)
+    # a ray between the samples still found the gap through a dropped neighbour of a kept face: those stay as well
+    held = {v for i in cand - set(kill) for v in o.data.polygons[i].vertices}
+    kill = [i for i in kill if not held.intersection(o.data.polygons[i].vertices)]
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in kill], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
+    return f"{len(kill)} of {len(cand)}"
+
+
+print(f"  liner over the dash's ends: {drop_dash_lump()} faces dropped (the rest close a gap)")
 
 
 def drop_generated_crumbs(min_area=0.06):
