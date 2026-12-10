@@ -24,7 +24,9 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
     liner_upper removed) or (None, reason)."""
     r_ref = 1.6
-    ys = np.arange(y0, y1 + 1e-6, step)
+    # not right at the glass's ends: rays there meet an upright tailgate glass or the cowl edge on, and the sheet's last
+    # row slipped out through the shell (the liner keeps the ends anyway, keep_ends)
+    ys = np.arange(y0 + step, y1 - step + 1e-6, step)
     th = np.linspace(-math.pi / 2, math.pi / 2, max(8, int(math.ceil(math.pi * r_ref / step)) + 1))
     ny, nt = len(ys), len(th)
     first = np.full((ny, nt), np.inf)      # first thing out from the axis (body or glass)
@@ -78,8 +80,9 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     samp = (step, r_ref * (th[1] - th[0]))
     sdf = ndimage.distance_transform_edt(body, sampling=samp) - ndimage.distance_transform_edt(~body, sampling=samp)
     F = ndimage.gaussian_filter(sdf, 2.0) + overlap      # less and the outline is a staircase of the ray grid
-    # but that wipes out thin strips (a door's glass divider bar), which then leave gaps beside them: keep those
-    F = np.maximum(F, ndimage.gaussian_filter(sdf, 0.7) + overlap)
+    # but that wipes out thin strips (a door's glass divider bar), which then leave gaps beside them: a lighter
+    # smoothing keeps them (lighter still and it brought the staircase back along narrow pillars)
+    F = np.maximum(F, ndimage.gaussian_filter(sdf, 1.2) + overlap)
     if debug is not None:
         debug.update(kind=np.where(body, 1, np.where(kind == 1, 0, kind)), F=F)
     F[np.abs(F) < 1e-6] = 1e-6
@@ -90,10 +93,13 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     reach = np.where(np.isfinite(first), first, np.inf)
     # never past what the ray meets over body, smooth: a plain per-sample minimum stepped every row of the A-pillar
     # (its body samples include the windshield's blacked-out band, which rakes in steeply) into a sawtooth
-    R = np.where(body, np.minimum(rb, reach - 0.03), rb)
+    # The limit itself is smoothed too (from below), or the sheet still traced its row-by-row steps as ridges; the
+    # hard cut below keeps any sample the smoothing let past its wall out of the sheet.
+    lim = ndimage.gaussian_filter(ndimage.minimum_filter(np.where(body, np.minimum(reach, 10.0), 10.0) - 0.03, 3), 1.0)
+    R = np.where(body, np.minimum(rb, lim), rb)
     for _ in range(relax):
         R = ndimage.gaussian_filter(R, 1.0)
-        R = np.where(body, np.minimum(R, reach - 0.03), R)
+        R = np.where(body, np.minimum(R, lim), R)
     # where the sheet ends besides the window outline: where it would pass what the rays meet, glass or something by
     # the axis they looked past (at the domain's ends it poked out through the cowl and the parcel shelf). Over the
     # glass it keeps its smooth depth rather than follow a raked windshield in. Smoothed, since it jumps at every
@@ -108,7 +114,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     P = np.stack([R * np.sin(th)[None, :], np.broadcast_to(ys[:, None], R.shape), belt_z + R * np.cos(th)[None, :]], -1)
 
     bm = bmesh.new()
-    gv, ev, rim = {}, {}, {}
+    gv, ev, rim = {}, {}, set()
 
     def gvert(a):
         if a not in gv:
@@ -121,7 +127,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             t = F[a] / (F[a] - F[b])
             v = bm.verts.new(P[a] + t * (P[b] - P[a]))
             ev[key] = v
-            rim[v] = None
+            rim.add(v)
         return ev[key]
 
     for i in range(ny - 1):
@@ -142,27 +148,53 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         c = f.calc_center_median()
         if f.normal.dot(Vector((c.x, 0.0, c.z - belt_z))) > 0:
             f.normal_flip()
+    # loose fragments (cut off where the sheet ends by the axis) would only be crumbs
+    seen = set()
+    for f0 in list(bm.faces):
+        if f0 in seen:
+            continue
+        isl, todo = [], [f0]
+        seen.add(f0)
+        while todo:
+            f = todo.pop()
+            isl.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        todo.append(g)
+        if sum(f.calc_area() for f in isl) < 0.1:
+            bmesh.ops.delete(bm, geom=isl, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    rim = {v for v in rim if v.is_valid}
     bm.normal_update()
-    # reveals: from each window opening's edge straight out to the glass
-    out = {}
+    # reveals: from each window opening's edge out behind the sheet towards the glass, halfway between straight out from
+    # the axis (alone, they cut back through a steeply curving pillar as ridges) and the sheet's normal (alone, they
+    # leave the glancing gaps to the glass open)
+    out_dir = {v: (Vector((v.co.x, 0.0, v.co.z - belt_z)).normalized() - v.normal).normalized() for v in rim}
+    edges = [e for e in bm.edges if e.is_boundary and all(v in rim for v in e.verts)]
+    # only as deep as the sheet's standoff: further out it would stand in the opening as a fin (the windshield lies
+    # ahead of the A-pillar, not behind it); never through what is really there. Evened out along the edge (never
+    # past each vertex's own room), or the lip's far edge is ragged wherever the glass comes close.
+    room, nbr = {}, {}
+    for e in edges:
+        a, b = e.verts
+        for v, w in ((a, b), (b, a)):
+            nbr.setdefault(v, []).append(w)
+            if v not in room:
+                hit = tree.ray_cast(v.co, out_dir[v], gap + 0.1)
+                room[v] = gap + 0.08 if hit[0] is None else min(gap + 0.08, hit[3] - 0.015)
+    depth = dict(room)
+    for _ in range(6):
+        depth = {v: min(room[v], (depth[v] + sum(depth[w] for w in nbr[v])) / (1 + len(nbr[v]))) for v in depth}
+    out = {v: bm.verts.new(v.co + out_dir[v] * d) for v, d in depth.items() if d > 0.005}
     made = 0
-    for e in [e for e in bm.edges if e.is_boundary and all(v in rim for v in e.verts)]:
-        quad = []
-        for v in e.verts:
-            if v not in out:
-                rad = Vector((v.co.x, 0.0, v.co.z - belt_z))
-                r_now = rad.length
-                # only as deep as the sheet's standoff: further out it would stand in the opening as a fin (the
-                # windshield lies ahead of the A-pillar, not out from the axis); never through what is really there
-                hit = tree.ray_cast(v.co, rad.normalized(), gap + 0.1)
-                r_to = r_now + (gap + 0.08 if hit[0] is None else min(gap + 0.08, hit[3] - 0.015))
-                if r_to <= r_now + 0.005:
-                    break
-                out[v] = bm.verts.new(Vector((0.0, v.co.y, belt_z)) + rad.normalized() * r_to)
-        else:
+    for e in edges:
+        if all(v in out for v in e.verts):
             a, b = e.verts
             away = (a.co + b.co) / 2 - e.link_faces[0].calc_center_median()
             f = bm.faces.new((a, b, out[b], out[a]))
+            e.smooth = False        # a crisp fold: shading smoothed over it streaked the sheet along every edge
             f.normal_update()
             if f.normal.dot(away) < 0:
                 f.normal_flip()
@@ -181,7 +213,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             if not (y0 + keep_ends <= c.y <= y1 - keep_ends) or c.z < belt_z + keep_sill:
                 continue
             t = math.atan2(c.x, c.z - belt_z)
-            i = int(round((c.y - y0) / step))
+            i = int(round((c.y - ys[0]) / step))
             j = int(round((t - th[0]) / (th[1] - th[0])))
             if not (0 <= i < ny and 0 <= j < nt):
                 continue
