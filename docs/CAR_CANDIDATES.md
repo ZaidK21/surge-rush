@@ -31,11 +31,14 @@ Each folder has a `LICENCE.json` recording the Sketchfab id, name, author, licen
 |---|---|---|---|---|---|
 | GOT | Trailo | [2015 Hyundai Tucson](https://sketchfab.com/3d-models/2015-hyundai-tucson-7674a3bd168a451daf73fc0a33d39589) | razor24 | 33k | Made in Blender. The quick preview shows mostly transparent panels, so the material roles need checking at conversion. |
 | GOT | Nordvik Estate | [Volvo V60 Polestar (2013)](https://sketchfab.com/3d-models/volvo-v60-polestar-2013-504ce39150fe49c7979f702d5f0f8580) | myedsu | 53k | 'I made in Blender'. |
-| GOT | Volta Q | [2022 Audi Q4](https://sketchfab.com/3d-models/2022-audi-q4-9458517778a34458b16194cca6f39e1d) | Res1n | 462k | Large; the pipeline reduces it. |
+| GOT | Volta Q | [MMC Generic Small SUV Car](https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a) | mmcworks | 167k | No brand. Rough interior; engine and chassis are dropped by the pipeline. Replaces the Audi Q4 (see Not allowed). |
 | IN USE | Ostra E | [Mersedes-Benz E-class w212](https://sketchfab.com/3d-models/mersedes-benz-e-class-w212-820387a848a8449eb6565ff35e74388a) | BlackSnow02 | | One of the three pipeline reference cars. |
 | GOT | Bastion X | [2011 Dacia (Renault) Duster](https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476) | razor24 | 38k | 'Made in Blender 2.79'. Same author and file layout as the Tucson. Replaces the Jeep Trackhawk (see Not allowed). |
 | BACKUP | – | [Cadillac XT6 Luxury 2023 (free)](https://sketchfab.com/3d-models/cadillac-xt6-luxury-2023-free-b6a0be0c32e343b4812ec47660142824) | 3dshowroom | 200k | Origin not stated. |
 | NO | – | Mercedes-Benz G-Class G63 AMG (pranav27) | | | Origin unclear. |
+| NO | – | [2022 Audi Q4](https://sketchfab.com/3d-models/2022-audi-q4-9458517778a34458b16194cca6f39e1d) (Res1n) | | 462k | No windshield or side-window glass (open cabin); the converter needs real glass. Replaced on 2026-12-11. |
+| NO | – | 2019 Skoda Karoq, 2015 Toyota Fortuner (BHP3D) | | | Re-exports of other people's GTA San Andreas mods. |
+| NO | – | 2023 Nissan X-Trail 4x4-i (ddiaz-design) | | | Based on someone else's 3D Warehouse model. |
 
 ## Vintage (5)
 
@@ -109,7 +112,7 @@ All car models are CC BY 4.0 and modified (repainted, debadged, new interior):
 - "Honda Civic 2022 (Free Download)" by ngon_3d (sketchfab.com/ngon_3d)
 - "2015 Hyundai Tucson" by razor24 (sketchfab.com/razor24)
 - "Volvo V60 Polestar (2013)" by myedsu (sketchfab.com/myedsu)
-- "2022 Audi Q4" by Res1n (sketchfab.com/Res1n)
+- "MMC Generic Small SUV Car" by mmcworks (sketchfab.com/mmcworks)
 - "Mersedes-Benz E-class w212" by BlackSnow02 (sketchfab.com/BlackSnow02)
 - "2011 Dacia (Renault) Duster" by razor24 (sketchfab.com/razor24)
 - "ZIS-101A Sport (1938)" by comrade1280 (sketchfab.com/comrade1280)

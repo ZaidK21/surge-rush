@@ -281,7 +281,39 @@
         "tail"
       ]
     ],
-    "_why": "Same exporter as the Duster: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default)."
+    "_why": "Same exporter as the Duster: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default). drop_box: the Hyundai H front and rear is one piece each in the shared chrome and varnish/black materials (debadge takes only its chrome; the rest kept the oval).",
+    "drop_box": [
+      {
+        "obj": "_exterior$",
+        "box": [
+          [
+            -0.1,
+            -2.23,
+            0.75
+          ],
+          [
+            0.1,
+            -2.14,
+            0.86
+          ]
+        ]
+      },
+      {
+        "obj": "_exterior$",
+        "box": [
+          [
+            -0.1,
+            2.22,
+            1.06
+          ],
+          [
+            0.1,
+            2.26,
+            1.17
+          ]
+        ]
+      }
+    ]
   },
   "cmf_v60": {
     "stem": "NordvikEstate",
@@ -325,15 +357,39 @@
         "trim"
       ]
     ],
-    "_why": "All panels sit on one object named 'body', which the default 'body' rule would paint, so every non-paint body material is mapped. Front lamps face +Y ('hl front' y +2.0, 'hl goback' y -2.1); 'headlight backglass' is the rear lamp lens, 'headlight chrome' the reflectors at both ends, 'headlight signalglass' is shared front and rear (split by 'lamp'). 'wheel disk' is the rim face (a brake disc by default). 'body focus' is one dark material for a crude cabin filler and the wheel-arch liners and grille slots: 'cabin_or_trim' splits it."
-  },
-  "cmf_q4": {
-    "stem": "VoltaQ",
-    "src": "sketchfab/comfort/audi-q4-2022/source/source/Audi Q4 2022.obj",
-    "style": "modern",
-    "doors": 4,
-    "length_m": 4.59,
-    "class": "comfort"
+    "_why": "All panels sit on one object named 'body', which the default 'body' rule would paint, so every non-paint body material is mapped. Front lamps face +Y ('hl front' y +2.0, 'hl goback' y -2.1); 'headlight backglass' is the rear lamp lens, 'headlight chrome' the reflectors at both ends, 'headlight signalglass' is shared front and rear (split by 'lamp'). 'wheel disk' is the rim face (a brake disc by default). 'body focus' is one dark material for a crude cabin filler and the wheel-arch liners and grille slots: 'cabin_or_trim' splits it. drop_box: the Volvo grille mark (ring, diagonal bar, black inlay) and the tailgate's VOLVO letters share the body's chrome and black materials.",
+    "drop_box": [
+      {
+        "obj": "^body$",
+        "box": [
+          [
+            -0.28,
+            2.24,
+            0.505
+          ],
+          [
+            0.28,
+            2.34,
+            0.68
+          ]
+        ]
+      },
+      {
+        "obj": "^body$",
+        "box": [
+          [
+            -0.3,
+            -2.24,
+            0.95
+          ],
+          [
+            0.3,
+            -2.2,
+            0.99
+          ]
+        ]
+      }
+    ]
   },
   "cmf_duster": {
     "stem": "BastionX",
@@ -356,6 +412,58 @@
         "tail"
       ]
     ],
-    "_why": "Same exporter as the Tucson: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default)."
+    "_why": "Same exporter as the Tucson: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default). drop_box: the grille's Dacia mark and its small DACIA letters share the chrome and black-plastic materials of the grille.",
+    "drop_box": [
+      {
+        "obj": "_exterior$",
+        "box": [
+          [
+            -0.08,
+            -2.21,
+            0.76
+          ],
+          [
+            0.08,
+            -2.14,
+            0.89
+          ]
+        ]
+      }
+    ]
+  },
+  "cmf_volta": {
+    "stem": "VoltaQ",
+    "src": "sketchfab/comfort/mmc-generic-small-suv/source/source/mmc-generic-small-suv-01.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.19,
+    "class": "comfort",
+    "roles": [
+      [
+        "^(chassis-sunroof|glass-rear-frame-(left|right))\\|",
+        "paint"
+      ],
+      [
+        "^steering-wheel\\|",
+        "interior"
+      ],
+      [
+        "^wheel-[fr][lr]\\|",
+        "rim"
+      ],
+      [
+        "^(headlight|taillight)-[a-z-]*\\|black-plastic-glossy$",
+        "trim"
+      ],
+      [
+        "\\|headlight metal$",
+        "chrome"
+      ],
+      [
+        "\\|car paint - black matte$",
+        "trim"
+      ]
+    ],
+    "_why": "The body shell is the object 'chassis-sunroof' (dropped by the default 'chassis' rule) and the D-pillar panels are 'glass-rear-frame-*' in body paint (glass by name). 'steering-wheel' (hyphen) and the 'wheel-*' rims in material 'wheels-brakes' would be a rim and a brake disc. Lamp housings are black plastic, 'Headlight Metal' is the reflector, the bonnet vent is 'Car paint - black matte'."
   }
 }

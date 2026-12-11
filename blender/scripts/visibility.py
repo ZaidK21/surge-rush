@@ -39,6 +39,27 @@ CANON_DIRS = [Vector(d).normalized() for d in (
     (1, -0.6, 0.05), (-1, -0.6, 0.05))]
 
 
+def outside_rays(tree, lo, hi, visit, step=0.05, dirs=None):
+    """Parallel rays from every view direction over the box lo..hi, from outside toward it. visit(bvh index, d,
+    hit point) is called for each face a ray meets, nearest first, until it returns True (the ray stops) or the ray
+    leaves. d points from the face toward the viewer. The cost follows the box's size, not the face count."""
+    box = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+    mid = (lo + hi) / 2
+    reach = (hi - lo).length + 1.0
+    for d in dirs or sphere_dirs(96) + CANON_DIRS:
+        u = d.orthogonal().normalized()
+        v = d.cross(u)
+        us, vs = [(p - mid).dot(u) for p in box], [(p - mid).dot(v) for p in box]
+        for i in range(int((max(us) - min(us)) / step) + 1):
+            for j in range(int((max(vs) - min(vs)) / step) + 1):
+                o = mid + u * (min(us) + i * step) + v * (min(vs) + j * step) + d * reach
+                for _ in range(24):
+                    hit = tree.ray_cast(o, -d, 2 * reach)
+                    if hit[0] is None or visit(hit[2], d, hit[0]):
+                        break
+                    o = hit[0] - d * 1e-3
+
+
 class Visibility:
     """aperture: a face only counts as visible when it can be seen through an opening at least this wide (studs).
     Panel seams narrower than that are closed by the dark backing shell, so what shows through them is not a fault."""

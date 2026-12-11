@@ -34,6 +34,7 @@ def _fib_dirs(n):
 
 
 LINER_TAG = 7         # src_tag of the generated cabin liner (convert_car.SRC_TAGS["liner"])
+BACK_COPY_TAG = 8     # a flipped copy of a source face 0.01 behind it (convert_car.SRC_TAGS["back_copy"])
 HEADROOM = 0.55       # eye to headliner, as for the cockpit camera (interior_kit: Marker_Eye)
 
 
@@ -126,6 +127,7 @@ def audit(scene, n_dirs=20000, log=print, crumb_area=0.06):
     from mathutils.bvhtree import BVHTree
     objs = [o for o in scene.objects if o.type == "MESH" and not o.name.startswith(("Marker_", "Preview_"))]
     vs, ps, nrm, glass, own, isl = [], [], [], [], [], []
+    copies = set()
     for o in objs:
         mw = o.matrix_world
         nm = mw.to_3x3().inverted_safe().transposed()
@@ -145,7 +147,13 @@ def audit(scene, n_dirs=20000, log=print, crumb_area=0.06):
             # only generated faces (liner, backing, seals, plugs) and the source body can be debris; the cockpit
             # kit's switches and spokes are small on purpose
             isl.append(ia[p.index] if len(ia) and (body or tags[p.index]) else 1e9)
+            if tags[p.index] == BACK_COPY_TAG:
+                copies.add(len(ps) - 1)
     tree = BVHTree.FromPolygons(vs, ps, epsilon=0.0)
+    for i in copies:   # a back copy is part of the face it copies: it is loose only if that face is
+        c = sum((vs[k] for k in ps[i]), Vector()) / len(ps[i])
+        isl[i] = max((isl[j] for _, _, j, _ in tree.find_nearest_range(c, 0.02)
+                      if j not in copies and nrm[j].dot(nrm[i]) < -0.9), default=isl[i])
     lo = Vector([min(v[i] for v in vs) for i in range(3)])
     hi = Vector([max(v[i] for v in vs) for i in range(3)])
     far = (hi - lo).length * 2

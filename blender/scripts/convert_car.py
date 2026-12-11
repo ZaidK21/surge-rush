@@ -155,6 +155,25 @@ for o in list(scene.objects):
         slot_roles[i] = (role_for(o.name, mn), mn)
     bm = bmesh.new()
     bm.from_mesh(me)
+    _boxed = set()   # drop_box: a brand mark modelled into a shared material, as pieces wholly inside a box (source m)
+    for _db in SPEC.get("drop_box", []):
+        if not re.search(_db["obj"], o.name, re.I):
+            continue
+        _lo, _hi = Vector(_db["box"][0]), Vector(_db["box"][1])
+        _seen = set()
+        for _f0 in bm.faces:
+            if _f0 in _seen:
+                continue
+            _isl, _st = [], [_f0]
+            _seen.add(_f0)
+            while _st:
+                _f = _st.pop()
+                _isl.append(_f)
+                for _e in _f.edges:
+                    _st += [g for g in _e.link_faces if g not in _seen and not _seen.add(g)]
+            if all(_lo[i] <= v.co[i] <= _hi[i] for f in _isl for v in f.verts for i in range(3)):
+                _boxed |= {f.index for f in _isl}
+        print(f"  {o.name}: {len(_boxed)} faces of brand marks inside a drop box")
     if bm.verts:
         vs = [v.co for v in bm.verts]
         olo = Vector([min(v[i] for v in vs) for i in range(3)])
@@ -163,6 +182,8 @@ for o in list(scene.objects):
     by_role = {}
     for f in bm.faces:
         r, mn = slot_roles.get(f.material_index, ("trim", ""))
+        if f.index in _boxed:
+            r = "drop"
         by_role.setdefault(r, []).append(f)
         rep = mat_report.setdefault((r, mn), [0, Vector(), set()])
         rep[0] += 1
@@ -244,7 +265,7 @@ for bm in role_bm.values():
     bmesh.ops.translate(bm, verts=bm.verts, vec=Vector((0, 0, -zmin)))
 
 
-SRC_TAGS = {"source": 0, "backing": 3, "seal": 4, "seal_inside": 5, "hole_plug": 6, "liner": 7}
+SRC_TAGS = {"source": 0, "backing": 3, "seal": 4, "seal_inside": 5, "hole_plug": 6, "liner": 7, "back_copy": 8}
 
 
 def tag_source(o, what):
@@ -397,16 +418,18 @@ if "cabin_or_trim" in role_bm:
     _cbm.free()
 
 
-def debadge(max_m=0.25, flush_m=0.04, thin_m=0.01, logo_m=0.1, min_faces=30):
+def debadge(max_m=0.25, flush_m=0.04, thin_m=0.01, logo_m=0.2, min_faces=20, centre_m=0.25):
     """Badges on a body modelled as one mesh (names can't find them): small chrome pieces stuck on the paint
     (lettering, model plates: paper thin; brand logos: small, on the centre line) are dropped. Repainted, raised
     letters still read as text in the body colour (the Civic's "Type R"); the panel lies under them, and a hole a
     badge leaves is closed by fill_see_through_holes. Only detailed pieces: long trim strips are split into 2-face
-    segments, mirror glass and lamp bezels are thick."""
+    segments, mirror glass and lamp bezels are thick. Chrome near the centre line may also sit on black trim: a logo
+    on the grille (Trailo's H, 0.18 m wide), lettering on a tailgate strip (Nordvik's, letters of 26 faces)."""
     if "paint" not in role_bm:
         return 0
     from mathutils.bvhtree import BVHTree
     paint = BVHTree.FromBMesh(role_bm["paint"])
+    trim_t = BVHTree.FromBMesh(role_bm["trim"]) if "trim" in role_bm else None
     n, logos = 0, []
     for role in ("chrome", "trim"):
         bm = role_bm.get(role)
@@ -444,7 +467,9 @@ def debadge(max_m=0.25, flush_m=0.04, thin_m=0.01, logo_m=0.1, min_faces=30):
                 continue
             if not big_enough or max(ext) > max_m * spm or not (thin or logo):
                 continue
-            if all((paint.find_nearest(v.co, flush_m * spm)[0] is not None) for v in vs):
+            on_trim = (role == "chrome" and trim_t is not None and (logo or abs(cx) < centre_m * spm)
+                       and all(trim_t.find_nearest(v.co, flush_m * spm)[0] is not None for v in vs))
+            if on_trim or all((paint.find_nearest(v.co, flush_m * spm)[0] is not None) for v in vs):
                 picked += isl
                 if logo:
                     logos.append((lo, hi))
@@ -850,6 +875,7 @@ def covered(p):
     return p.z < cab.belt_z or _cover.ray_cast(p + Vector((0, 0, 0.05)), Vector((0, 0, 1)))[0] is not None
 
 
+_dead = {}
 for r, bm in role_bm.items():
     if r in ("glass", "tyre", "rim", "disc", "interior"):
         continue
@@ -858,8 +884,59 @@ for r, bm in role_bm.items():
     if r == "paint":   # floor pan above the new carpet
         dead += [f for f in bm.faces if abs(f.calc_center_median().x) < cab.half_door and core_lo.y < f.calc_center_median().y < core_hi.y
                  and cab.floor_z - 0.05 < f.calc_center_median().z < cab.floor_z + 0.6 and abs(f.normal.z) > 0.6 and f not in dead]
-    bmesh.ops.delete(bm, geom=list(set(dead)), context="FACES")
-    print(f"  cabin clear {r}: {len(set(dead))} faces")
+    _dead[r] = set(dead)
+
+
+def seen_from_outside(dead_by_role, step=0.05):
+    """The cleared faces ahead of the dash that an outside viewer sees directly, not through glass (a cowl panel low
+    in the windshield's corner sits inside the core box, but it closes the body there: clearing it opens a slot).
+    Behind the dash the new cabin (door skins, liner, floor) takes their place; keeping them there only moves what
+    the later passes build around (Mareva's sill, E-Class leaks). Parallel rays over that part of the box only, so the
+    cost follows the box, not the face count (X7: 68k faces)."""
+    import visibility
+    verts, polys, owner = [], [], []
+    for r, bm in role_bm.items():
+        if r == "interior":
+            continue
+        bm.verts.index_update()
+        base = len(verts)
+        verts.extend(v.co.copy() for v in bm.verts)
+        for f in bm.faces:
+            polys.append([base + v.index for v in f.verts])
+            owner.append((r, f))
+    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
+    keep = set()
+
+    def visit(i, d, _p):
+        r, f = owner[i]
+        if r == "glass":
+            return True                # through glass: the cabin view, which the new interior fills
+        if f.normal.dot(d) > 0:        # its front faces the viewer: it is drawn, and it hides what is behind
+            if f in dead_by_role.get(r, ()) and f.calc_center_median().y > cab.dash_front_y:
+                keep.add(f)
+            return True
+        return False
+
+    pad = Vector((0.1, 0.1, 0.1))
+    lo = core_lo - pad
+    lo.y = max(lo.y, cab.dash_front_y - 0.1)
+    if lo.y < core_hi.y:
+        visibility.outside_rays(tree, lo, core_hi + pad, visit, step)
+    return keep
+
+
+_keep = seen_from_outside(_dead)
+for r, dead in _dead.items():
+    kept, stack = set(), list(dead & _keep)
+    while stack:       # the whole piece ahead of the dash: a seen face kept alone is a shard the occupants see
+        f = stack.pop()
+        if f in kept:
+            continue
+        kept.add(f)
+        stack += [g for e in f.edges for g in e.link_faces
+                  if g in dead and g not in kept and g.calc_center_median().y > cab.dash_front_y]
+    bmesh.ops.delete(role_bm[r], geom=list(dead - kept), context="FACES")
+    print(f"  cabin clear {r}: {len(dead - kept)} faces" + (f" ({len(kept)} kept: seen from outside, not through glass)" if kept else ""))
 
 # ----------------------------------------------------------------------------- 5. wheels
 WHEEL_IDS = ("FL", "FR", "RL", "RR")
@@ -1904,6 +1981,51 @@ def close_glass_edge_slots(max_w=0.6):
 
 print(f"  window edges: {close_glass_edge_slots()} strip faces close slots between glass and body")
 
+def end_walls():
+    """Downloads often come without an engine or a floor pan (or they are dropped with the mechanics): through an
+    open grille the view runs down the empty bay into the footwells, and under the rear bumper it runs along the
+    underside onto the boot floor (Bastion X: the final cull then took the carpet's top there, and the occupants saw
+    the road through the floor). A real car shows its dark radiator and its rear valance there: one quad per end,
+    just beyond the tyres, between the wheel houses, from below the axle up to the body above, facing out. Built
+    before the final cull, so the cull counts them as body."""
+    trim = scene.objects.get("Trim")
+    if not trim or not wheel_houses:
+        return None
+    _b = bmesh.new()
+    for n in ("Shell", "Trim", "Chrome"):
+        if scene.objects.get(n):
+            _b.from_mesh(scene.objects[n].data)
+    tree = BVHTree.FromBMesh(_b)
+    _b.free()
+    out, walls = {}, []
+    for name, sign in (("radiator", 1), ("valance", -1)):
+        end = [(wc, x_in, wr) for wc, s, x_in, wr, _r in wheel_houses if wc.y * sign > 0]
+        if not end:
+            continue
+        wc, x_in, wr = max(end, key=lambda h: h[0].y * sign)
+        y = wc.y + sign * (wr + 0.1)
+        hw = min(h[1] for h in end) - 0.05
+        tops = [tree.ray_cast(Vector((x, y, wc.z)), Vector((0, 0, 1)), 20.0)[0] for x in (-hw * 0.8, 0.0, hw * 0.8)]
+        z1 = min((h.z for h in tops if h is not None), default=cab.belt_z) - 0.08
+        z0 = wc.z - 0.7 * wr
+        if z1 <= z0:
+            continue
+        bm = bmesh.new()
+        f = bm.faces.new([bm.verts.new(p) for p in ((-hw, y, z0), (hw, y, z0), (hw, y, z1), (-hw, y, z1))])
+        f.normal_update()
+        if f.normal.y * sign < 0:
+            f.normal_flip()
+        o = to_obj(name.title(), bm, free=True)
+        tag_source(o, "backing")
+        walls.append(o)
+        out[name] = (round(y, 2), round(2 * hw, 2), round(z1 - z0, 2))
+    if walls:
+        interior_kit.join([trim] + walls, "Trim")
+    return out
+
+
+print("  end walls (y, width, height):", end_walls())
+
 # ----------------------------------------------------------------------------- 7c. last line of defence
 # Whatever the source model looks like, no cabin face may be visible from outside the closed car (glass counted as
 # a wall). Ray-traced from ~50 view directions with Roblox's one-sided drawing; offending faces are removed.
@@ -2147,6 +2269,61 @@ def drop_generated_crumbs(min_area=0.06):
 
 
 print("  loose generated fragments removed", drop_generated_crumbs())
+
+
+def fronts_for_backs_seen_from_outside(step=0.05):
+    """A source panel the viewer meets from its back first (a cowl lip that curls under, a single-sided panel the
+    download drew both sides of): Roblox does not draw it, so the view goes straight through. Each such face gets a
+    flipped copy. A copy, not a flip: someone (an occupant at some angle) may see the front, and a flip would open a
+    hole for them (Sprite's rear doors). Only the first face a ray meets counts: further in, a back belongs to the
+    far side of the car."""
+    objs = [o for o in scene.objects if o.type == "MESH" and not o.name.startswith(("Marker_", "Preview_"))]
+    verts, polys, owner = [], [], []
+    for o in objs:
+        base = len(verts)
+        verts.extend(o.matrix_world @ v.co for v in o.data.vertices)
+        tags = [0] * len(o.data.polygons)
+        if o.data.attributes.get("src_tag"):
+            o.data.attributes["src_tag"].data.foreach_get("value", tags)
+        nm = o.matrix_world.to_3x3().inverted_safe().transposed()
+        cand = o.name.startswith(EXTERIOR_PREFIX) and not o.name.startswith(("Glass", "Wheel_"))
+        area = interior_audit._islands(o) if cand else []
+        for p in o.data.polygons:
+            polys.append([base + i for i in p.vertices])
+            # panels only: a small piece (a washer jet) is what the audit counts as a shard, so it stays as it was
+            owner.append((o, p.index, (nm @ p.normal).normalized(),
+                          cand and tags[p.index] == SRC_TAGS["source"] and area[p.index] >= 0.06))
+    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
+    back = {}
+
+    def visit(i, d, _p):
+        o, k, n, cand = owner[i]
+        if cand and n.dot(d) < 0:
+            back.setdefault(o, set()).add(k)
+        return True                    # the first face met decides
+
+    lo = Vector([min(v[i] for v in verts) for i in range(3)])
+    hi = Vector([max(v[i] for v in verts) for i in range(3)])
+    visibility.outside_rays(tree, lo, hi, visit, step)
+    for ob, faces in back.items():
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        lay = bm.faces.layers.int.get("src_tag") or bm.faces.layers.int.new("src_tag")   # before any face lookup
+        bm.faces.ensure_lookup_table()
+        new = bmesh.ops.duplicate(bm, geom=[bm.faces[k] for k in faces])["geom"]
+        nf = [g for g in new if isinstance(g, bmesh.types.BMFace)]
+        bmesh.ops.reverse_faces(bm, faces=nf)
+        for f in nf:
+            f[lay] = SRC_TAGS["back_copy"]     # the audit measures it with the face it copies
+        bm.normal_update()
+        for v in {v for f in nf for v in f.verts}:     # off the original: a ray tracer can't tell coincident faces apart
+            v.co += v.normal * 0.01
+        bm.to_mesh(ob.data)
+        bm.free()
+    return {o.name: len(f) for o, f in back.items()}
+
+
+print("  backs seen from outside, given a flipped copy:", fronts_for_backs_seen_from_outside())
 
 # behind the rear seat back's top, up to the parcel shelf: the back stops short of a tall car's shelf and the slot
 # between them shows the bare boot. Added last: as a wall or an occluder it would change how the liner closes seams
