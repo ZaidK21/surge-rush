@@ -228,6 +228,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         depth = {v: min(room[v], (depth[v] + sum(depth[w] for w in nbr[v])) / (1 + len(nbr[v]))) for v in depth}
     out = {v: bm.verts.new(v.co + out_dir[v] * d) for v, d in depth.items() if d > 0.005}
     made = 0
+    lip = bm.faces.layers.int.new("lip")      # for convert_car: lip pieces the culls leave on their own
     for e in edges:
         if all(v in out for v in e.verts):
             a, b = e.verts
@@ -237,6 +238,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
             f.normal_update()
             if f.normal.dot(away) < 0:
                 f.normal_flip()
+            f[lip] = 1
             made += 1
     bm.normal_update()
     log(f"  greenhouse trim: {ny}x{nt} rays, {body.mean():.0%} body, {len(bm.faces) - made} sheet faces, "

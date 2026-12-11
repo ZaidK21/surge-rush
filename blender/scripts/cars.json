@@ -259,5 +259,103 @@
         "interior"
       ]
     ]
+  },
+  "cmf_tucson": {
+    "stem": "Trailo",
+    "src": "sketchfab/comfort/hyundai-tucson-2015/source/tucson-15.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.48,
+    "class": "comfort",
+    "roles": [
+      [
+        "^[^|]*driving_wheel\\|",
+        "interior"
+      ],
+      [
+        "\\|varnish$",
+        "paint"
+      ],
+      [
+        "\\|(brakelights_red|back_blinkers)$",
+        "tail"
+      ]
+    ],
+    "_why": "Same exporter as the Duster: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default)."
+  },
+  "cmf_v60": {
+    "stem": "NordvikEstate",
+    "src": "sketchfab/comfort/volvo-v60-polestar-2013/source/volvo v60 sketch rw.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.63,
+    "class": "comfort",
+    "front": "+Y",
+    "roles": [
+      [
+        "^numbers\\|",
+        "plate"
+      ],
+      [
+        "\\|wheel disk$",
+        "rim"
+      ],
+      [
+        "\\|(headlight backglass|hl goback)$",
+        "tail"
+      ],
+      [
+        "\\|hl front$",
+        "head"
+      ],
+      [
+        "\\|headlight chrome$",
+        "chrome"
+      ],
+      [
+        "\\|headlight signalglass$",
+        "lamp"
+      ],
+      [
+        "\\|body focus$",
+        "cabin_or_trim"
+      ],
+      [
+        "\\|(body black|body plastic|body door fr|win frame|frame tex|mirror)$",
+        "trim"
+      ]
+    ],
+    "_why": "All panels sit on one object named 'body', which the default 'body' rule would paint, so every non-paint body material is mapped. Front lamps face +Y ('hl front' y +2.0, 'hl goback' y -2.1); 'headlight backglass' is the rear lamp lens, 'headlight chrome' the reflectors at both ends, 'headlight signalglass' is shared front and rear (split by 'lamp'). 'wheel disk' is the rim face (a brake disc by default). 'body focus' is one dark material for a crude cabin filler and the wheel-arch liners and grille slots: 'cabin_or_trim' splits it."
+  },
+  "cmf_q4": {
+    "stem": "VoltaQ",
+    "src": "sketchfab/comfort/audi-q4-2022/source/source/Audi Q4 2022.obj",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.59,
+    "class": "comfort"
+  },
+  "cmf_duster": {
+    "stem": "BastionX",
+    "src": "sketchfab/comfort/dacia-duster-2011/source/duster-11.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.32,
+    "class": "comfort",
+    "roles": [
+      [
+        "^[^|]*driving_wheel\\|",
+        "interior"
+      ],
+      [
+        "\\|varnish$",
+        "paint"
+      ],
+      [
+        "\\|(brakelights_red|back_blinkers)$",
+        "tail"
+      ]
+    ],
+    "_why": "Same exporter as the Tucson: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default)."
   }
 }

@@ -340,6 +340,62 @@ if "glass" in role_bm:
         bmesh.ops.delete(gbm, geom=_small, context="FACES")
     print(f"  {len(_small)} faces of small clear pieces (badge covers) turned into paint")
 
+# "cabin_or_trim": one dark material used both for a crude cabin filler and for outside parts (wheel-arch liners,
+# grille slots, the cowl under the windshield). A face within the windows' length that no one outside sees except
+# through window glass is filler: it goes with the source interior (replaced by the pipeline's own); a face seen
+# directly, or through a lamp lens, is trim. Left as trim, the filler stood in the cabin and the cabin width was
+# measured off it (V60: 0.4 studs); "closed in on all sides" took the cowl too and opened a slot at the windshield base.
+if "cabin_or_trim" in role_bm:
+    import visibility
+    from mathutils.bvhtree import BVHTree
+    _cbm = role_bm.pop("cabin_or_trim")
+    _shell, _clear = bmesh.new(), []          # _clear: per shell face, 1 window glass, 2 lamp lens, 0 opaque
+    for _r in ("paint", "trim", "chrome", "glass", "plate", "head", "tail", "under", "cabin_or_trim"):
+        _src = _cbm if _r == "cabin_or_trim" else role_bm.get(_r)
+        if _src is not None:
+            _m = bpy.data.meshes.new("tmp")
+            _src.to_mesh(_m)
+            _shell.from_mesh(_m)
+            _clear += [{"glass": 1, "head": 2, "tail": 2}.get(_r, 0)] * len(_m.polygons)
+            bpy.data.meshes.remove(_m)
+    _tree = BVHTree.FromBMesh(_shell)
+    _shell.free()
+    _gy = [v.co.y for v in role_bm["glass"].verts] if "glass" in role_bm else [0.0]
+    _dirs = visibility.sphere_dirs(512, min_z=-1.1)   # from below too: the floor's underside is outside
+
+    def _seen_bare(c, d):
+        """A viewer far out along d sees the point c, not through window glass."""
+        org = c + d * 1e-3
+        for _ in range(16):
+            h = _tree.ray_cast(org, d)
+            if h[0] is None:
+                return True                    # out in the open, no window between
+            if _clear[h[2]] != 2:
+                return False                   # blocked, or seen through a window (the cabin)
+            org = h[0] + d * 1e-3              # a lamp lens: looked through, keeps going
+        return False
+
+    _inner = [f for f in _cbm.faces if min(_gy) < f.calc_center_median().y < max(_gy)
+              and not any(_seen_bare(q, d) for q in [f.calc_center_median()] + [f.calc_center_median().lerp(v.co, 0.85)
+                                                                               for v in f.verts] for d in _dirs)]
+    _in = set(_inner)
+    _parts = {"trim": [f for f in _cbm.faces if f not in _in]}
+    if STAGE == "roles":
+        _parts["interior"] = _inner
+    _cbm.faces.index_update()
+    for _r, _sel in _parts.items():
+        _keep = {f.index for f in _sel}
+        _tmp = _cbm.copy()
+        _tmp.faces.ensure_lookup_table()
+        bmesh.ops.delete(_tmp, geom=[f for f in _tmp.faces if f.index not in _keep], context="FACES")
+        _m = bpy.data.meshes.new("tmp")
+        _tmp.to_mesh(_m)
+        _tmp.free()
+        role_bm.setdefault(_r, bmesh.new()).from_mesh(_m)
+        bpy.data.meshes.remove(_m)
+    print(f"  cabin_or_trim: {len(_inner)} faces of cabin filler go with the interior, {len(_cbm.faces) - len(_inner)} stay trim")
+    _cbm.free()
+
 
 def debadge(max_m=0.25, flush_m=0.04, thin_m=0.01, logo_m=0.1, min_faces=30):
     """Badges on a body modelled as one mesh (names can't find them): small chrome pieces stuck on the paint
@@ -1963,31 +2019,68 @@ else:
 
 
 
-def drop_dash_lump():
-    """The liner the greenhouse trim's sill rule keeps over the dash's ends bulges in front of the trim: a lump at each
-    A-pillar foot. A face there goes only if no occupant would see bare body or open air in its place, tested on the
-    finished cabin: over an open gap between the dash end and the door it stays. (Dropping them all opened that gap:
-    Mareva leaks 0.32 -> 0.34; tested before the culls, a dash face the culls later remove still hid the gap.)"""
-    o = scene.objects.get("Headliner")
-    a = o.data.attributes.get("dash_lump") if o else None
+def take_flag(o, name):
+    """Faces marked with an int attribute by an earlier step; the attribute is removed."""
+    a = o.data.attributes.get(name)
     if a is None:
         return None
     flag = [0] * len(o.data.polygons)
     a.data.foreach_get("value", flag)
     o.data.attributes.remove(a)
-    cand = {i for i, v in enumerate(flag) if v}
+    return {i for i, v in enumerate(flag) if v}
+
+
+def short_runs(o, faces, min_len):
+    """Faces of the edge-connected runs in `faces` whose vertices all lie within min_len of each other."""
+    by_edge = {}
+    for i in faces:
+        for k in o.data.polygons[i].edge_keys:
+            by_edge.setdefault(k, []).append(i)
+    out, seen = set(), set()
+    for i0 in faces:
+        if i0 in seen:
+            continue
+        run, todo = [], [i0]
+        seen.add(i0)
+        while todo:
+            i = todo.pop()
+            run.append(i)
+            for k in o.data.polygons[i].edge_keys:
+                for j in by_edge[k]:
+                    if j not in seen:
+                        seen.add(j)
+                        todo.append(j)
+        co = [o.data.vertices[v].co for i in run for v in o.data.polygons[i].vertices]
+        if max((p - q).length for p in co for q in co) < min_len:
+            out.update(run)
+    return out
+
+
+def drop_unseen(o, cand, trim_drawn=False):
+    """Drop the candidate faces of o that no occupant needs: a face goes only if every occupant who sees its front
+    sees, in its place, a drawn cabin part or glass, never bare body or open air. Tested on the finished cabin (a
+    face a later cull removes cannot vouch). trim_drawn: the model's own Trim faces (src_tag 0: cowl, window frames)
+    count as drawn; its backing and the paint shell never do."""
+    if cand is None:
+        return None
+    if not cand:
+        return "0 of 0"
     vs, ps, ok, nrm = [], [], [], []      # ok: a drawn cabin part, or glass (seeing out is intended)
     for x in scene.objects:
         if x.type != "MESH" or x.name.startswith(("Marker_", "Preview_")):
             continue
         mw_x, nm = x.matrix_world, x.matrix_world.to_3x3().inverted_safe().transposed()
-        good = x.name.startswith("Glass") or not x.name.startswith(EXTERIOR_PREFIX + ("Backing",))
+        good = not x.name.startswith(EXTERIOR_PREFIX + ("Backing",))
+        tags = [-1] * len(x.data.polygons)
+        if trim_drawn and x.name == "Trim" and x.data.attributes.get("src_tag"):
+            x.data.attributes["src_tag"].data.foreach_get("value", tags)
         for p in x.data.polygons:
             if x == o and p.index in cand:
                 continue
             ps.append(list(range(len(vs), len(vs) + len(p.vertices))))
             vs.extend(mw_x @ x.data.vertices[i].co for i in p.vertices)
-            ok.append(good if not x.name.startswith("Glass") else None)
+            ok.append(None if x.name.startswith("Glass") else
+                      good or (x.name == "Trim" and tags[p.index] == SRC_TAGS["source"]))
             nrm.append((nm @ p.normal).normalized())
     t = BVHTree.FromPolygons(vs, ps, epsilon=0.0)
 
@@ -2022,7 +2115,16 @@ def drop_dash_lump():
     return f"{len(kill)} of {len(cand)}"
 
 
-print(f"  liner over the dash's ends: {drop_dash_lump()} faces dropped (the rest close a gap)")
+_hl = scene.objects.get("Headliner")
+if _hl is not None:
+    # The liner the greenhouse trim's sill rule keeps over the dash's ends bulges in front of the trim: a lump at each
+    # A-pillar foot. Over an open gap between the dash end and the door it stays (dropping it all: Mareva leaks
+    # 0.32 -> 0.34).
+    print(f"  liner over the dash's ends: {drop_unseen(_hl, take_flag(_hl, 'dash_lump'))} faces dropped (the rest close a gap)")
+    # Then, on what is left, trim-lip runs the culls cut shorter than 0.3 studs (a light flag at the windshield's
+    # corner). A separate pass: judged together, the lips changed which dash-end faces stay (Lumo leaks 0.20 -> 0.21).
+    _lips = take_flag(_hl, "lip")
+    print(f"  short trim lips: {drop_unseen(_hl, short_runs(_hl, _lips or set(), 0.3), trim_drawn=True)} faces dropped")
 
 
 def drop_generated_crumbs(min_area=0.06):
