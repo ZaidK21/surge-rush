@@ -125,6 +125,38 @@ def flatten_logo(me, box, ring=0.05):
     return {i: Vector(nv) for i, nv in zip(ins, N)}
 
 
+def _load_tex_roles():
+    """tex_role: one material that covers paint, chrome and lamps alike (the Mustang) is split by its own texture
+    maps: [{"mat": regex, "file": image under the asset folder, "min": 0..1, "role"}], first match wins. A face takes
+    the role where the map's brightest channel at the face's UV centre reaches min."""
+    out = []
+    for t in SPEC.get("tex_role", []):
+        path = next((os.path.join(d, f) for d, _, fs in os.walk(asset_io.asset_root(SRC)) for f in fs
+                     if f.lower() == t["file"].lower()), None)
+        if not path:
+            raise SystemExit(f"tex_role: {t['file']} not found under the asset folder")
+        img = bpy.data.images.load(path)
+        w, h = img.size
+        px = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(px)
+        out.append((re.compile(t["mat"], re.I), px.reshape(h, w, 4)[..., :3].max(2), t["min"], t["role"]))
+        bpy.data.images.remove(img)
+    return out
+
+
+TEX_ROLES = _load_tex_roles()
+
+
+def _tex_role(f, uv, mn):
+    for rx, img, lo, r in TEX_ROLES:
+        if uv is not None and rx.search(mn):
+            u = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+            h, w = img.shape
+            if img[int(u.y % 1.0 * (h - 1)), int(u.x % 1.0 * (w - 1))] >= lo:
+                return r
+    return None
+
+
 role_bm = {}               # role -> bmesh (world space)
 mat_report = {}            # (role, mat) -> [faces, centroid sum]
 obj_info = []              # (name, centre, size, faces, slot roles) for spotting badges
@@ -187,8 +219,10 @@ for o in list(scene.objects):
     _rbox = [(Vector(b["box"][0]), Vector(b["box"][1]), b["mat"], b["role"]) for b in SPEC.get("role_box", [])
              if re.search(b["obj"], o.name, re.I)]
     by_role = {}
+    _uv = bm.loops.layers.uv.active
     for f in bm.faces:
         r, mn = slot_roles.get(f.material_index, ("trim", ""))
+        r = _tex_role(f, _uv, mn) or r
         if f.index in _boxed:
             r = "drop"
         for _lo, _hi, _mp, _r in _rbox:
@@ -1066,6 +1100,23 @@ for _r in ("rim", "disc", "tyre"):
     bmesh.ops.delete(_bm, geom=_out, context="FACES")
     print(f"  {_r}: {len(_out)} faces outside the wheels ({len(_to_trim)} to trim, rest in the cabin, removed)")
 
+# a wheel modelled in one material (ZIS, Phoenix, Mustang) came in whole as "tyre": its hub, inside HUB_FRAC of the
+# radius from the axle, is the rim (else the game shows a solid rubber disc)
+HUB_FRAC = 0.65
+if "rim" not in role_bm and _wbox:
+    _tb = role_bm["tyre"]
+    _tb.faces.index_update()
+    _hub = {f.index for f in _tb.faces if (w := _wbox.get(wid_of(c := f.calc_center_median())))
+            and math.hypot(c.y - w[0].y, c.z - w[0].z) < HUB_FRAC * w[1]}
+    _rb = _tb.copy()
+    _rb.faces.index_update()
+    _rb.faces.ensure_lookup_table()
+    bmesh.ops.delete(_rb, geom=[f for f in _rb.faces if f.index not in _hub], context="FACES")
+    role_bm["rim"] = _rb
+    _tb.faces.ensure_lookup_table()
+    bmesh.ops.delete(_tb, geom=[_tb.faces[i] for i in _hub], context="FACES")
+    print(f"  wheels in one material: {len(_hub)} hub faces split off the tyres as rims")
+
 wheel_info = {}
 for wid in WHEEL_IDS:
     tv = [v.co for f in role_bm["tyre"].faces if wid_of(f.calc_center_median()) == wid for v in f.verts]
@@ -1659,12 +1710,22 @@ if _hb and _hd:
           f"door {cab.half_door:.2f} -> {max(cab.half_door, _hd):.2f}")
     cab.half_belt, cab.half_door = max(cab.half_belt, _hb), max(cab.half_door, _hd)
 
+def _wall_x(s, y, z):
+    """|x| of the body's inside face at (y, z) on side s, looking out from 0.4 inboard of the belt line."""
+    hit = _wall_tree.ray_cast(Vector((s * (cab.half_belt - 0.4), y, z)), Vector((s, 0, 0)), 0.9)
+    return abs(hit[0].x) if hit[0] is not None else None
+
+
+cab.wall_x = _wall_x         # the door tops: the body tucks in toward the A-pillar (Mareva: 2.29 where the belt is 2.37)
 kit_style = "vintage" if STYLE == "vintage" else "modern"
-cab.belts = False            # laid on the finished pillar trim instead (fit_belts, after the cabin liner)
+cab.belts = False           # laid on the finished pillar trim instead (fit_belts, after the cabin liner)
 info = interior_kit.build(style=kit_style, c=cab)
 # defroster panel: closes the gap between the dash and the windshield base (else the engine bay shows through)
 dy0, dy1 = cab.dash_front_y - 0.3, ws_bottom_y + 0.15   # stops short of the cowl gap
-defrost = interior_kit.cube("Defroster", (0, (dy0 + dy1) / 2, ws_bottom_z - 0.07), (2 * cab.half_belt, dy1 - dy0, 0.12), bevel=0.04)
+# ends inside the dark backing shell, measured over the dash it ramps back across: out to the skin they showed through
+# the shut line at the A-pillar foot (Mareva)
+_dw = interior_kit._fit_x(cab, cab.half_belt, (cab.face_y, cab.dash_front_y - 0.1, dy0 + 0.1, dy1 - 0.1), ws_bottom_z - 0.1)
+defrost = interior_kit.cube("Defroster", (0, (dy0 + dy1) / 2, ws_bottom_z - 0.07), (2 * _dw, dy1 - dy0, 0.12), bevel=0.04)
 
 
 def fit_under_windshield(o, y_back, step=0.2, clear=0.06):
@@ -2429,6 +2490,65 @@ if cab.rear and scene.objects.get("Carpet"):
     interior_kit.join([scene.objects["Carpet"], interior_kit.cube(
         "Bulkhead", (0, cab.rear_seat_y - 1.15, (_z0 + cab.belt_z + 0.05) / 2),
         (2 * cab.half_door - 0.6, 0.1, cab.belt_z + 0.05 - _z0))], "Carpet")
+
+
+def fronts_for_backs_seen_from_inside(n_dirs=40000):
+    """The inside twin of the pass above. An occupant whose view leaves the car through a body face met from behind
+    sees daylight: Roblox draws neither side's back (Starter: a hairline between the cut liner's top and the rear
+    window's base, where only the outward-facing shell lies). Each such face gets a flipped copy in the cabin's colour.
+    Only views that leak count (stopped by glass or a drawn face, the view is fine), and only the first back met. Twice
+    the audit's directions, so the copies are not fitted to the rays it counts. Added last, like the bulkhead."""
+    objs = [o for o in scene.objects if o.type == "MESH" and not o.name.startswith(("Marker_", "Preview_"))]
+    verts, polys, owner = [], [], []
+    for o in objs:
+        base = len(verts)
+        verts.extend(o.matrix_world @ v.co for v in o.data.vertices)
+        nm = o.matrix_world.to_3x3().inverted_safe().transposed()
+        body = o.name.startswith(EXTERIOR_PREFIX) and not o.name.startswith(("Glass", "Wheel_"))
+        for p in o.data.polygons:
+            polys.append([base + i for i in p.vertices])
+            owner.append((o, p.index, (nm @ p.normal).normalized(), o.name.startswith("Glass"), body))
+    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
+    far = (Vector([max(v[i] for v in verts) for i in range(3)]) - Vector([min(v[i] for v in verts) for i in range(3)])).length * 2
+    back = {}
+    for _, e in interior_audit.eyes_of(scene):
+        for d in interior_audit._fib_dirs(n_dirs):
+            org, first = e.copy(), None
+            for _ in range(24):
+                hit = tree.ray_cast(org, d, far)
+                if hit[0] is None:                      # out: a leak through the first back met
+                    if first is not None:
+                        back.setdefault(first[0], set()).add(first[1])
+                    break
+                o, k, n, glass, body = owner[hit[2]]
+                if glass or n.dot(d) < 0:
+                    break                               # seeing out through glass, or a drawn face: fine
+                if first is None and body:
+                    first = (o, k)
+                org = hit[0] + d * 1e-3
+    pieces = []
+    for ob, faces in back.items():
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in faces], context="FACES")
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        bm.transform(ob.matrix_world)
+        bm.normal_update()
+        for v in bm.verts:                              # off the original, toward the cabin
+            v.co += v.normal * 0.01
+        piece = to_obj("BackCopy_" + ob.name, bm, free=True)
+        tag_source(piece, "back_copy")                  # the audit measures it with the face it copies
+        pieces.append(piece)
+    if pieces:      # a copy seen from outside (under the floor, through the sill: Mareva) would be a new fault there
+        ext = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(EXTERIOR_PREFIX)]
+        print("  back copies seen from outside:", visibility.cull_visible(ext, pieces, n_dirs=600, aperture=0.0, log=lambda s: None))
+    if pieces and scene.objects.get("Interior"):
+        interior_kit.join([scene.objects["Interior"]] + pieces, "Interior")
+    return {o.name: len(f) for o, f in back.items()}
+
+
+print("  backs seen from inside, given a flipped copy:", fronts_for_backs_seen_from_inside())
 
 # ----------------------------------------------------------------------------- 8. report, save, export
 for o in [o for o in scene.objects if o.type == "MESH" and not o.name.startswith(("Marker_", "Preview_"))]:

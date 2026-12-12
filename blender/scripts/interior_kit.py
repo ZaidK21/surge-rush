@@ -271,6 +271,22 @@ def seat(P, c, x, y, width, style, back_h=1.85, recline=12, headrest=True):
             place("InteriorTrim", "Post", (px, 0, back_h + 0.12), (0.06, 0.06, 0.32), 0.02)
 
 
+BACKING_CLEAR = 0.12
+
+
+def _fit_x(c, x, ys, z, sides=(-1, 1)):
+    """A kit box end that tucks into the body (the dash, the defroster; outer |x| = x) stops BACKING_CLEAR short of the
+    body's inside face, measured at each y in ys at height z: inside the dark backing shell (0.1 in from the skin) that
+    shows through the shut lines. Out to the skin, the defroster's end showed through the shut line at the A-pillar (Mareva, from outside)."""
+    wx = getattr(c, "wall_x", None)
+    for s_ in sides if wx else ():
+        for y in ys:
+            w = wx(s_, y, z)
+            if w:
+                x = min(x, w - BACKING_CLEAR)
+    return x
+
+
 def cabin_shell_bits(P, c, style):
     """Floor, firewall, parcel shelf, rear bench, belts, mirror, visors, markers (both styles)."""
     HB, HD = c.half_belt, c.half_door
@@ -375,11 +391,15 @@ def build_modern(c):
     AMB_Z = TOP - 0.5
 
     # dash: soft upper shelf, contrast sweep on the passenger side, lower knee panel
-    P.add("Interior", cube("UpperDash", (0, FY + depth / 2, TOP - 0.24), (2 * HB + 0.1, depth, 0.48), bevel=0.2))
+    P.add("Interior", cube("UpperDash", (0, FY + depth / 2, TOP - 0.24), (2 * _fit_x(c, HB + 0.05, (FY + 0.1, FY + depth / 2, c.dash_front_y - 0.1), TOP - 0.1), depth, 0.48), bevel=0.2))
     P.add("InteriorSecondary", cube("Sweep", (HB / 2 + 0.35, FY - 0.03, TOP - 0.42), (HB - 0.6, 0.12, 0.24), bevel=0.06))
     P.add("InteriorTrim", cube("SweepLine", (HB / 2 + 0.35, FY - 0.1, TOP - 0.29), (HB - 0.7, 0.02, 0.02)))
     P.add("AmbientLight", cube("DashAmbient", (HB / 2 + 0.35, FY - 0.1, TOP - 0.555), (HB - 0.7, 0.02, 0.02)))
     P.add("Interior", cube("KneePanel", (0, FY + 0.3, TOP - 0.95), (2 * HB, 0.6, 0.62), bevel=0.15))
+    # the slit between the knee panel's top and the dash's underside looked into the empty dash and out through the
+    # bare source firewall (Starter). Closed just behind the knee panel, inside the dash: a taller firewall closed it
+    # too, but is seen from outside through an empty engine bay, and the final cull then opened the footwell (Volta Q)
+    P.add("Interior", cube("KneeBack", (0, FY + 0.55, TOP - 0.6), (2 * HB - 0.3, 0.1, 0.4)))
 
     # floating display: one black panel holding the driver display and the centre screen
     PANEL_Z = TOP + 0.02
@@ -650,7 +670,7 @@ def build_vintage(c):
     depth = c.dash_front_y - FY
 
     # painted dash with a padded top roll, full-width chrome strip and a cream band on the passenger side
-    P.add("Interior", cube("DashBody", (0, FY + depth / 2, TOP - 0.42), (2 * HB + 0.1, depth, 0.84), bevel=0.12))
+    P.add("Interior", cube("DashBody", (0, FY + depth / 2, TOP - 0.42), (2 * _fit_x(c, HB + 0.05, (FY + 0.1, FY + depth / 2, c.dash_front_y - 0.1), TOP - 0.1), depth, 0.84), bevel=0.12))
     P.add("InteriorAccent", cube("DashPad", (0, FY + 0.22, TOP - 0.02), (2 * HB, 0.5, 0.16), bevel=0.08))
     P.add("InteriorTrim", cube("ChromeStrip", (0, FY - 0.02, TOP - 0.56), (2 * HB - 0.1, 0.04, 0.05), bevel=0.015))
     P.add("InteriorSecondary", cube("CreamBand", (HB / 2 + 0.25, FY - 0.01, TOP - 0.38), (HB - 0.4, 0.04, 0.26), bevel=0.02))

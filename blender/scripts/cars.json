@@ -484,5 +484,131 @@
       ]
     ],
     "_why": "The body shell is the object 'chassis-sunroof' (dropped by the default 'chassis' rule) and the D-pillar panels are 'glass-rear-frame-*' in body paint (glass by name). 'steering-wheel' (hyphen) and the 'wheel-*' rims in material 'wheels-brakes' would be a rim and a brake disc. Lamp housings are black plastic, 'Headlight Metal' is the reflector, the bonnet vent is 'Car paint - black matte'."
+  },
+  "vin_zis101": {
+    "stem": "Stalwart38",
+    "src": "sketchfab/vintage/zis-101a-sport/source/ZIS101Sport.fbx",
+    "style": "vintage",
+    "doors": 2,
+    "length_m": 5.75,
+    "class": "vintage",
+    "front": "-Y",
+    "_why": "Headlight at -Y. The source cannot be oriented by lamp centroids (no tail material by name). Materials are named per part: the interior pieces (intr01, instr01, stwheel01 and their small glasses) match no default rule and 'STwheel' would read as a road wheel; the road wheels (frwheel01/rwheel01) are tyre and rim in one material; brake and turn glass are the tail lamps; lights01 is the long chrome side strip; roof01 is the painted hardtop.",
+    "roles": [
+      [
+        "\\|(intr01|instr01|stwheel01|instrglass|buttonglass|stwglass)$",
+        "interior"
+      ],
+      [
+        "\\|f?r?wheel01$",
+        "tyre"
+      ],
+      [
+        "\\|(brkglass|trnglass)$",
+        "tail"
+      ],
+      [
+        "\\|hdlight$",
+        "head"
+      ],
+      [
+        "\\|lights01$",
+        "chrome"
+      ],
+      [
+        "\\|roof01$",
+        "paint"
+      ]
+    ]
+  },
+  "vin_datsun280z": {
+    "stem": "Sakura240",
+    "src": "sketchfab/vintage/datsun-280z/source/Datsun_280Z.obj",
+    "style": "vintage",
+    "doors": 2,
+    "length_m": 4.4,
+    "class": "vintage"
+  },
+  "vin_e30": {
+    "stem": "Kessel88",
+    "src": "sketchfab/vintage/bmw-m3-e30/source/E30_Final01.blend",
+    "style": "vintage",
+    "doors": 2,
+    "length_m": 4.35,
+    "class": "vintage"
+  },
+  "vin_phoenix455": {
+    "stem": "Ember455",
+    "src": "sketchfab/vintage/phoenix-455/source/Phoenix445.fbx",
+    "style": "vintage",
+    "doors": 2,
+    "length_m": 4.87,
+    "class": "vintage",
+    "front": "+X",
+    "_why": "Headlights at +X. One transparent material (UCB_Lights_and_Glass_Transperent) holds the windows and the lamp lenses, and the default rule reads it as headlight glass: windows and tail lenses are named by object. Blinkers span both ends (lamp, split by end). The Bottom object is the visible bumpers, sills and grille frame (trim); the rear bumper is chrome; the inner hood face is underside.",
+    "roles": [
+      [
+        "^phoenix445_(windshield|glass_)",
+        "glass"
+      ],
+      [
+        "taillights",
+        "tail"
+      ],
+      [
+        "blinkers",
+        "lamp"
+      ],
+      [
+        "bumper_rear",
+        "chrome"
+      ],
+      [
+        "hood_inner",
+        "under"
+      ],
+      [
+        "^phoenix445_bottom\\|",
+        "trim"
+      ]
+    ]
+  },
+  "vin_mustang67": {
+    "stem": "Stallion67",
+    "src": "sketchfab/vintage/mustang-1967/source/Ford Mustang.fbx",
+    "style": "vintage",
+    "doors": 2,
+    "length_m": 4.66,
+    "class": "vintage",
+    "front": "-Y",
+    "_why": "One object, four materials: the windshield sits at -Y (window faces span y -0.68..1.66, the long fastback glass toward +Y). FordMustang_MTL covers paint, chrome and lamps alike, so it is split by its own maps: emission marks the lamps (warm front, red rear: lamp splits by end), metallic marks the chrome. The wheels are tyre and rim in one material.",
+    "roles": [
+      [
+        "\\|fordmustangwheels_mtl$",
+        "tyre"
+      ],
+      [
+        "\\|fordmustang_mtl$",
+        "paint"
+      ],
+      [
+        "\\|blackout_mtl$",
+        "trim"
+      ]
+    ],
+    "tex_role": [
+      {
+        "mat": "^fordmustang_mtl$",
+        "file": "FordMustang_MTL_Emission.png",
+        "min": 0.3,
+        "role": "lamp"
+      },
+      {
+        "mat": "^fordmustang_mtl$",
+        "file": "FordMustang_MTL_Metallic.png",
+        "min": 0.5,
+        "role": "chrome"
+      }
+    ]
   }
 }

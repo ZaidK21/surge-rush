@@ -359,6 +359,7 @@ def build(walls, eyes, box, belt_z, cowl=None, h=0.04, gap=0.07, gap_cover=0.05,
     n_cut = len(bm.faces)
     _cluster(bm, coarse, keep_edges=True)
     log(f"  cabin liner: {n_cut} faces thinned on a {coarse} stud grid away from the cut edge to {len(bm.faces)}")
+    log("  cabin liner: folded faces (found, deleted): %d, %d" % _unfold(bm))
     log(f"  cabin liner: {spikes} spike faces trimmed off the cut edge")
     if cowl:
         # the strip between the dash top and the windshield base faces the driver head on: the voxel surface's
@@ -521,6 +522,34 @@ def _relax(bm, iters, factor=0.5, boundary_only=False, only=None):
                 new[v] = v.co.lerp(m, factor)
         for v, p in new.items():
             v.co = p
+
+
+def _unfold(bm, rounds=4, limit=-0.5):
+    """Merging vertices into grid cells can push one past an edge, folding its triangle back over the next one (Trailo:
+    a black triangle on the rear door liner, smooth shading across the fold). Move each folded face's inner vertices
+    to the mean of their neighbours until it lies flat again; returns (folded before, still folded)."""
+    def folded():
+        out = []
+        for f in bm.faces:
+            m = sum((g.normal for e in f.edges for g in e.link_faces if g is not f), f.normal * 0)
+            if m.length > 1e-6 and f.normal.dot(m.normalized()) < limit:
+                out.append(f)
+        return out
+    bm.normal_update()
+    first = bad = folded()
+    for _ in range(rounds):
+        if not bad:
+            break
+        vs = {v for f in bad for v in f.verts if not v.is_boundary}
+        for v in vs:
+            nb = [e.other_vert(v) for e in v.link_edges]
+            v.co = sum((u.co for u in nb), v.co * 0) / len(nb)
+        bm.normal_update()
+        bad = folded()
+    # still folded (at an open edge, whose vertices stay put): it faces away from the cabin, so no one sees it, but
+    # smooth shading across the fold blackens the face it lies on: delete it
+    bmesh.ops.delete(bm, geom=bad, context="FACES")
+    return len(first), len(bad)
 
 
 def _cluster(bm, cell, keep_edges=False):
