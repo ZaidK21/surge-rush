@@ -5,7 +5,7 @@ Surge Rush interior kit v3 — two original cabin styles fitted to any car's mea
                     button row, sweeping contrast panel across the passenger dash and doors, console with
                     aluminium gear selector / rotary knob / touchpad, pleated sport seats, ambient line.
   style="vintage" : painted dash with chrome strip and cream band, five round analog gauges, thin-rim wheel with
-                    drilled chrome spokes, classic radio, toggle switches, louvred vents, diamond-quilted seats and
+                    drilled chrome spokes, classic radio, toggle switches, louvred vents, tuck-and-roll seats and
                     door panels, window cranks, tall chrome gear lever, chrome pedals. No screens: the phone (on a
                     clamp, facing straight back so its SurfaceGui lines up) is the only navigation.
 
@@ -191,22 +191,11 @@ class Parts:
             join(objs, group)
 
 
-def diamond_grid(width, height, d):
-    """Centres of a staggered diamond layout covering width x height (diamonds tile with thin seams)."""
-    pts = []
-    rows = int(height / (d / 2)) + 1
-    cols = int(width / d) + 1
-    for j in range(rows):
-        off = (j % 2) * d / 2
-        for i in range(cols):
-            u = -width / 2 + off + i * d
-            v = -height / 2 + j * d / 2
-            if abs(u) <= width / 2 and abs(v) <= height / 2:
-                pts.append((u, v))
-    return pts
-
-
-DIAMOND = 0.66   # diamond side as a fraction of the grid pitch (0.707 = touching): leaves thin seams
+def rolls(span, n=5):
+    """Centres and width of n tuck-and-roll channels across span (vintage upholstery). 45-degree diamond tiles read as
+    loose slabs in the renders and overhung the seat bolsters."""
+    w = span / n
+    return [(k - (n - 1) / 2) * w for k in range(n)], w - 0.04
 
 
 # ----------------------------------------------------------------------------- shared pieces
@@ -247,16 +236,15 @@ def seat(P, c, x, y, width, style, back_h=1.85, recline=12, headrest=True):
         place("InteriorAccent", "Bolster", (bx * (width / 2 - 0.11), 0.2, back_h / 2), (0.24, 0.3, back_h * 0.8), 0.09)
         P.add("InteriorAccent", cube("CushionRoll", (x + bx * (width / 2 - 0.12), y + 0.05, bz + 0.27), (0.24, 1.3, 0.16), bevel=0.07))
     if style == "vintage":
-        # diamond quilting on dark seams (cushion + back)
+        # tuck-and-roll: lengthwise channels on dark seams (cushion + back)
         P.add("InteriorSeam", cube("Seams", (x, y + 0.05, bz + 0.23), (width * 0.62, 1.15, 0.02)))
-        d = 0.3
-        for (u, v) in diamond_grid(width * 0.58, 1.1, d):
-            P.add("InteriorAccent", cube("Diamond", (x + u, y + 0.05 + v, bz + 0.25), (d * DIAMOND, d * DIAMOND, 0.04),
-                                         rot=Matrix.Rotation(math.radians(45), 4, "Z")))
+        us, rw = rolls(width * 0.58)
+        for u in us:
+            P.add("InteriorAccent", cube("Roll", (x + u, y + 0.05, bz + 0.25), (rw, 1.1, 0.045), bevel=0.02))
         place("InteriorSeam", "Seams", (0, 0.2, back_h / 2 + 0.05), (width * 0.58, 0.02, back_h * 0.72), 0.0)
-        for (u, v) in diamond_grid(width * 0.54, back_h * 0.68, d):
-            place("InteriorAccent", "Diamond", (u, 0.215, back_h / 2 + 0.05 + v), (d * DIAMOND, 0.04, d * DIAMOND), 0.0,
-                  extra=Matrix.Rotation(math.radians(45), 4, "Y"))
+        us, rw = rolls(width * 0.54)
+        for u in us:
+            place("InteriorAccent", "Roll", (u, 0.215, back_h / 2 + 0.05), (rw, 0.045, back_h * 0.68), 0.02)
     else:
         # modern pleated (horizontal channels) inserts
         P.add("Interior", cube("Seams", (x, y + 0.05, bz + 0.23), (width * 0.6, 1.15, 0.02)))
@@ -316,9 +304,9 @@ def _rear_bench(P, c, style, HB, HD):
     for rx in (-1.15, 1.15):
         if style == "vintage":
             P.add("InteriorSeam", cube("Seams", (rx, c.rear_seat_y + 0.03, c.floor_z + 0.66), (1.2, 0.95, 0.02)))
-            for (u, v) in diamond_grid(1.15, 0.9, 0.3):
-                P.add("InteriorAccent", cube("Diamond", (rx + u, c.rear_seat_y + 0.03 + v, c.floor_z + 0.68),
-                                             (0.3 * DIAMOND, 0.3 * DIAMOND, 0.04), rot=Matrix.Rotation(math.radians(45), 4, "Z")))
+            us, rw = rolls(1.15)
+            for u in us:
+                P.add("InteriorAccent", cube("Roll", (rx + u, c.rear_seat_y + 0.03, c.floor_z + 0.68), (rw, 0.9, 0.045), bevel=0.02))
         else:
             for j in range(4):
                 P.add("InteriorAccent", cube("Pleat", (rx, c.rear_seat_y - 0.33 + j * 0.22, c.floor_z + 0.67), (1.15, 0.18, 0.045), bevel=0.02))
@@ -717,7 +705,7 @@ def build_vintage(c):
     P.add("InteriorSecondary", sphere("GearKnob", gp + Vector((0, -0.13, 0.9)), (0.08, 0.08, 0.08), 16))
     P.add("InteriorTrim", beam("Handbrake", (0, c.seat_y - 0.2, c.floor_z + 0.4), (0, c.seat_y - 0.7, c.floor_z + 0.62), 0.06, 0.05, 0.02))
 
-    # doors: diamond-quilted panels, chrome lever handle, window crank with ivory knob, armrest pull, speaker
+    # doors: tuck-and-roll panels, chrome lever handle, window crank with ivory knob, armrest pull, speaker
     doors = door_spans(c)
     for s in (-1, 1):
         x = s * (HD - 0.05)
@@ -725,12 +713,11 @@ def build_vintage(c):
             L, yc = y1 - y0, (y0 + y1) / 2
             P.add("Interior", cube("DoorTop", (s * (HB - 0.02), yc, c.belt_z - 0.12), (0.14, L, 0.24), bevel=0.05))
             P.add("InteriorTrim", cube("DoorChrome", (s * (HB - 0.1), yc, c.belt_z - 0.25), (0.02, L - 0.1, 0.03)))
-            d = 0.34
             pw, ph = L - 0.5, 1.2
             P.add("InteriorSeam", cube("DoorSeams", (x - s * 0.04, yc, c.floor_z + 1.2), (0.02, pw + 0.1, ph + 0.1)))
-            for (u, v) in diamond_grid(pw, ph, d):
-                P.add("InteriorAccent", cube("DoorDiamond", (x - s * 0.06, yc + u, c.floor_z + 1.2 + v),
-                                             (0.04, d * DIAMOND, d * DIAMOND), rot=Matrix.Rotation(math.radians(45), 4, "X")))
+            us, rw = rolls(pw, max(3, round(pw / 0.4)))
+            for u in us:
+                P.add("InteriorAccent", cube("DoorRoll", (x - s * 0.06, yc + u, c.floor_z + 1.2), (0.045, rw, ph), bevel=0.02))
             P.add("InteriorAccent", cube("DoorArmrest", (x - s * 0.16, yc - 0.15, c.floor_z + 1.72), (0.26, L * 0.55, 0.16), bevel=0.07))
             P.add("InteriorTrim", beam("DoorLever", (x - s * 0.1, y1 - 0.4, c.belt_z - 0.42), (x - s * 0.14, y1 - 0.75, c.belt_z - 0.45), 0.04, 0.06, 0.015))
             ck = Vector((x - s * 0.09, yc + 0.2, c.floor_z + 1.45))

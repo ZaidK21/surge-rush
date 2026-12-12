@@ -527,7 +527,23 @@
     "style": "vintage",
     "doors": 2,
     "length_m": 4.4,
-    "class": "vintage"
+    "class": "vintage",
+    "front": "-Y",
+    "roles": [
+      [
+        "\\|280z_(lens|turnsignal_lamp)$",
+        "lamp"
+      ],
+      [
+        "\\|280z_(plastic|carbon|textures)$",
+        "trim"
+      ],
+      [
+        "\\|280z_blackout$",
+        "cabin_or_trim"
+      ]
+    ],
+    "_why": "front -Y: the headlamp reflectors sit at y -1.34 (the lamp lenses are shared by both ends, so the front is not detected). Kept with a rear bench (the 2+2 body): as a two-seater the cabin ended at the B-pillar and the big hatch glass showed the liner's back behind the seats. Every body material sits on one object, 280z_Body_Plane.027, so the default 'body' rule painted the lamp lenses, grille, splitter and window seals. Lens and Turnsignal_lamp are shared by the front and rear lamps (split by 'lamp'); Plastic (grille, seals), Carbon (splitter, skirts, diffuser) and Textures (under-tail parts) are dark trim; Blackout is window surrounds plus dark cabin pieces: 'cabin_or_trim' splits it."
   },
   "vin_e30": {
     "stem": "Kessel88",
@@ -535,7 +551,112 @@
     "style": "vintage",
     "doors": 2,
     "length_m": 4.35,
-    "class": "vintage"
+    "class": "vintage",
+    "front": "-Y",
+    "roles": [
+      [
+        "\\|bmw_e30_m3_plastic$",
+        "trim"
+      ],
+      [
+        "\\|bmw_e30_m3_blackout$",
+        "cabin_or_trim"
+      ],
+      [
+        "\\|bmw_e30_m3_(lens|taillight_reflector)$",
+        "lamp"
+      ],
+      [
+        "\\|bmw_e30_m3_side_mirror$",
+        "chrome"
+      ]
+    ],
+    "_why": "front -Y: the headlamp reflectors sit at y -1.93 (the lamp lenses are shared by both ends, so the front is not detected). Every body material sits on one object, BMW_E30_M3_BODY, and every material name holds 'body', so the default 'body' rule painted the grille, bumper inserts, wipers, lamp lenses and mirrors. PLASTIC is the grille, bumpers and trim; BLACKOUT is the window surrounds plus a dark cabin filler (306 faces inside the cabin): 'cabin_or_trim' splits it. LENS and TAILLIGHT_REFLECTOR are shared by the front and rear lamps (split by 'lamp'). EMBLEMS (roundels, M3 scripts) is dropped by default, except the two roundels: flatten presses each into its panel (bonnet nose, boot lid) and role_box turns it and the dark cup under it paint, so no dark disc is left (the box reaches forward because flattening moves the cup out to the panel's surface). drop_box: the kidney grille (chrome surrounds and bars), which reads as the maker's grille in any colour; the dark backing behind it leaves a plain centre panel between the side grilles.",
+    "flatten": [
+      {
+        "obj": "^BMW_E30_M3_BODY$",
+        "box": [
+          [
+            -0.055,
+            -2.04,
+            0.705
+          ],
+          [
+            0.055,
+            -1.93,
+            0.775
+          ]
+        ]
+      },
+      {
+        "obj": "^BMW_E30_M3_BODY$",
+        "box": [
+          [
+            -0.055,
+            2.12,
+            0.765
+          ],
+          [
+            0.055,
+            2.17,
+            0.875
+          ]
+        ]
+      }
+    ],
+    "role_box": [
+      {
+        "obj": "^BMW_E30_M3_BODY$",
+        "mat": "^BMW_E30_M3_(EMBLEMS|BLACKOUT|CHROME)$",
+        "box": [
+          [
+            -0.06,
+            -2.25,
+            0.7
+          ],
+          [
+            0.06,
+            -1.92,
+            0.8
+          ]
+        ],
+        "role": "paint"
+      },
+      {
+        "obj": "^BMW_E30_M3_BODY$",
+        "mat": "^BMW_E30_M3_(EMBLEMS|BLACKOUT|CHROME)$",
+        "box": [
+          [
+            -0.06,
+            2.11,
+            0.76
+          ],
+          [
+            0.06,
+            2.3,
+            0.88
+          ]
+        ],
+        "role": "paint"
+      }
+    ],
+    "drop_box": [
+      {
+        "obj": "^BMW_E30_M3_BODY$",
+        "box": [
+          [
+            -0.17,
+            -2.07,
+            0.48
+          ],
+          [
+            0.17,
+            -1.85,
+            0.71
+          ]
+        ]
+      }
+    ]
   },
   "vin_phoenix455": {
     "stem": "Ember455",
@@ -581,7 +702,7 @@
     "length_m": 4.66,
     "class": "vintage",
     "front": "-Y",
-    "_why": "One object, four materials: the windshield sits at -Y (window faces span y -0.68..1.66, the long fastback glass toward +Y). FordMustang_MTL covers paint, chrome and lamps alike, so it is split by its own maps: emission marks the lamps (warm front, red rear: lamp splits by end), metallic marks the chrome. The wheels are tyre and rim in one material.",
+    "_why": "One object, four materials: the windshield sits at -Y (window faces span y -0.68..1.66, the long fastback glass toward +Y). FordMustang_MTL covers paint, chrome and lamps alike, so it is split by its own maps: emission marks the lamps (warm front, red rear: lamp splits by end), metallic marks the chrome. The wheels are tyre and rim in one material. drop_box: the running-horse badge in the grille with its chrome corral ring and the ring's tube (the grille bars run on behind them), and the M-U-S-T-A-N-G letters across the tail panel, all modelled into FordMustang_MTL.",
     "roles": [
       [
         "\\|fordmustangwheels_mtl$",
@@ -608,6 +729,38 @@
         "file": "FordMustang_MTL_Metallic.png",
         "min": 0.5,
         "role": "chrome"
+      }
+    ],
+    "drop_box": [
+      {
+        "obj": "^Ford Mustang$",
+        "box": [
+          [
+            -0.12,
+            -2.27,
+            0.66
+          ],
+          [
+            0.12,
+            -2.11,
+            0.77
+          ]
+        ]
+      },
+      {
+        "obj": "^Ford Mustang$",
+        "box": [
+          [
+            -0.3,
+            2.25,
+            0.74
+          ],
+          [
+            0.3,
+            2.28,
+            0.79
+          ]
+        ]
       }
     ]
   }

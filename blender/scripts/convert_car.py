@@ -1628,7 +1628,12 @@ def backing_shell(names, inset=0.1, budget=3000):
     return o
 
 
+# Chrome gets backing too: window frames in chrome (the Datsun B-pillar) were seen from inside by their back faces,
+# which are not drawn, so occupants saw out through them (leaks 0.37 -> 0.01). Its own budget: sharing the 3000 faces
+# coarsened the paint's backing and opened seams to the outside view (Sprite QA 20 -> 41).
 backing = backing_shell(("Shell", "Trim"))
+if scene.objects.get("Chrome"):
+    backing = interior_kit.join([backing, backing_shell(("Chrome",), budget=1500)], "Backing")
 tag_source(backing, "backing")
 tubs = wheel_tubs()
 interior_kit.join([scene.objects["Shell"], seal], "Shell")
@@ -2030,7 +2035,10 @@ def fit_belts(w=0.2, t=0.04, clear=0.01, step=0.2):
     return moved
 
 
-print(f"  seat belts laid on the pillar trim (moved up to {fit_belts():.2f} studs from the door line)")
+if kit_style == "vintage":
+    print("  no shoulder belts (vintage: lap-belt era; the dark strap read as a slab in the close cameras)")
+else:
+    print(f"  seat belts laid on the pillar trim (moved up to {fit_belts():.2f} studs from the door line)")
 
 # ----------------------------------------------------------------------------- 7b'. window edges meet the body
 def close_glass_edge_slots(max_w=0.6):

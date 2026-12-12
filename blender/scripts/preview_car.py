@@ -205,7 +205,7 @@ def under_ceiling(loc, clear=0.3):
     dg = bpy.context.evaluated_depsgraph_get()
     up = Vector((0, 0, 1))
     hit, p, n = sc.ray_cast(dg, loc, up, distance=5.0)[:3]
-    if hit and n.z > 0:          # the back of the roof: the camera sits above the headliner
+    if not hit or n.z > 0:       # sky or the back of the roof: the camera sits above the roof or a fastback's glass
         hit2, p2 = sc.ray_cast(dg, loc, -up, distance=1.5)[:2]
         if hit2:
             loc.z = p2.z - clear
