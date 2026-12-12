@@ -41,6 +41,7 @@ class Cabin:
     doors: int = 4          # 2: coupe (one long door, quarter trim behind it)
     rear: bool = True       # False: two-seater, no rear bench
     ceiling: object = None  # (x, y) -> z of the headliner's underside; roof-hung parts hang from it
+    belts: bool = True      # False: the caller lays the belts on the finished pillar trim itself
 
 
 def ceil(c, x, y):
@@ -311,7 +312,7 @@ def _rear_bench(P, c, style, HB, HD):
 
 
 def _belts_visors_markers(P, c, style, HB, HD):
-    for s in (-1, 1):
+    for s in ((-1, 1) if c.belts else ()):
         P.add("Interior", beam("Belt", (s * (HB - 0.15), c.b_pillar_y + 0.1, ceil(c, s * (HB - 0.15), c.b_pillar_y) - 0.25), (s * (HD - 0.2), c.b_pillar_y + 0.05, c.floor_z + 1.2), 0.04, 0.2, 0.01))
     for vx in (c.driver_x, -c.driver_x):
         P.add("Interior" if style == "modern" else "InteriorAccent",
@@ -432,7 +433,9 @@ def build_modern(c):
             for k in range(2):
                 P.add("InteriorTrim", cube("WindowSwitch", (x - s * 0.24, yc + 0.12 + k * 0.22, c.floor_z + 1.43), (0.08, 0.12, 0.03), bevel=0.01))
             P.add("InteriorTrim", cube("DoorPull", (x - s * 0.12, y1 - 0.45, c.belt_z - 0.4), (0.06, 0.42, 0.08), bevel=0.02))
-            sp = Vector((x - s * 0.07, y1 - 0.55 if front else y0 + 0.5, c.floor_z + 0.55))
+            # low at each door's front: a rear door's back corner is cut by the wheel arch, and a speaker there was
+            # squashed into the arch and showed through the gap above the tyre from outside (Trailo)
+            sp = Vector((x - s * 0.07, y1 - 0.55, c.floor_z + 0.55))
             P.add("InteriorTrim", cylinder("SpeakerRing", 0.24, 0.04, sp, axis="X", verts=32))
             P.add("PianoBlack", cylinder("SpeakerMesh", 0.21, 0.045, sp + Vector((-s * 0.004, 0, 0)), axis="X", verts=32))
         P.add("InteriorTrim", cube("Buckle", (s * 0.52, c.seat_y - 0.1, c.floor_z + 0.75), (0.08, 0.14, 0.22), bevel=0.03))

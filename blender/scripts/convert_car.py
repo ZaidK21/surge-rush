@@ -134,6 +134,9 @@ for o in list(scene.objects):
     ev = o.evaluated_get(dg)
     me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=False, depsgraph=dg)
     me.transform(o.matrix_world)
+    if o.matrix_world.determinant() < 0:   # a mirrored part (e.g. the right wheels): transform() keeps the winding
+        me.flip_normals()
+        print(f"  {o.name}: mirrored in the source, faces turned back")
     _flat = {}
     for _fl in SPEC.get("flatten", []):
         if re.search(_fl["obj"], o.name, re.I):
@@ -179,11 +182,18 @@ for o in list(scene.objects):
         olo = Vector([min(v[i] for v in vs) for i in range(3)])
         ohi = Vector([max(v[i] for v in vs) for i in range(3)])
         obj_info.append((o.name, (olo + ohi) / 2, ohi - olo, len(bm.faces), slot_roles))
+    # role_box: a brand shape that is part of a bigger piece (the Duster's shield outline in the grille frame) takes
+    # another role inside a box, by material: [{"obj", "mat", "box": [[x,y,z],[x,y,z]] (source m), "role"}]
+    _rbox = [(Vector(b["box"][0]), Vector(b["box"][1]), b["mat"], b["role"]) for b in SPEC.get("role_box", [])
+             if re.search(b["obj"], o.name, re.I)]
     by_role = {}
     for f in bm.faces:
         r, mn = slot_roles.get(f.material_index, ("trim", ""))
         if f.index in _boxed:
             r = "drop"
+        for _lo, _hi, _mp, _r in _rbox:
+            if re.search(_mp, mn, re.I) and all(_lo[i] <= f.calc_center_median()[i] <= _hi[i] for i in range(3)):
+                r = _r
         by_role.setdefault(r, []).append(f)
         rep = mat_report.setdefault((r, mn), [0, Vector(), set()])
         rep[0] += 1
@@ -1650,6 +1660,7 @@ if _hb and _hd:
     cab.half_belt, cab.half_door = max(cab.half_belt, _hb), max(cab.half_door, _hd)
 
 kit_style = "vintage" if STYLE == "vintage" else "modern"
+cab.belts = False            # laid on the finished pillar trim instead (fit_belts, after the cabin liner)
 info = interior_kit.build(style=kit_style, c=cab)
 # defroster panel: closes the gap between the dash and the windshield base (else the engine bay shows through)
 dy0, dy1 = cab.dash_front_y - 0.3, ws_bottom_y + 0.15   # stops short of the cowl gap
@@ -1755,7 +1766,13 @@ for o in BENDABLE:
             p.x = sx * max(0.0, d - MARGIN)
         d = clamp_axis(p, Vector((p.x, p.y, cab.floor_z + 0.2)), Vector((0, 0, 1)))   # up
         if d is not None and p.z > cab.floor_z + 0.2 + d - 0.02:
-            p.z = cab.floor_z + 0.2 + d - MARGIN
+            z_new = cab.floor_z + 0.2 + d - MARGIN
+            if o is defrost and p.z - z_new > 0.5:
+                # a panel far below the defroster, not the skin above it (Volta Q's firewall, kept because it is seen
+                # through the empty engine bay) dragged it down 2 studs into a crumpled sheet: test from just under it
+                d = clamp_axis(p, Vector((p.x, p.y, p.z - 0.3)), Vector((0, 0, 1)))
+                z_new = p.z - 0.3 + d - MARGIN if d is not None and d < 0.3 + 0.02 else p.z
+            p.z = z_new
         sy = 1.0 if p.y >= cab_cy else -1.0                                       # forward / back
         d = clamp_axis(p, Vector((p.x, cab_cy, p.z)), Vector((0, sy, 0)))
         if d is not None and abs(p.y - cab_cy) > d - 0.02:
@@ -1902,6 +1919,57 @@ else:
         tag_source(_o, "liner")
         print(f"  cabin liner ({_part.lower()} colour): {len(_o.data.polygons)} faces")
         interior_kit.join([scene.objects[_part], _o], _part)
+
+
+def fit_belts(w=0.2, t=0.04, clear=0.01, step=0.2):
+    """Seat belts run down the B-pillar trim. The kit placed them from the door line, a fixed distance in: on a car
+    whose greenhouse leans in (Volta Q) the strap stood 0.15-0.2 studs off the pillar, a loose rod in the rear
+    occupants' view. Each belt is laid on the pillar trim as it was built: rays out from the cabin centre line every
+    `step` up the pillar meet the trim (Headliner: liner and greenhouse sheet); below the belt line, or where a ray
+    finds no trim facing it, the strap keeps the kit's door line. Returns the strap's largest move."""
+    hl = scene.objects.get("Headliner")
+    if hl is None:
+        return 0.0
+    _m = hl.data.copy()
+    _m.transform(hl.matrix_world)
+    _bm = bmesh.new()
+    _bm.from_mesh(_m)
+    bpy.data.meshes.remove(_m)
+    tree = BVHTree.FromBMesh(_bm)
+    _bm.free()
+    y = cab.b_pillar_y + 0.1
+    moved = 0.0
+    straps = []
+    for s in (-1, 1):
+        z0, z1 = cab.floor_z + 1.2, interior_kit.ceil(cab, s * (cab.half_belt - 0.15), cab.b_pillar_y) - 0.25
+        x0, x1 = s * (cab.half_door - 0.2), s * (cab.half_belt - 0.15)
+        n = max(2, int((z1 - z0) / step) + 1)
+        pts = []
+        for i in range(n + 1):
+            z = z0 + (z1 - z0) * i / n
+            x = x0 + (x1 - x0) * i / n                    # the kit's straight strap
+            if z > cab.belt_z:
+                h = tree.ray_cast(Vector((0, y, z)), Vector((s, 0, 0)))
+                if h[0] is not None and h[1].x * s < 0:   # the trim's front, facing the cabin
+                    xt = h[0].x - s * (t / 2 + clear)
+                    moved = max(moved, abs(xt - x))
+                    x = xt
+            pts.append(Vector((x, y, z)))
+        bm = bmesh.new()
+        rings = [[bm.verts.new(p + Vector((dx, dy, 0))) for dx, dy in ((-t / 2, -w / 2), (t / 2, -w / 2), (t / 2, w / 2), (-t / 2, w / 2))]
+                 for p in pts]
+        for a, b in zip(rings, rings[1:]):
+            for k in range(4):
+                bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+        bm.faces.new(rings[0][::-1])
+        bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        straps.append(to_obj("Belt", bm, free=True))
+    interior_kit.join([scene.objects["Interior"]] + straps, "Interior")
+    return moved
+
+
+print(f"  seat belts laid on the pillar trim (moved up to {fit_belts():.2f} studs from the door line)")
 
 # ----------------------------------------------------------------------------- 7b'. window edges meet the body
 def close_glass_edge_slots(max_w=0.6):
@@ -2247,6 +2315,33 @@ if _hl is not None:
     # corner). A separate pass: judged together, the lips changed which dash-end faces stay (Lumo leaks 0.20 -> 0.21).
     _lips = take_flag(_hl, "lip")
     print(f"  short trim lips: {drop_unseen(_hl, short_runs(_hl, _lips or set(), 0.3), trim_drawn=True)} faces dropped")
+
+    def loose_scraps(o, max_area=0.3):
+        """Faces of edge-connected pieces under max_area: liner the culls cut loose from the rest (Nordvik: a flap
+        at the B-pillar foot that poked through the front seat's back)."""
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        seen, out = set(), set()
+        for f0 in bm.faces:
+            if f0.index in seen:
+                continue
+            isl, st = [], [f0]
+            seen.add(f0.index)
+            while st:
+                f = st.pop()
+                isl.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index not in seen:
+                            seen.add(g.index)
+                            st.append(g)
+            if sum(f.calc_area() for f in isl) < max_area:
+                out |= {f.index for f in isl}
+        bm.free()
+        return out
+    # A third pass, after the other two (judged with them it would change what they keep: lesson 45)
+    print(f"  loose liner scraps: {drop_unseen(_hl, loose_scraps(_hl))} faces dropped")
 
 
 def drop_generated_crumbs(min_area=0.06):

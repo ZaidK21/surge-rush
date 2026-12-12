@@ -412,7 +412,7 @@
         "tail"
       ]
     ],
-    "_why": "Same exporter as the Tucson: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default). drop_box: the grille's Dacia mark and its small DACIA letters share the chrome and black-plastic materials of the grille.",
+    "_why": "Same exporter as the Tucson: the body paint material is 'varnish' (trim by default), the rear brake-light glass and rear blinkers are 'brakelights_red' and 'back_blinkers' (disc and head by default), and the steering wheel object is 'driving_wheel' (a rim by default). drop_box: the grille's Dacia mark and its small DACIA letters share the chrome and black-plastic materials of the grille. The grille frame ('metal', joined to the body mesh) carries the maker's shield outline around the dropped badge: inside the grille box it is dark trim like the grille, so no shield shape is left.",
     "drop_box": [
       {
         "obj": "_exterior$",
@@ -428,6 +428,25 @@
             0.89
           ]
         ]
+      }
+    ],
+    "role_box": [
+      {
+        "obj": "_exterior$",
+        "mat": "^metal$",
+        "box": [
+          [
+            -0.47,
+            -2.22,
+            0.75
+          ],
+          [
+            0.47,
+            -2.08,
+            0.94
+          ]
+        ],
+        "role": "trim"
       }
     ]
   },

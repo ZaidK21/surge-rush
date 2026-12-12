@@ -93,7 +93,7 @@ def _rasterize(lab, origin, h, tris, label):
             lab[idx[:, 0], idx[:, 1], idx[:, 2]] = label
 
 
-def build(walls, eyes, box, belt_z, cowl=None, h=0.04, gap=0.07, gap_cover=0.05, radii=(2, 3, 4, 5, 6), budget=6000,
+def build(walls, eyes, box, belt_z, cowl=None, h=0.04, gap=0.07, gap_cover=0.05, radii=(2, 3, 4, 5, 6), cell=0.08, coarse=0.16,
           near_body=0.45, log=print):
     """gap: how far the liner sits in front of the body (studs); gap_cover: behind a cover. cowl: (y, z) -> faces ahead of y and below z go
     with the dark lower part (the dash top runs into the windshield base)."""
@@ -211,7 +211,9 @@ def build(walls, eyes, box, belt_z, cowl=None, h=0.04, gap=0.07, gap_cover=0.05,
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     _relax(bm, 3)
-    _decimate(bm, int(budget * 1.6))
+    n_mc = len(bm.faces)
+    _cluster(bm, cell)
+    log(f"  cabin liner: {n_mc} faces clustered on a {cell} stud grid to {len(bm.faces)}")
     _relax(bm, 2)
     bm.normal_update()
     reach = gap + 0.6
@@ -354,6 +356,9 @@ def build(walls, eyes, box, belt_z, cowl=None, h=0.04, gap=0.07, gap_cover=0.05,
     log(f"  cabin liner: edge cut along the glass and the trim, {cut} edges split")
     spikes = _trim_spikes(bm)
     _relax(bm, 6, boundary_only=True)
+    n_cut = len(bm.faces)
+    _cluster(bm, coarse, keep_edges=True)
+    log(f"  cabin liner: {n_cut} faces thinned on a {coarse} stud grid away from the cut edge to {len(bm.faces)}")
     log(f"  cabin liner: {spikes} spike faces trimmed off the cut edge")
     if cowl:
         # the strip between the dash top and the windshield base faces the driver head on: the voxel surface's
@@ -483,7 +488,10 @@ def _contour_cut(bm, keep_fn, iters=7):
                 hi_ = t
         _, nv = bmesh.utils.edge_split(e, a, (lo_ + hi_) / 2)
         new.add(nv)
-    for f in list({f for v in new for f in v.link_faces}):
+    bm.faces.index_update()
+    # in index order: a set of faces iterates by memory address, so the new faces came out in a different order
+    # every run and the liner (and the audit) differed between runs of the same code (Nordvik leaks 0.19-0.50)
+    for f in sorted({f for v in new for f in v.link_faces}, key=lambda f: f.index):
         on = [v for v in f.verts if v in new]
         if len(on) == 2:
             bmesh.ops.connect_verts(bm, verts=on)
@@ -515,26 +523,26 @@ def _relax(bm, iters, factor=0.5, boundary_only=False, only=None):
             v.co = p
 
 
-def _decimate(bm, budget):
-    import bpy
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    if len(bm.faces) <= budget:
-        return
-    me = bpy.data.meshes.new("_liner")
-    bm.to_mesh(me)
-    ob = bpy.data.objects.new("_liner", me)
-    bpy.context.scene.collection.objects.link(ob)
-    mod = ob.modifiers.new("d", "DECIMATE")
-    mod.ratio = budget / len(bm.faces)
-    mod.use_collapse_triangulate = True
-    dg = bpy.context.evaluated_depsgraph_get()
-    ev = ob.evaluated_get(dg)
-    m2 = bpy.data.meshes.new_from_object(ev)
-    bm.clear()
-    bm.from_mesh(m2)
-    bpy.data.objects.remove(ob)
-    bpy.data.meshes.remove(me)
-    bpy.data.meshes.remove(m2)
+def _cluster(bm, cell, keep_edges=False):
+    """Coarsen by merging the vertices in each cell of a fixed world grid to their mean. Unlike a decimation to a face
+    budget it is local: a change to one part of the car changes only the cells it touches (with a budget, a fix at
+    the dash moved the liner's edges at every door and the audit numbers with them). keep_edges: vertices on an open
+    edge stay where they are, so the cut edge keeps its fine line (merged with the rest, a 0.16 grid left sawtooth
+    teeth along it, Volta Q's B-pillar); only the surface behind it is coarsened."""
+    from mathutils import Vector
+    key = lambda v: (math.floor(v.co.x / cell), math.floor(v.co.y / cell), math.floor(v.co.z / cell))
+    groups = {}
+    for v in bm.verts:
+        if not (keep_edges and v.is_boundary):
+            groups.setdefault(key(v), []).append(v)
+    for vs in groups.values():
+        m = sum((v.co for v in vs), Vector()) / len(vs)
+        for v in vs:
+            v.co = m
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-6)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
 
 
 def _skirt(bm, tree, tri_lab, max_len=0.2):

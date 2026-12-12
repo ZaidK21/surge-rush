@@ -122,18 +122,50 @@ def _islands(o):
     return isl_area[flab]
 
 
+def _islands_by_part(objs):
+    """_islands per object, except that the MeshParts one part was split into for the triangle limit (Interior,
+    Interior_2, ...: same transform, cut along y) count as one mesh. Each alone, a liner piece the cut runs through
+    reads as two crumbs (X7: 0.05 per mille of crumbs that are not there)."""
+    import re
+    from types import SimpleNamespace
+    import bmesh
+    import bpy
+    groups = {}
+    for o in objs:
+        groups.setdefault((re.sub(r"_\d+$", "", o.name), tuple(map(tuple, o.matrix_world))), []).append(o)
+    out = {}
+    for parts in groups.values():
+        if len(parts) == 1:
+            out[parts[0].name] = _islands(parts[0])
+            continue
+        bm = bmesh.new()
+        for p in parts:
+            bm.from_mesh(p.data)            # appends: faces keep the parts' order
+        me = bpy.data.meshes.new("_audit_islands")
+        bm.to_mesh(me)
+        bm.free()
+        a = _islands(SimpleNamespace(data=me))
+        bpy.data.meshes.remove(me)
+        off = 0
+        for p in parts:
+            n = len(p.data.polygons)
+            out[p.name], off = a[off:off + n], off + n
+    return out
+
+
 def audit(scene, n_dirs=20000, log=print, crumb_area=0.06):
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     objs = [o for o in scene.objects if o.type == "MESH" and not o.name.startswith(("Marker_", "Preview_"))]
     vs, ps, nrm, glass, own, isl = [], [], [], [], [], []
     copies = set()
+    isl_of = _islands_by_part(objs)
     for o in objs:
         mw = o.matrix_world
         nm = mw.to_3x3().inverted_safe().transposed()
         b = len(vs)
         vs.extend(mw @ v.co for v in o.data.vertices)
-        ia = _islands(o)
+        ia = isl_of[o.name]
         g = o.name.startswith("Glass")
         tags = [0] * len(o.data.polygons)
         if o.data.attributes.get("src_tag") is not None:
