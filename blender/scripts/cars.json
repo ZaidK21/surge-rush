@@ -493,8 +493,12 @@
     "length_m": 5.75,
     "class": "vintage",
     "front": "-Y",
-    "_why": "Headlight at -Y. The source cannot be oriented by lamp centroids (no tail material by name). Materials are named per part: the interior pieces (intr01, instr01, stwheel01 and their small glasses) match no default rule and 'STwheel' would read as a road wheel; the road wheels (frwheel01/rwheel01) are tyre and rim in one material; brake and turn glass are the tail lamps; lights01 is the long chrome side strip; roof01 is the painted hardtop.",
+    "_why": "Headlight at -Y. The source cannot be oriented by lamp centroids (no tail material by name). Materials are named per part: the interior pieces (intr01, instr01, stwheel01 and their small glasses) match no default rule and 'STwheel' would read as a road wheel; the road wheels (frwheel01/rwheel01) are tyre and rim in one material; brake and turn glass are the tail lamps; lights01 is the long chrome side strip; roof01 is the painted hardtop. floor01 is a 2-face ground plane under the car: kept, it counted toward the car's length and shrank the car to half size (cabin 0.63 studs wide). add_glass: the model has no side windows (the cabriolet top is up, the window frames are open), so the cabin air ran out of the car and the liner build ran out of memory. A clear pane closes each opening: bottom inside the door (z 0.33), top on the fabric top's edge (x 0.22-0.24, z 0.52), front at the windshield post, rear behind the top's side panel (y 0.17). Two seats (the 101A Sport is a two-seat roadster) and the driver well forward: the fabric top falls steeply behind the windshield (4.6 studs at y -1.5, 3.8 at y -2.7), so the measured seat position put the driver's eye above the roof.",
     "roles": [
+      [
+        "^floor\\|floor01$",
+        "drop"
+      ],
       [
         "\\|(intr01|instr01|stwheel01|instrglass|buttonglass|stwglass)$",
         "interior"
@@ -519,7 +523,58 @@
         "\\|roof01$",
         "paint"
       ]
-    ]
+    ],
+    "add_glass": [
+      {
+        "pts": [
+          [
+            0.258,
+            -0.21,
+            0.33
+          ],
+          [
+            0.258,
+            0.17,
+            0.33
+          ],
+          [
+            0.255,
+            0.17,
+            0.41
+          ],
+          [
+            0.24,
+            0.12,
+            0.515
+          ],
+          [
+            0.233,
+            0.0,
+            0.53
+          ],
+          [
+            0.222,
+            -0.12,
+            0.53
+          ],
+          [
+            0.228,
+            -0.14,
+            0.53
+          ],
+          [
+            0.245,
+            -0.21,
+            0.4
+          ]
+        ]
+      }
+    ],
+    "rear_seats": false,
+    "seat_y": -1.9,
+    "cabin": {
+      "face_y": 0.25
+    }
   },
   "vin_datsun280z": {
     "stem": "Sakura240",
@@ -763,5 +818,566 @@
         ]
       }
     ]
+  },
+  "lux_gourami": {
+    "stem": "Gourami",
+    "src": "sketchfab/luxury/gourami-luxury-saloon/source/gourami.blend",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 5.25,
+    "class": "luxury",
+    "front": "+Y",
+    "roles": [
+      [
+        "\\|(rearled|rearlightinner)$",
+        "tail"
+      ],
+      [
+        "\\|led$",
+        "head"
+      ],
+      [
+        "\\|(lightglass|indicatorled)$",
+        "lamp"
+      ]
+    ],
+    "drop_obj": "^(Background|Floor.*)",
+    "_why": "One object 'Car' split by material: LED/RearLED carry no light word the defaults know; LightGlass covers both ends (lamp splits it). The display floor and backdrop are separate objects. drop_box: the GOURAMI V1 letters and the small emblem above them on the boot lid (the author's own brand, debadged like every car).",
+    "drop_box": [
+      {
+        "obj": "^Car$",
+        "box": [
+          [
+            -40,
+            -282,
+            55
+          ],
+          [
+            40,
+            -277.5,
+            64
+          ]
+        ]
+      },
+      {
+        "obj": "^Car$",
+        "box": [
+          [
+            -2,
+            -281,
+            68
+          ],
+          [
+            2,
+            -279,
+            72
+          ]
+        ]
+      }
+    ]
+  },
+  "lux_ct5": {
+    "stem": "LibertyV",
+    "src": "sketchfab/luxury/cadillac-ct5-2020/source/LP.fbx",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 4.92,
+    "class": "luxury",
+    "front": "-Y",
+    "roles": [
+      [
+        "^car__(1[789]|20)\\|",
+        "drop"
+      ],
+      [
+        "^glass__6\\|glass_tinted$",
+        "drop"
+      ],
+      [
+        "^glass__6\\|glass_tinted_60$",
+        "head"
+      ],
+      [
+        "glass_red|reflectors|orange_clear|p_red",
+        "lamp"
+      ]
+    ],
+    "drop_obj": "^(pPlane[23]|polySurface10[0-2]|FakeShadow.*)$",
+    "_why": "glass__6|glass_tinted is the rear Cadillac script on the bumper; glass__6|glass_tinted_60 is the headlamp cover. car__17-20 (red, blue, yellow, black) are the V badges on the front wings. Red/orange lenses and reflectors are named glass or reflector, so lamp splits them by end. drop_box: the crests on the grille and the boot lid (chrome car__5 with its black inlay car__25) and the model letters either side of the boot lid (car__40). Two flags on poles, a ground plane and a fake shadow are scene props. The front fenders carry a series badge on car__40 (two drop_boxes).",
+    "drop_box": [
+      {
+        "obj": "^car__(5|25)$",
+        "box": [
+          [
+            -0.12,
+            -2.44,
+            0.61
+          ],
+          [
+            0.12,
+            -2.38,
+            0.72
+          ]
+        ]
+      },
+      {
+        "obj": "^car__(5|25)$",
+        "box": [
+          [
+            -0.07,
+            2.44,
+            0.97
+          ],
+          [
+            0.07,
+            2.5,
+            1.05
+          ]
+        ]
+      },
+      {
+        "obj": "^car__40$",
+        "box": [
+          [
+            -0.6,
+            2.33,
+            0.92
+          ],
+          [
+            -0.4,
+            2.43,
+            0.99
+          ]
+        ]
+      },
+      {
+        "obj": "^car__40$",
+        "box": [
+          [
+            0.4,
+            2.33,
+            0.92
+          ],
+          [
+            0.6,
+            2.43,
+            0.99
+          ]
+        ]
+      },
+      {
+        "obj": "^car__40$",
+        "box": [
+          [
+            0.86,
+            -1.14,
+            0.81
+          ],
+          [
+            0.91,
+            -0.96,
+            0.88
+          ]
+        ]
+      },
+      {
+        "obj": "^car__40$",
+        "box": [
+          [
+            -0.91,
+            -1.14,
+            0.81
+          ],
+          [
+            -0.86,
+            -0.96,
+            0.88
+          ]
+        ]
+      }
+    ]
+  },
+  "lux_ghost": {
+    "stem": "Ashcombe",
+    "src": "sketchfab/luxury/rolls-royce-ghost/glb/model.glb",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 5.55,
+    "class": "luxury",
+    "front": "-Y",
+    "roles": [
+      [
+        "^defaultmaterial\\.1(17|21)\\|",
+        "drop"
+      ],
+      [
+        "^defaultmaterial\\.115\\|",
+        "plate"
+      ],
+      [
+        "brake_light|tailight|tailinght|\\|ext_light_shad",
+        "tail"
+      ],
+      [
+        "light_glass|hdlight_inner_glass|small_light",
+        "head"
+      ],
+      [
+        "mirror_glass",
+        "chrome"
+      ]
+    ],
+    "_why": "Material names say what each part is, but brake_light_glass reads as a brake disc and tailight_int_chrome as interior to the defaults; the head and tail lamp glass and the rear ext_light bar get their lamps here. defaultMaterial.117 and .121 are the bonnet mascot and its plinth (brand marks); .115 is the front plate. drop_box: the maker's badge on the boot-lid chrome bar (one island of defaultMaterial.037).",
+    "drop_box": [
+      {
+        "obj": "^defaultMaterial\\.037$",
+        "box": [
+          [
+            -0.025,
+            0.955,
+            0.045
+          ],
+          [
+            0.025,
+            0.985,
+            0.095
+          ]
+        ]
+      }
+    ]
+  },
+  "sup_elise": {
+    "stem": "LitheS",
+    "src": "sketchfab/super/lotus-elise/source/bc417e1d5436463cb3d05631c0bcff84.fbx.fbx",
+    "style": "super",
+    "doors": 2,
+    "length_m": 3.82,
+    "class": "super",
+    "front": "+Y",
+    "drop_obj": "^(SOL01|Girl1_mesh|LOTUS-def\\.3:Layer3)$",
+    "roles": [
+      [
+        "\\|car\\.ecusson",
+        "drop"
+      ],
+      [
+        "\\|car\\.carros",
+        "paint"
+      ],
+      [
+        "layer(2|16|17|18)\\|car\\.black",
+        "tyre"
+      ],
+      [
+        "layer(2|16|17|18)\\|car\\.chrome",
+        "rim"
+      ],
+      [
+        "lamp-avant",
+        "head"
+      ],
+      [
+        "lamp-arr|\\|car\\.feu$",
+        "tail"
+      ],
+      [
+        "feu-2",
+        "lamp"
+      ],
+      [
+        "\\|car\\.verre",
+        "glass"
+      ],
+      [
+        "\\|car\\.mirroir",
+        "chrome"
+      ],
+      [
+        "\\|car\\.plaque",
+        "plate"
+      ],
+      [
+        "layer(5|12|13)\\||layer1\\|car\\.gris|layer[78]\\|car\\.gris",
+        "interior"
+      ]
+    ],
+    "_why": "French material names: carros (body) is the paint, verre glass, mirroir the mirror glass, plaque the plates, lamp-avant/lamp-arr the front and rear lamps, feu-2 the side markers, ecusson the nose badge. Layers 2/16/17/18 are the wheels (black tyre, chrome rim); layers 5, 12 and 13 (dash, steering wheel, seat) and the grey tub and door cards are the old interior. The studio floor SOL01, its shadow plane (Layer3) and a seated figure (Girl1_mesh) are scene props."
+  },
+  "sup_gt3": {
+    "stem": "FalkeGT",
+    "src": "sketchfab/super/porsche-911-gt3/source/Sketchfab_2021_06_03_13_04_30.blend",
+    "style": "super",
+    "doors": 2,
+    "length_m": 4.57,
+    "class": "super",
+    "front": "-Y",
+    "roles": [
+      [
+        "damage",
+        "drop"
+      ],
+      [
+        "carpaint_plastic|carpaint_aluminium|ext_mechanics",
+        "trim"
+      ],
+      [
+        "ext_front_light_chrome",
+        "chrome"
+      ],
+      [
+        "glass_rear|rearlight",
+        "tail"
+      ],
+      [
+        "\\|ext_front_light|frontlight",
+        "head"
+      ],
+      [
+        "glass_light|flat_light|at_light",
+        "lamp"
+      ],
+      [
+        "glass_windows",
+        "glass"
+      ]
+    ],
+    "_why": "EXT_Carpaint_Plastic and _Aluminium are the black and metal body plastics, not paint; the lamp materials are shared front and rear (lamp splits them) except the named front and rear pieces. DAMAGE_GLASS is a broken-glass swap the game does not use."
+  },
+  "sup_r8": {
+    "stem": "ApexR",
+    "src": "sketchfab/super/audi-r8/source/audi r8.fbx",
+    "style": "super",
+    "doors": 2,
+    "length_m": 4.43,
+    "class": "super",
+    "front": "-Y",
+    "roles": [
+      [
+        "^(front bumper\\.004|cube\\.004)\\||\\|white lights",
+        "head"
+      ],
+      [
+        "^back tail light\\.011\\||\\|red lights",
+        "tail"
+      ]
+    ],
+    "_why": "The front lamp glass is 'Front Bumper.004|glass' and the side markers 'Cube.004|glass'; the rear lamp lens is 'back tail light.011|glass'. Without these they would be window glass."
+  },
+  "sup_viper": {
+    "stem": "VireoP",
+    "src": "sketchfab/super/dodge-viper-2010/glb/model.glb",
+    "style": "super",
+    "doors": 2,
+    "length_m": 4.46,
+    "class": "super",
+    "front": "+X",
+    "roles": [
+      [
+        "^object_58\\|",
+        "drop"
+      ],
+      [
+        "\\|material\\.020$",
+        "paint"
+      ],
+      [
+        "\\|material\\.003$",
+        "tyre"
+      ],
+      [
+        "\\|material\\.015$",
+        "rim"
+      ],
+      [
+        "\\|material\\.034$",
+        "disc"
+      ],
+      [
+        "\\|material\\.033$",
+        "trim"
+      ],
+      [
+        "\\|material\\.0(21|22|23)$",
+        "glass"
+      ],
+      [
+        "\\|material\\.0(24|27|28|30|35)$",
+        "head"
+      ],
+      [
+        "\\|material\\.006$",
+        "tail"
+      ],
+      [
+        "\\|material\\.017$",
+        "chrome"
+      ],
+      [
+        "\\|material\\.0(08|19)$",
+        "interior"
+      ],
+      [
+        "\\|",
+        "trim"
+      ]
+    ],
+    "_why": "Every material has a generic name (Material.0xx), so roles go by material: .020 is the paint, .003/.015/.034/.033 the tyre, rim, disc and caliper, .021-.023 the windows, .024/.027/.028/.030 the textured headlamp inserts and .035 their lens, .006 the tail lamps, .017 the side exhaust tips, .019 the seats and .008 the dash; every other piece (grille, lamp housings, blackouts, underbody) is dark trim. Replaces the Ferrari 488 widebody, whose fender flares are flat single plates. Object_58 is the snake badge on the nose."
+  },
+  "pol_phoenix": {
+    "stem": "PolicePhoenix",
+    "src": "sketchfab/police/phoenix-455-interceptor/source/Phoenix445cop.fbx",
+    "style": "vintage",
+    "doors": 2,
+    "length_m": 4.87,
+    "class": "police",
+    "front": "+X",
+    "_why": "The police version of the Ember 455 (vin_phoenix455), same part names: windows and tail lenses by object (one transparent material holds the windows and every lens), blinkers span both ends (lamp). Coplights is the light bar's lens strip (tail, so it glows red); Copstuff (the light bar housing and cage) and the Bullbar are dark trim.",
+    "roles": [
+      [
+        "^phoenix445_(windshield|glass_)",
+        "glass"
+      ],
+      [
+        "taillights",
+        "tail"
+      ],
+      [
+        "coplights",
+        "tail"
+      ],
+      [
+        "blinkers",
+        "lamp"
+      ],
+      [
+        "bumper_rear",
+        "chrome"
+      ],
+      [
+        "hood_inner",
+        "under"
+      ],
+      [
+        "^phoenix445_(bottom|copstuff|bullbar)\\|",
+        "trim"
+      ]
+    ]
+  },
+  "trf_fairheaven": {
+    "stem": "Fairheaven",
+    "src": "sketchfab/traffic/fairheaven-lt-80/source/Fairheaven_LT80.fbx",
+    "style": "vintage",
+    "doors": 4,
+    "length_m": 5.0,
+    "class": "traffic",
+    "front": "+X",
+    "_why": "Same maker and part names as the Ember 455. Windows and tail lenses by object (one transparent material holds every window and lens). Front_Plate is the painted nose panel, not a number plate (the default 'plate' rule would take it); Front_Plate_Inner is the grille behind it. Both bumpers are chrome (period). Bottom and Grand_Trim are dark trim. b_pillar_y: the B pillar is an open gap between the two door-glass frames (y -2.29..-2.53); the ray measurement found the rear door frame at -2.73 instead, so the liner left the gap open (leaks 1.94). With the pillar placed the leak stayed (1.62): the pillar's inner cover is part of the source interior and was dropped with it, so role_box keeps it as trim.",
+    "roles": [
+      [
+        "^fairheaven_lt80_(windshield|glass_)",
+        "glass"
+      ],
+      [
+        "taillights|brakelights|reverse",
+        "tail"
+      ],
+      [
+        "bumper",
+        "chrome"
+      ],
+      [
+        "front_plate_inner",
+        "trim"
+      ],
+      [
+        "^fairheaven_lt80_front_plate\\|",
+        "paint"
+      ],
+      [
+        "trunk_door_inner",
+        "under"
+      ],
+      [
+        "^fairheaven_lt80_(bottom|grand_trim)\\|",
+        "trim"
+      ]
+    ],
+    "b_pillar_y": -2.41,
+    "role_box": [
+      {
+        "obj": "^Fairheaven_LT80_Interior$",
+        "mat": "Interior_Trim",
+        "box": [
+          [
+            -0.86,
+            0.55,
+            0.9
+          ],
+          [
+            -0.7,
+            0.72,
+            1.25
+          ]
+        ],
+        "role": "trim"
+      },
+      {
+        "obj": "^Fairheaven_LT80_Interior$",
+        "mat": "Interior_Trim",
+        "box": [
+          [
+            -0.86,
+            -0.72,
+            0.9
+          ],
+          [
+            -0.7,
+            -0.55,
+            1.25
+          ]
+        ],
+        "role": "trim"
+      }
+    ]
+  },
+  "lux_xj": {
+    "stem": "RegentS",
+    "src": "sketchfab/luxury/jaguar-xj6-x350/glb/model.glb",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 5.09,
+    "class": "luxury",
+    "front": "-Y",
+    "roles": [
+      [
+        "\\|(badging|rearemboss)$",
+        "drop"
+      ],
+      [
+        "\\|(lightint|lens)$",
+        "head"
+      ],
+      [
+        "\\|lights$",
+        "lamp"
+      ],
+      [
+        "\\|(window|windowdark)$",
+        "glass"
+      ],
+      [
+        "\\|plastic$",
+        "cabin_or_trim"
+      ],
+      [
+        "\\|(rubber|dark|metal|lowerplastic)$",
+        "trim"
+      ],
+      [
+        "\\|brakes$",
+        "disc"
+      ]
+    ],
+    "_why": "Plain material names. Badging (the leaper, the boot and wheel-centre badges) and RearEmboss (the boot script) are the maker's marks: dropped ('badging' does not match the default 'badge' rule). LightInt and Lens are the headlamp units (front only); Lights holds both ends' lamps (lamp, split by end). Window and WindowDark are the glass. Plastic is the window surrounds and some cabin filler (cabin_or_trim). Replaces the Maybach, whose glass roof broke the cabin measurement (the headliner spanned 0.4 studs) and whose source names pointed at a work folder that left its origin unclear."
   }
 }

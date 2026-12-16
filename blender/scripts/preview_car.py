@@ -267,21 +267,27 @@ if VIEWS_INSIDE:
     if me:
         e = sum((me.matrix_world @ v.co for v in me.data.vertices), Vector()) / len(me.data.vertices)
         ex, ey, ez = e.x, e.y + 0.2, e.z
+    def back(x, d, z):
+        """y of a camera d studs behind the eye; with no rear seats (a two-seater) stop short of the bulkhead behind the seats."""
+        if bpy.data.objects.get("Marker_RearSeat1"):
+            return ey - d
+        hit, p = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((x, ey, z)), Vector((0, -1, 0)), distance=d)[:2]
+        return min(ey - 0.3, p.y + 0.3) if hit else ey - d
     for v in VIEWS_INSIDE:
         if v == "cockpit":
             shoot(v, (ex, ey - 0.2, ez), (ex + 0.2, 12, ez - 0.85), 22)
         elif v == "interior":
-            shoot(v, under_ceiling((-ex - 0.2, ey - 2.4, ez + 0.1)), (ex * 0.4, ey + 1.9, ez - 1.25), 20)
+            shoot(v, under_ceiling((-ex - 0.2, back(-ex - 0.2, 2.4, ez + 0.1), ez + 0.1)), (ex * 0.4, ey + 1.9, ez - 1.25), 20)
         elif v == "center":  # same spot as a classic interior photo: behind the front seats, centred
-            shoot(v, under_ceiling((0.0, ey - 2.5, ez + 0.1)), (0.0, ey + 3.0, ez - 1.05), 18)
+            shoot(v, under_ceiling((0.0, back(0.0, 2.5, ez + 0.1), ez + 0.1)), (0.0, ey + 3.0, ez - 1.05), 18)
         elif v == "rearright":  # mirror of "interior": rear driver-side seat looking at the passenger A-pillar
-            shoot(v, under_ceiling((ex + 0.2, ey - 2.4, ez + 0.1)), (-ex * 0.4, ey + 1.9, ez - 1.25), 20)
+            shoot(v, under_ceiling((ex + 0.2, back(ex + 0.2, 2.4, ez + 0.1), ez + 0.1)), (-ex * 0.4, ey + 1.9, ez - 1.25), 20)
         elif v == "bleft":  # driver turning to look over the left shoulder: driver B-pillar, rear door, C-pillar
             shoot(v, (ex + 0.15, ey, ez), (ex - 2.0, ey - 2.2, ez - 0.35), 30)
         elif v == "bright":  # driver looking across at the passenger B-pillar
             shoot(v, (ex + 0.15, ey, ez), (-ex + 1.2, ey - 1.6, ez - 0.4), 30)
         elif v == "roof":  # rear seat looking up into the front headliner corners
-            shoot(v, under_ceiling((0.0, ey - 2.0, ez - 0.1)), (0.0, ey + 1.0, ez + 0.9), 18)
+            shoot(v, under_ceiling((0.0, back(0.0, 2.0, ez - 0.1), ez - 0.1)), (0.0, ey + 1.0, ez + 0.9), 18)
         elif v == "look":  # free camera for audits: CC_PREVIEW_LOOK="ex ey ez tx ty tz lens" (world studs)
             _l = [float(x) for x in os.environ["CC_PREVIEW_LOOK"].split()]
             shoot(v, tuple(_l[:3]), tuple(_l[3:6]), _l[6] if len(_l) > 6 else 20)

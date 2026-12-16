@@ -56,10 +56,9 @@ Each folder has a `LICENCE.json` recording the Sketchfab id, name, author, licen
 |---|---|---|---|---|---|
 | GOT | Gourami | [Gourami - Luxury Saloon](https://sketchfab.com/3d-models/gourami-luxury-saloon-bf29aca039c447ab913608e3f6818875) | ministephen | 108k | The author's own fictional car. The file includes a display stand, which conversion removes. |
 | GOT | Liberty V | [Cadillac CT5 - 2020](https://sketchfab.com/3d-models/cadillac-ct5-2020-342a503c89414637989663f6b72760fe) | vladivpg | 323k | The flags and ground plane in the file are separate props, which conversion removes. |
-| GOT | Kessel S5 | [2018 Bmw M5 F90](https://sketchfab.com/3d-models/2018-bmw-m5-f90-5478e978bd634337adc8e3dc413fbfa3) | Res1n | 259k | 'Credit: Me'. Uses the glTF download because the source is .usdz. |
-| GOT | Regent S | [Mercedes-Benz Maybach 2022](https://sketchfab.com/3d-models/mercedes-benz-maybach-2022-979f37a878f04b2a8d888b62ea6027e9) | mpgs.studio | | 'Made in blender'. Source is an OBJ. |
+| DROPPED | Kessel S5 | [2018 Bmw M5 F90](https://sketchfab.com/3d-models/2018-bmw-m5-f90-5478e978bd634337adc8e3dc413fbfa3) | Res1n | 259k | Dropped: a game rip (see Not allowed). |
+| GOT | Regent S | [2005 Jaguar XJ6 TDVi (X350)](https://sketchfab.com/3d-models/2005-jaguar-xj6-tdvi-x350-030d2d750085459aa169e6a187d4c37a) | ministephen | 129k | Made from scratch from blueprints and photos. Replaces the Maybach 2022 (mpgs.studio): its glass roof broke the cabin measurement, and its files point at another person's work folder, so its origin was unclear. |
 | GOT | Ashcombe | [Rolls Royce Ghost](https://sketchfab.com/3d-models/rolls-royce-ghost-1f614e803fc24946b83bdc2dd9926d62) | kurojishi | 256k | Made in Maya and Substance. Uses the glTF download because the source is .dae, which Blender 5 no longer imports. |
-| BACKUP | – | [2005 Jaguar XJ6 TDVi (X350)](https://sketchfab.com/3d-models/2005-jaguar-xj6-tdvi-x350-030d2d750085459aa169e6a187d4c37a) | ministephen | 129k | |
 | BACKUP | – | [Mercedes S-class](https://sketchfab.com/3d-models/mercedes-s-class-8095e37cc664438d9e0995481280da97) | sipanbareyan | 152k | |
 
 ## Super (4)
@@ -69,9 +68,8 @@ Each folder has a `LICENCE.json` recording the Sketchfab id, name, author, licen
 | GOT | Lithe S | [LOTUS ÉLISE](https://sketchfab.com/3d-models/lotus-elise-75e9045ac1af4cdbb69318108c81edfd) | sa3d | 435k | From blueprints. 'Free for commercial use, no attribution required' (we credit anyway). The file includes a large studio cylinder, which conversion removes. |
 | GOT | Falke GT | [Porsche 911 GT3](https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792) | ChevroletSS | 239k | The author's first model. All 33 textures are missing; we repaint. |
 | GOT | Apex R | [Audi R8](https://sketchfab.com/3d-models/audi-r8-e17e438f076f4427a58d93aa779edaed) | realwallon | 447k | 'Feel free to use the model however you'd like'. |
-| GOT | Vireo P | [Ferrari 488 Pista Widebody](https://sketchfab.com/3d-models/ferrari-488-pista-widebody-16c28f5b3ed24991ac3d1208f4a8bc1f) | dev365th | 119k | Made by the author. A widebody style inspired by an aftermarket kit; we debadge it like every car. Replaces the McLaren P1 (see Not allowed). |
+| GOT | Vireo P | [Dodge Viper, 2010](https://sketchfab.com/3d-models/dodge-viper-2010-feb6d7152f23488a96e23ed34e29c3b9) | dixmp3 | 150k | The author's first model. Its lamp textures are stock photos, so only the geometry is used (lamps get flat colours, as on every car). Replaces the Ferrari 488 Pista Widebody, whose fender flares are flat single plates. |
 | BACKUP | – | [Honda NSX 1990](https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d) | Lexyc16 | 101k | |
-| BACKUP | – | [Dodge Viper, 2010](https://sketchfab.com/3d-models/dodge-viper-2010-feb6d7152f23488a96e23ed34e29c3b9) | dixmp3 | 149k | |
 
 ## Police and traffic
 
@@ -94,6 +92,7 @@ Do not use these, even though some sit in the packs or carry a CC tag on Sketchf
 | Maserati MC20 (pack) | NonCommercial or unclear licence |
 | BMW i8 (pack) | NonCommercial or unclear licence |
 | Mercedes-Maybach Vision 6 (pack) | NonCommercial or unclear licence |
+| 2018 BMW M5 F90 (Res1n) | Tagged CC-BY, but its parts and materials carry a racing game's asset names ('M5CompetitionReward_2019', '_Max' LOD suffixes, 'M_CarPaint_Trim_CarbonA_Max'): a game rip, not the uploader's own work. Found during conversion. |
 | McLaren P1 (NodeStar) | The description says 'Model From Asseto Corsa', a game rip. |
 | BMW X7 M60i (koelkastasbers) | Free Standard licence, and the description says it 'came from a beamng mod'. **Kept only as an internal pipeline test car** (`lux_bmw_x7`); never publish it. |
 | Jeep Grand Cherokee Trackhawk (David_Holiday) | Tagged CC-BY on Sketchfab, but the readme inside the download says 'FREE FOR PRIVATE USE … DO NOT … distribute this model in any form'. The uploader is not the original author. |
@@ -122,13 +121,12 @@ All car models are CC BY 4.0 and modified (repainted, debadged, new interior):
 - "1967 Ford Mustang Fastback - 4096px²" by mark-peters (sketchfab.com/mark-peters)
 - "Gourami - Luxury Saloon" by ministephen (sketchfab.com/ministephen)
 - "Cadillac CT5 - 2020" by vladivpg (sketchfab.com/vladivpg)
-- "2018 Bmw M5 F90" by Res1n (sketchfab.com/Res1n)
-- "Mercedes-Benz Maybach 2022" by mpgs.studio (sketchfab.com/mpgs.studio)
+- "2005 Jaguar XJ6 TDVi (X350)" by ministephen (sketchfab.com/ministephen)
 - "Rolls Royce Ghost" by kurojishi (sketchfab.com/kurojishi)
 - "LOTUS ÉLISE" by sa3d (sketchfab.com/sa3d)
 - "Porsche 911 GT3" by ChevroletSS (sketchfab.com/ChevroletSS)
 - "Audi R8" by realwallon (sketchfab.com/realwallon)
-- "Ferrari 488 Pista Widebody" by dev365th (sketchfab.com/dev365th)
+- "Dodge Viper, 2010" by dixmp3 (sketchfab.com/dixmp3)
 - "Phoenix 455 '71 Interceptor - Low poly model" by DanielZhabotinsky (sketchfab.com/DanielZhabotinsky), police car
 - "Fairheaven LT '80 - Low poly model" by DanielZhabotinsky (sketchfab.com/DanielZhabotinsky), traffic
 - "Generic passenger car pack" by comrade1280 (sketchfab.com/comrade1280), traffic

@@ -46,7 +46,7 @@ DEFAULT_ROLES = [
     (r"engine|chassis|suspension|driveshaft|halfshaft|\bdiff\b|differential|radiator|intercooler|fueltank|heatshield|undertray|"
      r"lowerarm|upperarm|_hub|mechanical|exhaust_manifold|bastion|shock|spring|strut", "drop"),
     (r"caliper", "trim"),
-    (r"brake|disc\b|disk", "disc"),
+    (r"brake(?!.?light)|disc\b|disk", "disc"),
     (r"tyre|tire|rubber|gar_gum|pneu", "tyre"),
     (r"\brim|(?<!t)rim\b|(?<!steering)(?<!steering[_ ])wheel(?!.*steer)(?![ _]?(well|hous|arch))|alloy|roda|felg", "rim"),
     (r"head.?light.*glass|headlights_glass|lights_and_glass_transp", "head"),
@@ -251,6 +251,16 @@ for o in list(scene.objects):
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
+
+
+# add_glass: a window the source leaves open (the ZIS's side windows): clear panes from cars.json, mirrored to both
+# sides, so the cabin is closed like every other car's. [{"pts": [[x, y, z], ...]}] source metres, the +x side.
+for _ag in SPEC.get("add_glass", []):
+    _gb = role_bm.setdefault("glass", bmesh.new())
+    for _s in (1, -1):
+        _vs = [_gb.verts.new((_s * x, y, z)) for x, y, z in _ag["pts"]]
+        bmesh.ops.triangulate(_gb, faces=[_gb.faces.new(_vs if _s > 0 else _vs[::-1])])
+    print(f"  added glass: a {len(_ag['pts'])}-sided pane each side")
 
 
 # ----------------------------------------------------------------------------- 2. orient + scale
@@ -788,6 +798,18 @@ belt_z = SPEC.get("belt_z") or min(v.z for v in side_v if v.y > ws_top_y - 3.5)
 paint_bm = role_bm["paint"]
 pv = verts_of(paint_bm)
 floor_z = max(0.7, belt_z - 2.28)
+# the floor slab must stay above the sill's lower edge: with no underbody (the Gourami) a slab below it showed under the doors
+_sy = [v.y for v in side_v]
+_hw = sorted(abs(v.x) for v in pv)[int(0.98 * (len(pv) - 1))]      # body half width (mirrors excluded)
+_sill = [v.z for v in pv if min(_sy) < v.y < max(_sy) and abs(v.x) > 0.6 * _hw]
+# only a car with no floor pan: anything under the cabin's middle below the slab (paint, trim, underside) is a pan,
+# and a high-riding car's sill (the Trailo) is not where its floor goes
+_pan = sum(1 for r in ("paint", "trim", "under", "chrome") if r in role_bm for v in role_bm[r].verts
+           if abs(v.co.x) < 0.4 * _hw and min(_sy) < v.co.y < max(_sy) and v.co.z < floor_z)
+print(f"  floor pan vertices under the cabin: {_pan}")
+if _sill and _pan < 20:
+    floor_z = max(floor_z, min(_sill) + 0.12)
+    print(f"  sill bottom {min(_sill):.2f}, floor {floor_z:.2f}")
 dash_front_y = ws_bottom_y - 0.55
 face_y = dash_front_y - 1.25
 seat_y = face_y - 2.1          # provisional, refined from the B pillar below
@@ -1623,6 +1645,11 @@ def backing_shell(names, inset=0.1, budget=3000):
             if (p - axis).length > lim:
                 p = axis - d * max(0.0, lim)
         v.co = p
+    # decimation can bridge a thin part with big faces that cut through the cabin (the Lithe S soft top: a sheet
+    # at head height, which the cabin liner then wrapped): a backing face must stay on the body it backs
+    stray = [f for f in bm.faces if (body_tree.find_nearest(f.calc_center_median())[0] - f.calc_center_median()).length > 0.5]
+    bmesh.ops.delete(bm, geom=stray, context="FACES")
+    print(f"  backing faces off the body (decimation bridges): {len(stray)} removed")
     bm.to_mesh(o.data)
     bm.free()
     return o
@@ -2272,9 +2299,8 @@ if _split:
     if scene.objects.get("WindowSeal"):
         scene.objects["WindowSeal"].name = "DebugSeal"
 else:
-    interior_kit.join([scene.objects["Trim"], backing], "Trim")
-    if scene.objects.get("WindowSeal"):
-        interior_kit.join([scene.objects["Trim"], scene.objects["WindowSeal"]], "Trim")
+    interior_kit.join([scene.objects.get("Trim"), backing], "Trim")     # no Trim role (the ZIS): the backing becomes it
+    interior_kit.join([scene.objects["Trim"], scene.objects.get("WindowSeal")], "Trim")
 
 
 
