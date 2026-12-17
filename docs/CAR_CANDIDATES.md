@@ -56,10 +56,10 @@ Each folder has a `LICENCE.json` recording the Sketchfab id, name, author, licen
 |---|---|---|---|---|---|
 | GOT | Gourami | [Gourami - Luxury Saloon](https://sketchfab.com/3d-models/gourami-luxury-saloon-bf29aca039c447ab913608e3f6818875) | ministephen | 108k | The author's own fictional car. The file includes a display stand, which conversion removes. |
 | GOT | Liberty V | [Cadillac CT5 - 2020](https://sketchfab.com/3d-models/cadillac-ct5-2020-342a503c89414637989663f6b72760fe) | vladivpg | 323k | The flags and ground plane in the file are separate props, which conversion removes. |
-| DROPPED | Kessel S5 | [2018 Bmw M5 F90](https://sketchfab.com/3d-models/2018-bmw-m5-f90-5478e978bd634337adc8e3dc413fbfa3) | Res1n | 259k | Dropped: a game rip (see Not allowed). |
+| IN USE | Kessel S5 | [Mercedes S-class](https://sketchfab.com/3d-models/mercedes-s-class-8095e37cc664438d9e0995481280da97) | sipanbareyan | 153k | 'Fully modeled in blender'. Low-poly game model with no interior. Its side windows are single sheets facing into the car; the converter now turns such glass round. The plates' moulded characters and the grille star are dropped. Replaced the BMW M5 F90 on 2026-12-17. |
+| NO | – | [2018 Bmw M5 F90](https://sketchfab.com/3d-models/2018-bmw-m5-f90-5478e978bd634337adc8e3dc413fbfa3) (Res1n) | | 259k | A game rip (see Not allowed). |
 | GOT | Regent S | [2005 Jaguar XJ6 TDVi (X350)](https://sketchfab.com/3d-models/2005-jaguar-xj6-tdvi-x350-030d2d750085459aa169e6a187d4c37a) | ministephen | 129k | Made from scratch from blueprints and photos. Replaces the Maybach 2022 (mpgs.studio): its glass roof broke the cabin measurement, and its files point at another person's work folder, so its origin was unclear. |
 | GOT | Ashcombe | [Rolls Royce Ghost](https://sketchfab.com/3d-models/rolls-royce-ghost-1f614e803fc24946b83bdc2dd9926d62) | kurojishi | 256k | Made in Maya and Substance. Uses the glTF download because the source is .dae, which Blender 5 no longer imports. |
-| BACKUP | – | [Mercedes S-class](https://sketchfab.com/3d-models/mercedes-s-class-8095e37cc664438d9e0995481280da97) | sipanbareyan | 152k | |
 
 ## Super (4)
 

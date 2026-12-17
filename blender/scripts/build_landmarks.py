@@ -179,7 +179,118 @@ def tree():
     finish("Tree")
 
 
-BUILDERS = {"Terminal": terminal, "ControlTower": control_tower, "Pier": pier, "Palm": palm, "Tree": tree}
+def prism(role, pts, axis, a0, a1):
+    """A polygon `pts` (2D, in the plane across `axis`) extruded from a0 to a1 along that axis."""
+    bm = bm_for(role)
+
+    def p3(u, v, a):
+        return {"x": (a, u, v), "y": (u, a, v), "z": (u, v, a)}[axis]
+    lo = [bm.verts.new(p3(u, v, a0)) for u, v in pts]
+    hi = [bm.verts.new(p3(u, v, a1)) for u, v in pts]
+    bm.faces.new(lo)
+    bm.faces.new(hi[::-1])
+    n = len(pts)
+    for i in range(n):
+        bm.faces.new((lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]))
+
+
+NOSE = Matrix.Rotation(-math.pi / 2, 4, "X")  # cylinder axis up -> +Y (forward)
+TAIL = Matrix.Rotation(math.pi / 2, 4, "X")  # cylinder axis up -> -Y
+
+
+def airliner():
+    """Twin-engine airliner parked on the apron, nose to +Y. Wings and engines are Trim (outside the
+    building collider MapBuilder adds), the intakes Roof (dark), the tail fin Accent."""
+    zc, r = 10.0, 6.5
+    cyl("Wall", (0, -55, zc), r, r, 105, 24, NOSE)  # fuselage
+    cyl("Wall", (0, 50, zc), r, 1.6, 14, 24, NOSE)  # nose cone
+    cyl("Wall", (0, -55, zc), r, 1.4, 21, 24, TAIL)  # tail cone
+    box("Glass", (-3.4, 50.4, zc + 3.6), (3.4, 53.4, zc + 5.0))  # cockpit windows
+    for y in range(-44, 43, 3):  # cabin windows
+        for s in (-1, 1):
+            box("Dark", (s * 6.38 - 0.25, y - 0.6, zc + 1.6), (s * 6.38 + 0.25, y + 0.6, zc + 2.8))
+    box("Accent", (-6.62, -52, zc - 1.6), (6.62, 48, zc - 0.8))  # livery stripe (shows at the sides)
+    for s in (-1, 1):  # swept wings, tailplanes, engines on pylons
+        wing = [(s * 5, 14), (s * 57, -16), (s * 57, -22), (s * 5, -12)]
+        prism("Trim", wing, "z", 5.8, 7.0)
+        prism("Trim", [(s * 3, -56), (s * 22, -68), (s * 22, -72), (s * 3, -66)], "z", zc + 1.6, zc + 2.4)
+        cyl("Trim", (s * 20, -3, 3.6), 3.2, 2.8, 15, 18, NOSE)
+        cyl("Roof", (s * 20, 11.8, 3.6), 2.7, 2.7, 0.4, 18, NOSE)
+        box("Trim", (s * 20 - 0.5, 0, 6.0), (s * 20 + 0.5, 8, 6.4))
+        cyl("Dark", (s * 5, -4, 0), 0.8, 0.8, 4, 10)  # main gear
+    cyl("Dark", (0, 44, 0), 0.6, 0.6, 4, 10)  # nose gear
+    prism("Accent", [(-50, zc + 5), (-72, zc + 5), (-77, 38), (-68, 38)], "x", -0.6, 0.6)  # fin (y, z)
+    finish("Airliner")
+
+
+def bank():
+    """Classical bank, all stone (Wall): podium and steps, six columns, pediment, a sign band on the entablature."""
+    box("Wall", (-36, -26, 0), (36, 26, 4))  # podium
+    for i, (y1, z1) in enumerate(((34, 1.3), (31.4, 2.6), (28.7, 4.0))):
+        box("Wall", (-28, 26, z1 - 1.3 - 0.01 * i), (28, y1, z1))  # steps
+    box("Wall", (-32, -24, 4), (32, 16, 34))  # hall
+    for x in (-25, -15, -5, 5, 15, 25):
+        cyl("Wall", (x, 21, 5), 1.7, 1.5, 26.5, 14)
+        box("Wall", (x - 2.2, 18.8, 4), (x + 2.2, 23.2, 5))  # base
+        box("Wall", (x - 2.2, 18.8, 31.5), (x + 2.2, 23.2, 32.5))  # capital
+    box("Wall", (-31, 16, 32.5), (31, 24.5, 36))  # entablature
+    box("Accent", (-17, 24.4, 33), (17, 24.8, 35.6))  # sign band (MapBuilder writes on it)
+    prism("Wall", [(-32, 36), (32, 36), (0, 45)], "y", 15, 25)  # pediment (x, z)
+    box("Roof", (-33, -25, 34), (33, 16, 36))
+    box("Glass", (-5, 15.9, 4), (5, 16.2, 17))  # doors
+    box("Dark", (-5.6, 16.0, 17), (5.6, 16.3, 18))
+    for s in (-1, 1):  # tall side windows
+        for y in (-16, -2):
+            box("Glass", (s * 32 - 0.15, y - 4, 10), (s * 32 + 0.15, y + 4, 28))
+    finish("Bank")
+
+
+def mall():
+    """Shopping mall facing its plaza: glass atrium, shop fronts, entrance canopy, one sign band."""
+    W, D, H = 180, 70, 34
+    box("Wall", (-W / 2, -D / 2, 0), (W / 2, D / 2 - 6, H))
+    box("Glass", (-40, D / 2 - 6, 0.5), (40, D / 2 - 5, 30))  # atrium
+    for x in range(-40, 41, 10):
+        box("Trim", (x - 0.5, D / 2 - 6, 0), (x + 0.5, D / 2 - 4.6, 30))
+    box("Trim", (-40, D / 2 - 6, 14.5), (40, D / 2 - 4.6, 15.5))
+    for x0, x1 in ((-85, -45), (45, 85)):  # shop fronts and their canopies
+        box("Glass", (x0, D / 2 - 6, 0.5), (x1, D / 2 - 5.6, 10))
+        box("Trim", (x0, D / 2 - 6, 10), (x1, D / 2 + 2, 11))
+        box("Trim", (x0, D / 2 - 6, 20), (x1, D / 2 - 5, 22))
+    box("Trim", (-26, D / 2 - 5, 16), (26, D / 2 + 10, 17.5))  # entrance canopy
+    for x in (-24, 24):
+        box("Trim", (x - 0.6, D / 2 + 8, 0), (x + 0.6, D / 2 + 9.2, 16))
+    box("Accent", (-30, D / 2 - 4.7, 30.5), (30, D / 2 - 4.2, 34.5))  # sign band
+    box("Roof", (-W / 2 - 1, -D / 2 - 1, H), (W / 2 + 1, D / 2 - 5, H + 1.5))
+    box("Dark", (-60, -20, H + 1.5), (-30, 0, H + 6))  # plant rooms
+    box("Dark", (30, -20, H + 1.5), (60, 0, H + 6))
+    finish("Mall")
+
+
+def skytrain():
+    """Three-car elevated train on the rail top (z 0), nose to +Y: body, window band, stripe, bogies."""
+    L, gap, w, h = 38, 2.0, 9.0, 10.0
+    for i in range(3):
+        y0 = -(3 * L + 2 * gap) / 2 + i * (L + gap)
+        y1 = y0 + L
+        box("Wall", (-w / 2, y0, 1.6), (w / 2, y1, h))
+        box("Roof", (-w / 2 + 0.6, y0 + 0.5, h), (w / 2 - 0.6, y1 - 0.5, h + 0.8))
+        box("Glass", (-w / 2 - 0.1, y0 + 3, 5.2), (w / 2 + 0.1, y1 - 3, 8.2))  # window band, both sides
+        box("Accent", (-w / 2 - 0.12, y0, 3.6), (w / 2 + 0.12, y1, 4.4))  # stripe
+        for yb in (y0 + 6, y1 - 6):
+            box("Dark", (-w / 2 + 1, yb - 3, 0), (w / 2 - 1, yb + 3, 1.6))  # bogies
+        if i < 2:
+            box("Dark", (-3, y1, 2.5), (3, y1 + gap, h - 1))  # gangway
+    end = (3 * L + 2 * gap) / 2
+    for s in (-1, 1):  # cab windscreens and lamps at both ends
+        box("Glass", (-3.6, s * end - 0.1, 5.2), (3.6, s * end + 0.1, 8.8))
+        for x in (-3.2, 3.2):
+            box("Accent", (x - 0.6, s * end - 0.1, 2.6), (x + 0.6, s * end + 0.15, 3.4))
+    finish("Skytrain")
+
+
+BUILDERS = {"Terminal": terminal, "ControlTower": control_tower, "Pier": pier, "Palm": palm, "Tree": tree,
+            "Airliner": airliner, "Bank": bank, "Mall": mall, "Skytrain": skytrain}
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]

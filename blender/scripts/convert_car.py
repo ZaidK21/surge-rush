@@ -21,6 +21,7 @@ import bpy  # noqa: F401  (must come before bmesh)
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree  # noqa: E402
 from mathutils.kdtree import KDTree  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -778,6 +779,46 @@ def subset(bm, pred, name):
 
 def verts_of(bm):
     return [v.co.copy() for v in bm.verts]
+
+
+def glass_faces_out(bm, reach=0.3):
+    """Roblox draws a face from its front only. A window modelled as one sheet facing into the car (the S-class's side
+    windows) is invisible from outside, so turn it round. Decided per connected piece by area: a piece mostly made of
+    faces that face the cabin with no glass just outside them is such a sheet; the inner sheet of doubled or thick
+    glass has the outer sheet within `reach` and stays as it is. Returns the faces turned."""
+    bm.normal_update()
+    vs = [v.co for v in bm.verts]
+    ctr = Vector((0.0, (max(v.y for v in vs) + min(v.y for v in vs)) / 2, (max(v.z for v in vs) + min(v.z for v in vs)) / 2))
+    tree = BVHTree.FromBMesh(bm)
+    turned, seen = 0, set()
+    for f0 in bm.faces:
+        if f0 in seen:
+            continue
+        isl, stack = [], [f0]
+        seen.add(f0)
+        while stack:
+            f = stack.pop()
+            isl.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        stack.append(g)
+        bad = tot = 0.0
+        for f in isl:
+            a, c = f.calc_area(), f.calc_center_median()
+            tot += a
+            if f.normal.dot(c - ctr) < 0 and tree.ray_cast(c - f.normal * 0.002, -f.normal, reach)[0] is None:
+                bad += a
+        if bad > 0.5 * tot:
+            for f in isl:
+                f.normal_flip()
+            turned += len(isl)
+    bm.normal_update()
+    return turned
+
+
+print("  glass sheets facing into the car, faces turned out:", glass_faces_out(role_bm["glass"]))
 
 
 # ----------------------------------------------------------------------------- 3. measure the cabin from the glass
@@ -2459,6 +2500,42 @@ def drop_generated_crumbs(min_area=0.06):
 
 
 print("  loose generated fragments removed", drop_generated_crumbs())
+
+
+def drop_source_shards(max_area=0.06):
+    """A loose scrap of the source body (a piece under max_area: slivers of the ZIS's window frame beside the driver)
+    that an occupant sees reads as a floating shard, the audit's crumb. When no view from outside sees it either it is
+    no detail of the car, only debris left behind the trim: drop it. Runs before the back copies, which would copy it.
+    Glass counts as opaque here: a scrap seen from outside only through a window is cabin debris too."""
+    body = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(EXTERIOR_PREFIX)
+            and not o.name.startswith(("Glass", "Wheel_", "Light_"))]
+    glass = [o for o in scene.objects if o.type == "MESH" and o.name.startswith("Glass")]
+    isl = interior_audit._islands_by_part(body)
+    vis, out = None, {}
+    for o in body:
+        tags = [0] * len(o.data.polygons)
+        if o.data.attributes.get("src_tag"):
+            o.data.attributes["src_tag"].data.foreach_get("value", tags)
+        small = [i for i, t in enumerate(tags) if t == SRC_TAGS["source"] and isl[o.name][i] < max_area]
+        if not small:
+            continue
+        vis = vis or visibility.Visibility(body + glass, [], n_dirs=64)
+        first = vis.owner.index((o.name, 0))
+        mw, me = o.matrix_world, o.data
+        nm = mw.to_3x3().inverted_safe().transposed()
+        hidden = set()
+        for i in small:
+            p = me.polygons[i]
+            c, n = mw @ p.center, (nm @ p.normal).normalized()
+            pts = [c] + [c.lerp(mw @ me.vertices[k].co, 0.9) for k in p.vertices]
+            if not any(vis._escapes(q, d, first + i) for d in vis.dirs if n.dot(d) > 0.08 for q in pts):
+                hidden.add(i)
+        if hidden:
+            out[o.name] = drop_seen_from(o, _occupants, only=hidden)
+    return out
+
+
+print("  loose source shards seen only by occupants, removed:", drop_source_shards())
 
 
 def fronts_for_backs_seen_from_outside(step=0.05):

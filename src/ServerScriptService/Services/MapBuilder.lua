@@ -486,7 +486,59 @@ end
 -- kerb to building front: clears street trees (5 in), lamp arms and riders walking off (TripService
 -- KERB_OUT 4.5 + Riders.Leave 10)
 local SETBACK = 16
-local function fillBlock(c: Vector3)
+-- Landmarks: the Bank on the north row of block 3_3 (across the avenue from the Hub); the Mall and
+-- its plaza fill block 4_2. Old Town's canal runs east-west through the middle of row 4.
+local BANK_BLOCK, MALL_BLOCK = "3_3", "4_2"
+local CANAL_Z, CANAL_W, CANAL_X0, CANAL_X1 = -HALF + 4 * PITCH + PITCH / 2, 40, -1000, -40
+local function inCanal(p: Vector3): boolean
+	return math.abs(p.Z - CANAL_Z) < CANAL_W / 2 + 4 and p.X > CANAL_X0 - 4 and p.X < CANAL_X1 + 4
+end
+
+-- A row with an optional landmark centred on it, the rest filled from `set` on both sides.
+local function fillSide(a: Vector3, b: Vector3, facing: Vector3, set: { string }, palette: string, gap0: number, gap1: number, landmark: string?): number
+	local mid, dir = (a + b) / 2, (b - a).Unit
+	local m, w, d = nil, 0, 0
+	if landmark then
+		m, w, d = placeModel(landmark, palette, mid, facing)
+	end
+	if not m then
+		return fillRow(a, b, facing, set, palette, gap0, gap1)
+	end
+	local gap = (gap0 + gap1) / 2
+	return math.max(d, fillRow(a, mid - dir * (w / 2 + gap), facing, set, palette, gap0, gap1),
+		fillRow(mid + dir * (w / 2 + gap), b, facing, set, palette, gap0, gap1))
+end
+
+-- The Mall on the block's north half facing its plaza (south): paving, a fountain, benches, trees.
+local function buildMallPlaza(c: Vector3)
+	local h = BLOCK / 2 - SETBACK
+	local t = template("Mall")
+	local depth = if t then t.Hi.Z - t.Lo.Z else 0
+	local mall = placeModel("Mall", "downtown", Vector3.new(c.X, WALK_Y, c.Z - h + depth), Vector3.new(0, 0, 1))
+	if not mall then
+		return false
+	end
+	local band = mall:FindFirstChild("Accent")
+	if band and band:IsA("BasePart") then
+		sign(band, Enum.NormalId.Front, "CENTRAL MALL", C.graphite, C.offwhite)
+	end
+	local z0, z1 = c.Z - h + depth + 2, c.Z + BLOCK / 2 - 12
+	local pz = (z0 + z1) / 2
+	decor(part(folders.Blocks, { Size = Vector3.new(BLOCK - 24, 0.2, z1 - z0), CFrame = CFrame.new(c.X, WALK_Y + 0.1, pz), Color = C.offwhite, Material = Enum.Material.Slate }))
+	part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 34, 34), CFrame = CFrame.new(c.X, WALK_Y + 1.2, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+	decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 30, 30), CFrame = CFrame.new(c.X, WALK_Y + 2.3, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("3F7FA8"), Material = Enum.Material.Glass, Transparency = 0.15 }))
+	part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 6, 6), CFrame = CFrame.new(c.X, WALK_Y + 3.5, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+	for _, x in { -60, -30, 30, 60 } do
+		part(folders.Props, { Size = Vector3.new(8, 1.4, 2.4), CFrame = CFrame.new(c.X + x, WALK_Y + 0.7, pz + 26), Color = C.trunk })
+		tree(Vector3.new(c.X + x, WALK_Y, pz - 26))
+	end
+	return true
+end
+
+local function fillBlock(c: Vector3, key: string)
+	if key == MALL_BLOCK and buildMallPlaza(c) then
+		return
+	end
 	local district = Districts.At(c, ANCHORS)
 	local set, gap0, gap1
 	if district == "neon_market" then
@@ -502,11 +554,28 @@ local function fillBlock(c: Vector3)
 	local function at(x: number, z: number): Vector3
 		return Vector3.new(c.X + x, WALK_Y, c.Z + z)
 	end
-	local dN = fillRow(at(-h, -h), at(h, -h), Vector3.new(0, 0, -1), set, district, gap0, gap1)
+	local dN = fillSide(at(-h, -h), at(h, -h), Vector3.new(0, 0, -1), set, district, gap0, gap1, if key == BANK_BLOCK then "Bank" else nil)
+	if key == BANK_BLOCK then
+		for _, m in folders.Buildings:GetChildren() do
+			local band = m.Name == "Bank" and m:FindFirstChild("Accent")
+			if band and band:IsA("BasePart") and not band:FindFirstChildWhichIsA("SurfaceGui") then
+				sign(band, Enum.NormalId.Front, "SURGE CITY BANK", C.graphite, C.offwhite)
+			end
+		end
+	end
 	local dS = fillRow(at(-h, h), at(h, h), Vector3.new(0, 0, 1), set, district, gap0, gap1)
 	local z0, z1 = -h + dN + 4, h - dS - 4
-	fillRow(at(h, z0), at(h, z1), Vector3.new(1, 0, 0), set, district, gap0, gap1)
-	fillRow(at(-h, z0), at(-h, z1), Vector3.new(-1, 0, 0), set, district, gap0, gap1)
+	local spans = { { z0, z1 } }
+	if inCanal(c) then -- the canal cuts the east and west rows in two
+		local cz = CANAL_Z - c.Z
+		spans = { { z0, cz - CANAL_W / 2 - 4 }, { cz + CANAL_W / 2 + 4, z1 } }
+	end
+	for _, sp in spans do
+		if sp[2] - sp[1] > 20 then
+			fillRow(at(h, sp[1]), at(h, sp[2]), Vector3.new(1, 0, 0), set, district, gap0, gap1)
+			fillRow(at(-h, sp[1]), at(-h, sp[2]), Vector3.new(-1, 0, 0), set, district, gap0, gap1)
+		end
+	end
 end
 
 local function buildGrid()
@@ -545,12 +614,16 @@ local function buildGrid()
 	for bi = 0, GRID_N - 1 do
 		for bj = 0, GRID_N - 1 do
 			local c = blockCenter(bi, bj)
-			part(folders.Blocks, {
-				Size = Vector3.new(BLOCK, 1.2, BLOCK),
-				CFrame = CFrame.new(c - Vector3.new(0, 0.6, 0)),
-				Color = C.sidewalk,
-				Material = Enum.Material.Concrete,
-			})
+			-- the canal splits its blocks' pavement in two
+			local cuts = if inCanal(c) then { { -BLOCK / 2, CANAL_Z - c.Z - CANAL_W / 2 }, { CANAL_Z - c.Z + CANAL_W / 2, BLOCK / 2 } } else { { -BLOCK / 2, BLOCK / 2 } }
+			for _, cut in cuts do
+				part(folders.Blocks, {
+					Size = Vector3.new(BLOCK, 1.2, cut[2] - cut[1]),
+					CFrame = CFrame.new(c + Vector3.new(0, -0.6, (cut[1] + cut[2]) / 2)),
+					Color = C.sidewalk,
+					Material = Enum.Material.Concrete,
+				})
+			end
 			if bi == HUB_BLOCK[1] and bj == HUB_BLOCK[2] then
 				buildHub(c)
 			elseif PARK_BLOCKS[bi .. "_" .. bj] then
@@ -565,7 +638,7 @@ local function buildGrid()
 				end
 				shape("Park", c, BLOCK - 16, BLOCK - 16)
 			elseif template(SETS.row[1]) then
-				fillBlock(c)
+				fillBlock(c, bi .. "_" .. bj)
 			else -- greybox: the city models did not load
 				local dist = math.max(math.abs(c.X), math.abs(c.Z)) / HALF
 				local style, hMin, hMax
@@ -588,10 +661,11 @@ local function buildGrid()
 			if not (bi == HUB_BLOCK[1] and bj == HUB_BLOCK[2]) and not PARK_BLOCKS[bi .. "_" .. bj] then
 				for k = -2, 2 do -- street trees
 					local o = k * 48
-					tree(c + Vector3.new(o, 0, -BLOCK / 2 + 5))
-					tree(c + Vector3.new(o, 0, BLOCK / 2 - 5))
-					tree(c + Vector3.new(-BLOCK / 2 + 5, 0, o))
-					tree(c + Vector3.new(BLOCK / 2 - 5, 0, o))
+					for _, p in { Vector3.new(o, 0, -BLOCK / 2 + 5), Vector3.new(o, 0, BLOCK / 2 - 5), Vector3.new(-BLOCK / 2 + 5, 0, o), Vector3.new(BLOCK / 2 - 5, 0, o) } do
+						if not inCanal(c + p) then
+							tree(c + p)
+						end
+					end
 				end
 			end
 		end
@@ -918,6 +992,118 @@ local function buildAirport()
 	placeModel("Hangar_I", "airport", Vector3.new(-480, 0, apronSouth), Vector3.new(0, 0, -1))
 	placeModel("Hangar_J", "airport", Vector3.new(-595, 0, apronSouth), Vector3.new(0, 0, -1))
 	fillRow(Vector3.new(420, 0, apronSouth), Vector3.new(840, 0, apronSouth), Vector3.new(0, 0, -1), SETS.works, "airport", 10, 16)
+	-- airliners at their stands behind the terminal, noses to it
+	for _, x in { -110, 110 } do
+		placeModel("Airliner", "airport", Vector3.new(x, ROAD_Y, apronSouth - 12), Vector3.new(0, 0, 1))
+	end
+end
+
+-- Old Town's canal (CANAL_*): water in a channel with quay walls and railings, bridges where the
+-- avenues cross it (the road slabs already span it; this adds a deck, pavements and parapets).
+local function buildCanal()
+	local len, mid = CANAL_X1 - CANAL_X0, (CANAL_X0 + CANAL_X1) / 2
+	local terrain = Workspace.Terrain
+	terrain:FillBlock(CFrame.new(mid, -6, CANAL_Z), Vector3.new(len, 12, CANAL_W), Enum.Material.Air)
+	terrain:FillBlock(CFrame.new(mid, -7.5, CANAL_Z), Vector3.new(len, 9, CANAL_W), Enum.Material.Water)
+	shape("Water", Vector3.new(mid, 0, CANAL_Z), len, CANAL_W)
+	local function wall(x0: number, x1: number, z: number, sz: number, top: number)
+		part(folders.Blocks, { Size = Vector3.new(x1 - x0, 12 + top, sz), CFrame = CFrame.new((x0 + x1) / 2, (top - 12) / 2, z), Color = C.concrete, Material = Enum.Material.Concrete })
+	end
+	local function rail(x0: number, x1: number, z: number, sz: number)
+		part(folders.Props, { Size = Vector3.new(x1 - x0, 2.6, sz), CFrame = CFrame.new((x0 + x1) / 2, WALK_Y + 1.3, z), Color = C.graphite })
+	end
+	-- the block pavement east of the canal's closed end (blocks are cut for the canal's full width)
+	local eastEdge = -HALF + (math.floor((CANAL_X1 + HALF) / PITCH) * PITCH) + PITCH / 2 + BLOCK / 2
+	part(folders.Blocks, { Size = Vector3.new(eastEdge - CANAL_X1, 1.2, CANAL_W), CFrame = CFrame.new((CANAL_X1 + eastEdge) / 2, WALK_Y - 0.6, CANAL_Z), Color = C.sidewalk, Material = Enum.Material.Concrete })
+	for _, x in { CANAL_X0 - 1, CANAL_X1 + 1 } do -- end walls and their railings
+		wall(x - 1, x + 1, CANAL_Z, CANAL_W + 4, WALK_Y)
+		rail(x - 0.25, x + 0.25, CANAL_Z, CANAL_W + 4)
+	end
+	local avenues = {}
+	for i = 0, GRID_N do
+		local x = gridPos(i, 0).X
+		if x > CANAL_X0 and x < CANAL_X1 then
+			table.insert(avenues, x)
+		end
+	end
+	-- quay walls stop at the road (it runs over the bridge deck), railings stop at the bridge parapets
+	local wallCuts, railCuts = { CANAL_X0 }, { CANAL_X0 }
+	for _, x in avenues do
+		table.insert(wallCuts, x - GRID_ROAD / 2)
+		table.insert(wallCuts, x + GRID_ROAD / 2)
+		table.insert(railCuts, x - GRID_ROAD / 2 - 9)
+		table.insert(railCuts, x + GRID_ROAD / 2 + 9)
+	end
+	table.insert(wallCuts, CANAL_X1)
+	table.insert(railCuts, CANAL_X1)
+	for _, s in { -1, 1 } do
+		local z = CANAL_Z + s * (CANAL_W / 2 + 1)
+		for k = 1, #wallCuts - 1, 2 do
+			wall(wallCuts[k], wallCuts[k + 1], z, 2, WALK_Y)
+		end
+		for k = 1, #railCuts - 1, 2 do
+			rail(railCuts[k], railCuts[k + 1], CANAL_Z + s * (CANAL_W / 2 + 0.5), 0.5)
+		end
+	end
+	for _, x in avenues do -- bridges: a deck under the road, pavement and a parapet each side
+		part(folders.Blocks, { Size = Vector3.new(GRID_ROAD + 20, 2, CANAL_W + 4), CFrame = CFrame.new(x, -1.2, CANAL_Z), Color = C.concreteDark, Material = Enum.Material.Concrete })
+		for _, s in { -1, 1 } do
+			part(folders.Blocks, { Size = Vector3.new(9, 1.2, CANAL_W), CFrame = CFrame.new(x + s * (GRID_ROAD / 2 + 4.5), WALK_Y - 0.6, CANAL_Z), Color = C.sidewalk, Material = Enum.Material.Concrete })
+			part(folders.Props, { Size = Vector3.new(1, 3, CANAL_W + 4), CFrame = CFrame.new(x + s * (GRID_ROAD / 2 + 9.5), WALK_Y + 1.5, CANAL_Z), Color = C.concrete, Material = Enum.Material.Concrete })
+		end
+	end
+end
+
+-- Downtown skytrain: a viaduct over the avenue at x = SKY_X on portal frames (columns on the
+-- pavements, clear of the lamps), one station with platforms and a canopy, a parked train.
+local SKY_X, DECK_TOP = -HALF + 5 * PITCH, 37
+local function buildSkytrain()
+	local z0, z1 = -HALF + 40, HALF - 40
+	local len, zm = z1 - z0, (z0 + z1) / 2
+	local reach = GRID_ROAD / 2 + 9
+	for j = 0, GRID_N - 1 do
+		local zc = -HALF + j * PITCH + PITCH / 2
+		for _, o in { -72, -24, 24, 72 } do
+			for _, s in { -1, 1 } do
+				part(folders.Props, { Size = Vector3.new(3, DECK_TOP - 3 - WALK_Y, 3), CFrame = CFrame.new(SKY_X + s * reach, (WALK_Y + DECK_TOP - 3) / 2, zc + o), Color = C.concreteDark, Material = Enum.Material.Concrete })
+			end
+			part(folders.Props, { Size = Vector3.new(reach * 2 + 3, 3, 4), CFrame = CFrame.new(SKY_X, DECK_TOP - 4.5, zc + o), Color = C.concreteDark, Material = Enum.Material.Concrete })
+		end
+	end
+	part(folders.Props, { Size = Vector3.new(26, 3, len), CFrame = CFrame.new(SKY_X, DECK_TOP - 1.5, zm), Color = C.concrete, Material = Enum.Material.Concrete })
+	-- the station over block row 2; the deck's parapets break for its platforms
+	local sz0, sz1 = -HALF + 2 * PITCH + 40, -HALF + 3 * PITCH - 40
+	local sm, sl = (sz0 + sz1) / 2, sz1 - sz0
+	for _, s in { -1, 1 } do
+		for _, span in { { z0, sz0 }, { sz1, z1 } } do
+			part(folders.Props, { Size = Vector3.new(1, 2.5, span[2] - span[1]), CFrame = CFrame.new(SKY_X + s * 12.5, DECK_TOP + 1.25, (span[1] + span[2]) / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+		end
+		for _, r in { -2.4, 2.4 } do
+			decor(part(folders.Props, { Size = Vector3.new(0.4, 0.4, len), CFrame = CFrame.new(SKY_X + s * 5.5 + r, DECK_TOP + 0.2, zm), Color = C.graphite, Material = Enum.Material.Metal }))
+		end
+		part(folders.Props, { Size = Vector3.new(12, 1.5, sl), CFrame = CFrame.new(SKY_X + s * 19, DECK_TOP + 0.75, sm), Color = C.sidewalk, Material = Enum.Material.Concrete })
+		part(folders.Props, { Size = Vector3.new(12, 3, sl), CFrame = CFrame.new(SKY_X + s * 19, DECK_TOP - 1.5, sm), Color = C.concreteDark, Material = Enum.Material.Concrete })
+		decor(part(folders.Props, { Size = Vector3.new(0.6, 0.06, sl), CFrame = CFrame.new(SKY_X + s * 13.4, DECK_TOP + 1.53, sm), Color = C.yellow }))
+		part(folders.Props, { Size = Vector3.new(1, 3.5, sl), CFrame = CFrame.new(SKY_X + s * 25.5, DECK_TOP + 3.25, sm), Color = C.graphite }) -- back railing
+		for z = sz0 + 10, sz1 - 9, 30 do
+			part(folders.Props, { Size = Vector3.new(0.8, 11, 0.8), CFrame = CFrame.new(SKY_X + s * 24, DECK_TOP + 7, z), Color = C.graphite })
+		end
+	end
+	for _, z in { z0, z1 } do -- buffer stops
+		part(folders.Props, { Size = Vector3.new(24, 3, 2), CFrame = CFrame.new(SKY_X, DECK_TOP + 1.5, z), Color = C.yellow })
+	end
+	part(folders.Props, { Size = Vector3.new(54, 1, sl + 4), CFrame = CFrame.new(SKY_X, DECK_TOP + 13, sm), Color = C.graphite })
+	local fascia = part(folders.Props, { Size = Vector3.new(30, 3, 0.6), CFrame = CFrame.new(SKY_X, DECK_TOP + 11, sz0 - 2.3), Color = C.graphite })
+	sign(fascia, Enum.NormalId.Front, "SKYTRAIN · HUB", C.offwhite, C.graphite)
+	nightGlow(decor(part(folders.Props, { Size = Vector3.new(50, 0.2, sl), CFrame = CFrame.new(SKY_X, DECK_TOP + 12.4, sm), Color = C.graphite })), C.lampGlow)
+	local t = template("Skytrain")
+	if t then
+		local m = t.Model:Clone()
+		m:PivotTo(CFrame.new(SKY_X + 5.5, DECK_TOP + 0.4, sm))
+		CityParts.Apply(m, "airport", rng)
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		m.Parent = folders.Props
+	end
 end
 
 local function buildTerrain()
@@ -1055,6 +1241,8 @@ function MapBuilder.Build()
 	buildCoast()
 	buildOutskirts()
 	buildAirport()
+	buildCanal()
+	buildSkytrain()
 	for id in RB do
 		roundaboutGraph(id)
 	end

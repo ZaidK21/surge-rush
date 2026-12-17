@@ -1,6 +1,6 @@
 {
   "lux_mb_w212": {
-    "stem": "EClass",
+    "stem": "OstraE",
     "src": "luxury/Luxury Cars/mersedes-benz-e-class-w212/source/MB 212/MB 212.glb",
     "style": "modern",
     "doors": 4,
@@ -561,7 +561,7 @@
     "length_m": 5.75,
     "class": "vintage",
     "front": "-Y",
-    "_why": "Headlight at -Y. The source cannot be oriented by lamp centroids (no tail material by name). Materials are named per part: the interior pieces (intr01, instr01, stwheel01 and their small glasses) match no default rule and 'STwheel' would read as a road wheel; the road wheels (frwheel01/rwheel01) are tyre and rim in one material; brake and turn glass are the tail lamps; lights01 is the long chrome side strip; roof01 is the painted hardtop. floor01 is a 2-face ground plane under the car: kept, it counted toward the car's length and shrank the car to half size (cabin 0.63 studs wide). add_glass: the model has no side windows (the cabriolet top is up, the window frames are open), so the cabin air ran out of the car and the liner build ran out of memory. A clear pane closes each opening: bottom inside the door (z 0.33), top on the fabric top's edge (x 0.22-0.24, z 0.52), front at the windshield post, rear behind the top's side panel (y 0.17). Two seats (the 101A Sport is a two-seat roadster) and the driver well forward: the fabric top falls steeply behind the windshield (4.6 studs at y -1.5, 3.8 at y -2.7), so the measured seat position put the driver's eye above the roof.",
+    "_why": "Headlight at -Y. The source cannot be oriented by lamp centroids (no tail material by name). Materials are named per part: the interior pieces (intr01, instr01, stwheel01 and their small glasses) match no default rule and 'STwheel' would read as a road wheel; the road wheels (frwheel01/rwheel01) are tyre and rim in one material; brake and turn glass are the tail lamps; lights01 is the long chrome side strip; roof01 is the painted hardtop. floor01 is a 2-face ground plane under the car: kept, it counted toward the car's length and shrank the car to half size (cabin 0.63 studs wide). add_glass: the model has no side windows (the cabriolet top is up, the window frames are open), so the cabin air ran out of the car and the liner build ran out of memory. A clear pane closes each opening: bottom inside the door (z 0.33), top on the fabric top's edge (x 0.22-0.24, z 0.52), front at the windshield post, rear tucked 0.012 under the top's side panel (y 0.182): ending at its edge it left a slot that shows the cabin from outside once the seal behind it is gone. Two seats (the 101A Sport is a two-seat roadster) and the driver well forward: the fabric top falls steeply behind the windshield (4.6 studs at y -1.5, 3.8 at y -2.7), so the measured seat position put the driver's eye above the roof; at y -1.9 the eye sat behind the window's rear edge, under the top's side panel, and its trim edge crossed the view (crumbs 0.58); at -1.4 the window is beside the driver.",
     "roles": [
       [
         "^floor\\|floor01$",
@@ -602,17 +602,17 @@
           ],
           [
             0.258,
-            0.17,
+            0.182,
             0.33
           ],
           [
             0.255,
-            0.17,
+            0.182,
             0.41
           ],
           [
             0.24,
-            0.12,
+            0.132,
             0.515
           ],
           [
@@ -639,7 +639,7 @@
       }
     ],
     "rear_seats": false,
-    "seat_y": -1.9,
+    "seat_y": -1.4,
     "cabin": {
       "face_y": 0.25
     },
@@ -911,7 +911,7 @@
       }
     ],
     "credit": {
-      "name": "1967 Ford Mustang Fastback - 4096px²",
+      "name": "1967 Ford Mustang Fastback - 4096px\u00b2",
       "author": "mark-peters",
       "licence": "CC Attribution",
       "url": "https://sketchfab.com/3d-models/1967-ford-mustang-fastback-4096px2-02933292f4d64a52a9bec5923e24b0af"
@@ -1219,7 +1219,7 @@
     ],
     "_why": "French material names: carros (body) is the paint, verre glass, mirroir the mirror glass, plaque the plates, lamp-avant/lamp-arr the front and rear lamps, feu-2 the side markers, ecusson the nose badge. Layers 2/16/17/18 are the wheels (black tyre, chrome rim); layers 5, 12 and 13 (dash, steering wheel, seat) and the grey tub and door cards are the old interior. The studio floor SOL01, its shadow plane (Layer3) and a seated figure (Girl1_mesh) are scene props.",
     "credit": {
-      "name": "LOTUS ÉLISE",
+      "name": "LOTUS \u00c9LISE",
       "author": "sa3d",
       "licence": "CC Attribution",
       "url": "https://sketchfab.com/3d-models/lotus-elise-75e9045ac1af4cdbb69318108c81edfd"
@@ -1536,6 +1536,61 @@
       "author": "ministephen",
       "licence": "CC Attribution",
       "url": "https://sketchfab.com/3d-models/2005-jaguar-xj6-tdvi-x350-030d2d750085459aa169e6a187d4c37a"
+    }
+  },
+  "lux_kessel_s5": {
+    "stem": "KesselS5",
+    "src": "sketchfab/luxury/mercedes-s-class/glb/model.glb",
+    "style": "modern",
+    "doors": 4,
+    "length_m": 5.12,
+    "class": "luxury",
+    "front": "-Y",
+    "roles": [
+      [
+        "^cylinder11[^|]*\\|mettalic",
+        "rim"
+      ],
+      [
+        "\\|blue$",
+        "under"
+      ],
+      [
+        "\\|material\\.011$",
+        "glass"
+      ],
+      [
+        "\\|material\\.006$",
+        "chrome"
+      ],
+      [
+        "\\|material\\.004$",
+        "chrome"
+      ],
+      [
+        "\\|light$|\\|headlight$",
+        "head"
+      ],
+      [
+        "\\|material\\.013$|\\|red_light$",
+        "tail"
+      ],
+      [
+        "\\|half_glossy_black$",
+        "drop"
+      ],
+      [
+        "\\|white$",
+        "plate"
+      ]
+    ],
+    "drop_obj": "^Circle_Mettalic_0$",
+    "_why": "Generic material names. Measured from per-material renders and part bounds: Cylinder11 Mettalic are the wheel rims (Tires already reads as tyre); BLUE is the underbody; Material.011 the window glass, Material.006 the chrome window surrounds, Material.004 the mirror glass; Light and Headlight sit inside the head lamps, Material.013 and red_light in the tail lamps; white is the blank number-plate face and half glossy black the plate's moulded characters and maker's mark in relief (4,436 triangles), dropped so the plates read blank. Circle_Mettalic is the maker's star on the grille (14 wide at the grille centre), a brand mark.",
+    "credit": {
+      "name": "Mercedes S-class",
+      "author": "sipanbareyan",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/mercedes-s-class-8095e37cc664438d9e0995481280da97"
     }
   }
 }

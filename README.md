@@ -374,12 +374,12 @@ they are in its lane), and police drive through traffic.
 | Where | File | Role |
 |---|---|---|
 | blender/scripts | convert_city.py, city.json | converts the City Pack models (Kenney City Kit, KayKit City Builder Bits; all CC0) to parts named by role (Wall, Trim, Dark, Glass, Accent, Brick, Paint, Roof, Plant) with a dark backing behind each window (WindowLit / WindowDark) and a Pivot on the ground centre |
-| | build_landmarks.py | the one-off originals: Terminal, ControlTower, Pier, Palm, Tree |
+| | build_landmarks.py | the one-off originals: Terminal, ControlTower, Pier, Palm, Tree, Airliner, Bank, Mall, Skytrain |
 | | preview_city.py | review sheets (front, rear, street close-up) in the game's colours |
 | tools | upload_models.py `city` | uploads them; ids land in `Config/ModelAssets` (`City`) |
 | ReplicatedStorage/Shared | CityParts | colours a model by part name from a district palette; real glass; lit windows and Neon Market accents glow at night (`SR_NightGlow`) |
 | Services | ModelLibrary | loads the city models into `ServerStorage.CityModels` (`PrepareCity`: anchored, no collision, pivot on the ground) |
-| | MapBuilder | places them: block rows facing all four streets per district (Neon Market shops, Old Town terraces, Downtown towers in the core and offices outside), coast villas, palms and the pier, the airport (kerb loop, terminal, tower, hangars, apron, runway); one invisible box collider per building round its solid mass (awnings and canopies stay out of it); street trees. A model that fails to load falls back to the greybox |
+| | MapBuilder | places them: block rows facing all four streets per district (Neon Market shops, Old Town terraces, Downtown towers in the core and offices outside), coast villas, palms and the pier, the airport (kerb loop, terminal, tower, hangars, apron with two parked airliners, runway); the landmarks: the Bank (block 3_3, across the avenue from the Hub), the Mall and its plaza with a fountain (block 4_2), Old Town's canal through block row 4 (water, quay walls, railings, a bridge at each avenue), Downtown's skytrain viaduct over the x = 592 avenue with its station and a parked train; one invisible box collider per building round its solid mass (awnings and canopies stay out of it); street trees. A model that fails to load falls back to the greybox |
 
 Districts come from the `DistrictAnchor` parts (`MapBuilder` `ANCHORS`): Neon Market north-west, Old Town
 south-west, Downtown east, Airport north and Coast south of the ring. To add a model: an entry in `city.json`

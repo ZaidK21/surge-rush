@@ -5,8 +5,8 @@
       "sha256": "0995036a6380a4fcc3fef478735e4615d85b18761d8940444ae64d3fd4089800"
     },
     "Ashcombe": {
-      "assetId": 102032453644011,
-      "sha256": "23ff709a96356a1953587aa231542c533d828d6431b5cfaf3dacd5320eeb7179"
+      "assetId": 105849084408249,
+      "sha256": "45a5238f4e97527b4d7cda18c5615edfad9cb4ea00e76e06e092306e449266d2"
     },
     "BastionX": {
       "assetId": 139348861712748,
@@ -21,28 +21,32 @@
       "sha256": "2721113cb5b7fea7eb0697f0b3da7bb6b36eefdf1ee1866666e2c163366622a1"
     },
     "FalkeGT": {
-      "assetId": 119661862969485,
-      "sha256": "a7f197487bd09998d754bdc1ed3bf837744b7f35a348bf6765cf0c7c00f9db0f"
+      "assetId": 127394908908715,
+      "sha256": "4b87617740217c7ec3fe3c069eb7dc6ba13b6c2f96c04bfd97d592c56e7f36da"
     },
     "Gourami": {
       "assetId": 82465007187309,
       "sha256": "02b32cd72d608fb54af3b24b72e916edcbcc90c2601da1ce65a0484f0278dd5a"
     },
     "KazeSedan": {
-      "assetId": 75138455564175,
-      "sha256": "883ae8e899a9193f378b3e3b246e8cbfaa4521203bf5f2919c0dabd9ff18124e"
+      "assetId": 91462699344583,
+      "sha256": "d14163792f998f411f7c2256f39d46b67bfb627c905f5ee06d85579e32b22a77"
     },
     "Kessel88": {
       "assetId": 111068649799431,
       "sha256": "d63b7c72b3d5452acc2be20d1da7a1ea060eb35c7922dee23eb4d70b17419776"
+    },
+    "KesselS5": {
+      "assetId": 118308360878432,
+      "sha256": "55409f43c3741324a4083b9d9c42b311a8c616387a2801f902e7c6f4fb86e35c"
     },
     "LibertyV": {
       "assetId": 90599740475583,
       "sha256": "432bddd263ad03b25daf36a1cf41ed75868736d11e1b5e6311be942da88339f0"
     },
     "LitheS": {
-      "assetId": 131192922153189,
-      "sha256": "507cf5499ec3d297defe0e5e204b4cf5fe09eab3406936916414ab8c1d627ecf"
+      "assetId": 73256211732159,
+      "sha256": "2b40891f22b37cc0dbdc12aae9c508caabe3ea750dcb74f9a066fed8db65d7a4"
     },
     "LumoHatch": {
       "assetId": 91867336140566,
@@ -53,32 +57,36 @@
       "sha256": "5261989230844700455cc334eb8402a45654d6ce813398e409cef42d43dd33c7"
     },
     "NordvikEstate": {
-      "assetId": 93437304258415,
-      "sha256": "218812db470543a7c3b0f889f6573887b0ba68f5deb0e3914c73c4fbaadbe2fa"
+      "assetId": 136378443916834,
+      "sha256": "15baf79b1a0ff18869b3cbca04c2ab253174a09165e95814a0bbee89fa5052c3"
+    },
+    "OstraE": {
+      "assetId": 80453877151099,
+      "sha256": "ffe33af78a02e3e9bbfb821e3befccb6a7b7e028ba7ce4396059cbfe9a28256d"
     },
     "PolicePhoenix": {
-      "assetId": 115360558973825,
-      "sha256": "6e194b3c049aca4f386f431e1666136e38724dafd7eb09e68e336ccd7ba171c3"
+      "assetId": 124369911213476,
+      "sha256": "293b78cd0302e9d9c176b1b028032e1752f99d0b329102aa0217ff059c0748b8"
     },
     "RegentS": {
-      "assetId": 107436654105539,
-      "sha256": "ea2e43cc0006e8fe0d570f9ac5e8e68d4c18f84e7bd065c22cf884dde01493f8"
+      "assetId": 82484694780248,
+      "sha256": "60eda9dce0223722ba86c7cdde7673caa2004531eaa196316204b3e82db8c8c1"
     },
     "Sakura240": {
-      "assetId": 128806817119610,
-      "sha256": "0bc54897b0f51f458455798a8598fdba4748d65774eaa0fd25b516c71bb3734b"
+      "assetId": 115669313598910,
+      "sha256": "69e834a9a08be194822687146f19f687415a1b36b933795842a98f8b0f3d38c4"
     },
     "SpriteTypeS": {
-      "assetId": 90584208054690,
-      "sha256": "8bafba61db989d02360c9eb9c740dc1a067ece57c7edf7176ef70f155083182f"
+      "assetId": 117042100434474,
+      "sha256": "5019e3911cfffef7e62d540ca24fa939cb6f31474ad95b54754224996bc5a734"
     },
     "Stallion67": {
-      "assetId": 115732906218908,
-      "sha256": "53d5358b055bdb4cdf003f408d5ac6f470e47bf9b6966dd403fad13dbd236720"
+      "assetId": 117445735789362,
+      "sha256": "737a48634c31b75754de22a577b81428166a375adc98738456bef7ede0457481"
     },
     "Stalwart38": {
-      "assetId": 111218660661800,
-      "sha256": "31e6d18006deac3d84bdd3421d0b98f7e0c62930d155af007966444e207402e6"
+      "assetId": 131907408003337,
+      "sha256": "960eb511a3eb7084d0db519df926315000f00be3d9d51c355a97776df9ce3921"
     },
     "StarterSedan": {
       "assetId": 98383693462401,
@@ -98,6 +106,14 @@
     }
   },
   "city": {
+    "Airliner": {
+      "assetId": 128909012241800,
+      "sha256": "1ea9b9ad023f3a6e606d40fdb60550dfcb3155273dc714892fd27a661057425c"
+    },
+    "Bank": {
+      "assetId": 93674138239417,
+      "sha256": "97409a733ac7edb1b1e39f680fdf7e4605110e1d9fcd737d60126efe0f862e66"
+    },
     "ControlTower": {
       "assetId": 81284836721874,
       "sha256": "8b32fed12a9b591fb6f1e9ce62e5c46769382dbfcf11c96e16cc85b976275db7"
@@ -109,6 +125,10 @@
     "Hangar_J": {
       "assetId": 105681602356096,
       "sha256": "6f82ffdbf44f745e84912c6596f7a241d136358314f60e45e1cdc99bccee63db"
+    },
+    "Mall": {
+      "assetId": 111847338675652,
+      "sha256": "c2234616aafac7eaa03eada4f0a92f51997feb93f63b6b94bb35691cf5b24612"
     },
     "Office_I": {
       "assetId": 74018352621927,
@@ -205,6 +225,10 @@
     "Shop_K": {
       "assetId": 91076287532461,
       "sha256": "eee210425510b38fdf401a58ee6eb358f035bff719d21800088daecd356e757b"
+    },
+    "Skytrain": {
+      "assetId": 71453278508672,
+      "sha256": "a142448f91ab4d826b638e3d7fbc8d4c815560743031df30952ce12ab4855f7b"
     },
     "Terminal": {
       "assetId": 74213759478037,

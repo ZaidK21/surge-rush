@@ -17,6 +17,7 @@ screen (`src/ReplicatedStorage/Config/CreditsConfig.lua`) together. `--check` fa
 - "2015 Hyundai Tucson" by razor24, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/2015-hyundai-tucson-7674a3bd168a451daf73fc0a33d39589>
 - "Volvo V60 Polestar (2013)" by myedsu, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/volvo-v60-polestar-2013-504ce39150fe49c7979f702d5f0f8580>
 - "MMC Generic Small SUV Car" by mmcworks, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a>
+- "Mersedes-Benz E-class w212" by BlackSnow02, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/mersedes-benz-e-class-w212-820387a848a8449eb6565ff35e74388a>
 - "2011 Dacia (Renault) Duster" by razor24, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476>
 - "ZIS-101A Sport (1938)" by comrade1280, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/zis-101a-sport-1938-a361c0f7b7e041fc8f3437a5cbec681a>
 - "[FREE] Datsun 280Z" by TinoD2, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/free-datsun-280z-0789ab2ece9442de94b3c41595e0ecbd>
@@ -25,6 +26,7 @@ screen (`src/ReplicatedStorage/Config/CreditsConfig.lua`) together. `--check` fa
 - "1967 Ford Mustang Fastback - 4096px²" by mark-peters, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/1967-ford-mustang-fastback-4096px2-02933292f4d64a52a9bec5923e24b0af>
 - "Gourami - Luxury Saloon" by ministephen, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/gourami-luxury-saloon-bf29aca039c447ab913608e3f6818875>
 - "Cadillac CT5 - 2020" by vladivpg, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/cadillac-ct5-2020-342a503c89414637989663f6b72760fe>
+- "Mercedes S-class" by sipanbareyan, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/mercedes-s-class-8095e37cc664438d9e0995481280da97>
 - "2005 Jaguar XJ6 TDVi (X350)" by ministephen, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/2005-jaguar-xj6-tdvi-x350-030d2d750085459aa169e6a187d4c37a>
 - "Rolls Royce Ghost" by kurojishi, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/rolls-royce-ghost-1f614e803fc24946b83bdc2dd9926d62>
 - "LOTUS ÉLISE" by sa3d, CC BY 4.0, modified (repainted, debadged, new interior). Player car. <https://sketchfab.com/3d-models/lotus-elise-75e9045ac1af4cdbb69318108c81edfd>
@@ -85,8 +87,6 @@ name the model files only.
 - "building_F_withoutBase" (City Builder Bits by Kay Lousberg, kaykit)
 - "building_G_withoutBase" (City Builder Bits by Kay Lousberg, kaykit)
 - "building_H_withoutBase" (City Builder Bits by Kay Lousberg, kaykit)
-
-Not credited because the game has no converted model for them yet (it shows a placeholder): OstraE, KesselS5.
 
 ## Reference: City Pack licences (checked by the owner, 2026-12-17)
 

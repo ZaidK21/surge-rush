@@ -95,6 +95,17 @@ Every interior shows the cabin liner's blobby pillars (also the starter's): the 
 visible trim. Proposed next: real pillar and roof-rail trim pieces built from the window outlines, liner only for
 what they don't cover.
 
+### All cars: status (Dec 17)
+
+26 player, traffic and police cars are converted and uploaded (`tools/model_assets.json`), including the Ostra E
+(E-Class W212, stem `OstraE`) and the Kessel S5 (Mercedes S-class by sipanbareyan, CC-BY, `lux_kessel_s5`). Two
+generic pipeline fixes in `convert_car.py`: glass islands that face into the car are turned out (`glass_faces_out`;
+the Kessel S5's side windows were invisible from outside), and small loose source islands only an occupant sees
+are dropped (`drop_source_shards`). The full re-run against the previous numbers left every car equal or better
+except the Lithe S, crumbs 0.10 -> 0.11 (one ray in 140,000; run-to-run noise size). The ZIS-101 now passes:
+seat forward (`seat_y` -1.4) and its side window tucked under the top's panel, leaks 0.01 / crumbs 0 / QA 367
+(was 0.24 / 0.58 / 489).
+
 ### The starter car: status (Dec 9)
 
 Interior audit passes: `INTERIOR_AUDIT leaks=0.91 crumbs=0.01` (limit 1.0 / 0.5; was 1.92 / 0.05). Three generic
@@ -125,15 +136,15 @@ Run the tests on Roblox's servers without Studio: publish, then POST
 
 ## Next steps, in order
 
-1. Replace the liner's visible pillars with real trim pieces (see above), finish debadging, then convert the
-   remaining cars class by class (all downloaded, see `docs/CAR_CANDIDATES.md`; Economy first).
+1. Cars are all converted (see "All cars: status"). Known small items: the starter's footwell slit and
+   rear-window hairline, and magenta through some rear spokes in the outside QA (wheel houses end at the axle).
 2. Verify v3 in Studio (README "Studio checklist (v3)", then "Studio checklist (menu)"), on PC, a gamepad and
    the phone emulator. Later: rim style meshes (only the rim colour shows now), a roundabout exit card.
 3. Verify Phase 2 in Studio (README checklist). Then the optional passenger behaviour modules in
    `ServerScriptService/PassengerBehaviors/` (hooks `OnPickup`, `OnTick`, `OnDropoff`; TripService runs without them).
 4. The city map is built from the Kenney and KayKit City Pack bundles (all CC0; README "City map"). Still to do:
    the J-Toastie and dreamdev bundles (Poly Pizza needs an API key or the owner's download; their CC BY models
-   need `credit_name` in `city.json`), Downtown's skytrain, bank and mall plaza, Old Town's canal, bridges,
-   planes at the airport. Traffic and police use converted bodies (`TrafficConfig.Bodies`, `PoliceConfig.Body`).
+   need `credit_name` in `city.json`). Downtown's skytrain, the bank and mall plaza, Old Town's canal and bridges
+   and the parked airliners are built (`build_landmarks.py`, `MapBuilder`). Traffic and police use converted bodies (`TrafficConfig.Bodies`, `PoliceConfig.Body`).
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.
