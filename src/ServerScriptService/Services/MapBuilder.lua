@@ -1,21 +1,29 @@
 --!nonstrict
 -- MapBuilder (ModuleScript) — ServerScriptService/Services/MapBuilder
--- Phase 1 GREYBOX city built from code, for tuning driving, cameras and GPS.
--- Replaced district by district with Blender art later; the road graph format stays.
+-- The city, built from code: roads and the road graph, plus the converted city models
+-- (ServerStorage.CityModels, see ModelLibrary) placed per district. Any model that did not load
+-- falls back to a greybox box, so the map always builds.
 --
 -- Layout (studs, +X east, -Z north):
---   6x6 block grid (Downtown/Old Town test) centred on 0,0 — 4-lane avenues (56 wide)
+--   6x6 block grid centred on 0,0 — 4-lane avenues (56 wide): Neon Market (north-west shops),
+--   Old Town (south-west terraces), Downtown (east: towers in the core, offices outside)
 --   Surge Hub on block (3,2), NE of centre
 --   6-lane ring road at ±1500, linked to the grid by 4 connectors
 --   Elevated, hilly 6-lane expressway loop east of the ring (speed testing)
 --   One-way roundabouts (counter-clockwise, right-hand traffic) at ring E, S and W
---   Curved 4-lane coast road south of the ring, beach and sea; bendy 2-lane outskirts road west
+--   Curved 4-lane coast road south of the ring: villas, palms, beach, pier and sea
+--   Airport north of the ring: kerb loop, terminal, control tower, hangars, apron and runway
+--   Bendy 2-lane outskirts road west
 --   2 park blocks; Terrain grass + distant hills (Highlands mood)
 -- Also publishes ReplicatedStorage.MapShapes (buildings, parks, water footprints) for the minimap.
 
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local CollectionService = game:GetService("CollectionService")
+
+local CityParts = require(ReplicatedStorage.Shared.CityParts)
+local Districts = require(ReplicatedStorage.Shared.Districts)
 
 local MapBuilder = {}
 
@@ -209,7 +217,136 @@ local function streetLamp(pos: Vector3, facing: Vector3)
 	light.Parent = head
 end
 
+-- City models (blender/scripts/city.json, loaded by ModelLibrary into ServerStorage.CityModels).
+-- Each faces -Z with its pivot on its ground centre. A missing model falls back to the greybox.
+local SETS = {
+	tower = { "Tower_A", "Tower_B", "Tower_C", "Tower_D", "Tower_E" },
+	office = { "Office_I", "Office_J", "Office_L", "Office_M", "Office_N" },
+	shop = { "Shop_A", "Shop_B", "Shop_C", "Shop_D", "Shop_E", "Shop_F", "Shop_G", "Shop_H", "Shop_K" },
+	row = { "Row_A", "Row_B", "Row_C", "Row_D", "Row_E", "Row_F", "Row_G", "Row_H" },
+	villa = { "Villa_B", "Villa_D", "Villa_F", "Villa_K", "Villa_N", "Villa_P", "Villa_Q", "Villa_T" },
+	works = { "Works_A", "Works_H", "Works_L", "Works_O", "Works_S" },
+}
+-- Roles that make a building's solid mass; awnings, canopies and roof overhangs (Trim, Accent,
+-- Roof, Plant) stay outside its collider, so a car on the pavement drives under them.
+local MASS = { Wall = true, Brick = true, Paint = true, Dark = true, Glass = true }
+
+type Template = { Model: Model, Lo: Vector3, Hi: Vector3, MassLo: Vector3, MassHi: Vector3 }
+local templates: { [string]: Template | false } = {}
+
+-- A model and its extents in its own frame (pivot space): all parts, and the solid mass.
+local function template(name: string): Template?
+	local t = templates[name]
+	if t == nil then
+		local lib = ServerStorage:FindFirstChild("CityModels")
+		local m = lib and lib:FindFirstChild(name)
+		t = false
+		if m and m:IsA("Model") then
+			local big = Vector3.one * math.huge
+			local lo, hi, mlo, mhi = big, -big, big, -big
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					local mass = MASS[CityParts.Role(p.Name)]
+					for _, s in { -1, 1 } do
+						for _, u in { -1, 1 } do
+							for _, v in { -1, 1 } do
+								local c = m.WorldPivot:PointToObjectSpace(p.CFrame * (p.Size / 2 * Vector3.new(s, u, v)))
+								lo, hi = lo:Min(c), hi:Max(c)
+								if mass then
+									mlo, mhi = mlo:Min(c), mhi:Max(c)
+								end
+							end
+						end
+					end
+				end
+			end
+			if lo.X < hi.X then
+				if mlo.X > mhi.X then -- no solid roles (a prop): the whole box
+					mlo, mhi = lo, hi
+				end
+				t = { Model = m, Lo = lo, Hi = hi, MassLo = mlo, MassHi = mhi }
+			end
+		end
+		templates[name] = t
+	end
+	return t or nil
+end
+
+-- Places model `name` so the middle of its front edge sits at `front`, facing `facing`
+-- (flat, unit), coloured for `palette`. Adds one invisible box collider round its solid mass and
+-- its minimap footprint. Returns the model and its width (along the street) and depth.
+local function placeModel(name: string, palette: string, front: Vector3, facing: Vector3, parent: Instance?): (Model?, number, number)
+	local t = template(name)
+	if not t then
+		return nil, 0, 0
+	end
+	local m = t.Model:Clone()
+	local cf = CFrame.lookAt(front, front + facing) * CFrame.new(-(t.Lo.X + t.Hi.X) / 2, 0, -t.Lo.Z)
+	m:PivotTo(cf)
+	CityParts.Apply(m, palette, rng)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- streams in whole, never half a building
+	local size = t.MassHi - t.MassLo
+	local mid = (t.MassLo + t.MassHi) / 2
+	local box = part(m, {
+		Name = "Collider",
+		Size = Vector3.new(size.X, t.Hi.Y, size.Z),
+		CFrame = cf * CFrame.new(mid.X, t.Hi.Y / 2, mid.Z),
+		Transparency = 1,
+		CastShadow = false,
+	})
+	box.CanTouch = false
+	m.Parent = parent or folders.Buildings
+	local w, d = t.Hi.X - t.Lo.X, t.Hi.Z - t.Lo.Z
+	local right = Vector3.new(-facing.Z, 0, facing.X)
+	local centre = cf * Vector3.new((t.Lo.X + t.Hi.X) / 2, 0, (t.Lo.Z + t.Hi.Z) / 2)
+	shape("Building", centre, math.abs(right.X) * w + math.abs(facing.X) * d, math.abs(right.Z) * w + math.abs(facing.Z) * d)
+	return m, w, d
+end
+
+-- A prop model (no collider, no footprint): trees and palms, turned and sized at random.
+local function placeProp(name: string, palette: string, pos: Vector3, scale: number): boolean
+	local t = template(name)
+	if not t then
+		return false
+	end
+	local m = t.Model:Clone()
+	m:PivotTo(CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0))
+	m:ScaleTo(scale)
+	CityParts.Apply(m, palette, rng)
+	m.Parent = folders.Props
+	return true
+end
+
+-- Fills the line a->b with models from `set`, fronts on the line, facing `facing`, `gap0..gap1`
+-- apart, the row centred on the line. Returns the deepest model placed (0 if none fits).
+local function fillRow(a: Vector3, b: Vector3, facing: Vector3, set: { string }, palette: string, gap0: number, gap1: number): number
+	local len, dir = (b - a).Magnitude, (b - a).Unit
+	local picks, used, misses, last = {}, 0, 0, nil
+	while misses < 12 do
+		local name = set[rng:NextInteger(1, #set)]
+		local t = template(name)
+		local gap = if #picks > 0 then rng:NextNumber(gap0, gap1) else 0
+		if not t or name == last or used + gap + (t.Hi.X - t.Lo.X) > len then
+			misses += 1
+			continue
+		end
+		local w = t.Hi.X - t.Lo.X
+		table.insert(picks, { name, used + gap + w / 2 })
+		used += gap + w
+		last, misses = name, 0
+	end
+	local depth, start = 0, (len - used) / 2
+	for _, pick in picks do
+		local _, _, d = placeModel(pick[1], palette, a + dir * (start + pick[2]), facing)
+		depth = math.max(depth, d)
+	end
+	return depth
+end
+
 local function tree(pos: Vector3)
+	if placeProp("Tree", "nature", pos, rng:NextNumber(0.85, 1.2)) then
+		return
+	end
 	local h = rng:NextNumber(7, 10)
 	decor(part(folders.Props, { Size = Vector3.new(1.2, h, 1.2), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)), Color = C.trunk }))
 	local d = rng:NextNumber(9, 13)
@@ -281,6 +418,19 @@ end
 
 local HUB_BLOCK = { 3, 2 }
 
+-- One anchor per district (Shared/Districts): the grid splits into Neon Market (north-west),
+-- Old Town (south-west) and Downtown (east); the Hub block and the expressway loop override by
+-- radius; Airport (north) and Coast (south) take everything past the ring on their side.
+local ANCHORS: { Districts.Anchor } = {
+	{ Id = "surge_hub", Position = blockCenter(HUB_BLOCK[1], HUB_BLOCK[2]), Radius = 150 },
+	{ Id = "downtown", Position = Vector3.new(450, ROAD_Y, 0) },
+	{ Id = "neon_market", Position = Vector3.new(-450, ROAD_Y, -350) },
+	{ Id = "old_town", Position = Vector3.new(-450, ROAD_Y, 350) },
+	{ Id = "expressway", Position = Vector3.new(2300, ROAD_Y, -700), Radius = 850 },
+	{ Id = "airport", Position = Vector3.new(0, ROAD_Y, -2200) },
+	{ Id = "coast", Position = Vector3.new(0, ROAD_Y, 2000) },
+}
+
 local function buildHub(c: Vector3)
 	-- Pavilion with brand sign
 	local pav = part(folders.Buildings, {
@@ -328,6 +478,35 @@ local function buildHub(c: Vector3)
 	for x = -60, 60, 30 do
 		tree(c + Vector3.new(x, 0, 100))
 	end
+end
+
+-- A city block's buildings: rows facing all four streets, set back from the kerb; the north and
+-- south rows run the full width, the east and west rows fit between them. The district (the same
+-- rule as Shared/Districts) picks the models and their colours.
+-- kerb to building front: clears street trees (5 in), lamp arms and riders walking off (TripService
+-- KERB_OUT 4.5 + Riders.Leave 10)
+local SETBACK = 16
+local function fillBlock(c: Vector3)
+	local district = Districts.At(c, ANCHORS)
+	local set, gap0, gap1
+	if district == "neon_market" then
+		set, gap0, gap1 = SETS.shop, 0.5, 3
+	elseif district == "old_town" then
+		set, gap0, gap1 = SETS.row, 0.3, 0.3 -- terraces: wall to wall
+	elseif math.max(math.abs(c.X), math.abs(c.Z)) < PITCH * 2 then
+		set, gap0, gap1 = SETS.tower, 8, 16 -- the downtown core
+	else
+		set, gap0, gap1 = SETS.office, 4, 10
+	end
+	local h = BLOCK / 2 - SETBACK
+	local function at(x: number, z: number): Vector3
+		return Vector3.new(c.X + x, WALK_Y, c.Z + z)
+	end
+	local dN = fillRow(at(-h, -h), at(h, -h), Vector3.new(0, 0, -1), set, district, gap0, gap1)
+	local dS = fillRow(at(-h, h), at(h, h), Vector3.new(0, 0, 1), set, district, gap0, gap1)
+	local z0, z1 = -h + dN + 4, h - dS - 4
+	fillRow(at(h, z0), at(h, z1), Vector3.new(1, 0, 0), set, district, gap0, gap1)
+	fillRow(at(-h, z0), at(-h, z1), Vector3.new(-1, 0, 0), set, district, gap0, gap1)
 end
 
 local function buildGrid()
@@ -385,7 +564,9 @@ local function buildGrid()
 					tree(c + Vector3.new(rng:NextNumber(-100, 100), 0, rng:NextNumber(-100, 100)))
 				end
 				shape("Park", c, BLOCK - 16, BLOCK - 16)
-			else
+			elseif template(SETS.row[1]) then
+				fillBlock(c)
+			else -- greybox: the city models did not load
 				local dist = math.max(math.abs(c.X), math.abs(c.Z)) / HALF
 				local style, hMin, hMax
 				if dist < 0.45 then
@@ -403,7 +584,9 @@ local function buildGrid()
 						end
 					end
 				end
-				for k = -2, 2 do
+			end
+			if not (bi == HUB_BLOCK[1] and bj == HUB_BLOCK[2]) and not PARK_BLOCKS[bi .. "_" .. bj] then
+				for k = -2, 2 do -- street trees
 					local o = k * 48
 					tree(c + Vector3.new(o, 0, -BLOCK / 2 + 5))
 					tree(c + Vector3.new(o, 0, BLOCK / 2 - 5))
@@ -589,6 +772,68 @@ end
 
 -- 4-lane coast road: leaves the ring at SW, follows the shore, rejoins at SE; a link road
 -- runs from the south roundabout to its middle.
+-- Along the coast road (node ids west to east): villas on the land side facing the road, palms
+-- on the beach side, and the pier with a ramp up from the road.
+local PIER_X = 420
+local function buildCoastside(ids: { string })
+	local roadHalf = 2 * LANE -- the coast road is 2 lanes each way
+	local pierRoadZ
+	for i = 1, #ids - 1 do
+		local a, b = graphNodes[ids[i]].Pos, graphNodes[ids[i + 1]].Pos
+		local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z).Unit
+		if (a.X - PIER_X) * (b.X - PIER_X) <= 0 and a.X ~= b.X then
+			pierRoadZ = a.Z + (b.Z - a.Z) * (PIER_X - a.X) / (b.X - a.X)
+		end
+		if math.abs(dir.X) < 0.8 then
+			continue -- the bends down from the ring: no room between them and the ring road
+		end
+		local land = Vector3.new(dir.Z, 0, -dir.X)
+		if land.Z > 0 then
+			land = -land
+		end
+		local mid = Vector3.new((a.X + b.X) / 2, 0, (a.Z + b.Z) / 2)
+		if math.abs(mid.X) > 90 then -- clear of the link road up to the ring at x = 0
+			-- inset 15 at each end: on the inside of a bend the next segment's row turns towards this one
+			local off = land * (roadHalf + 18)
+			local from, to = Vector3.new(a.X, 0, a.Z) + off + dir * 15, Vector3.new(b.X, 0, b.Z) + off - dir * 15
+			fillRow(from, to, -land, SETS.villa, "coast", 14, 30)
+		end
+		for _, t in { 0.2, 0.6 } do
+			local p = a:Lerp(b, t) - land * (roadHalf + 12)
+			if math.abs(p.X - PIER_X) > 30 then
+				placeProp("Palm", "nature", Vector3.new(p.X, 0, p.Z), rng:NextNumber(0.9, 1.15))
+			end
+		end
+	end
+	local pier = template("Pier")
+	if not (pier and pierRoadZ) then
+		return
+	end
+	-- the pier's land end on the beach, deck (top 6) running out to sea (+Z)
+	local landEnd = Vector3.new(PIER_X, 0, SEA_Z - 60)
+	local m = pier.Model:Clone()
+	local seaward = if pier.Lo.Z + pier.Hi.Z > 0 then 0 else math.pi -- deck must run to +Z
+	m:PivotTo(CFrame.new(landEnd) * CFrame.Angles(0, seaward, 0))
+	CityParts.Apply(m, "coast", rng)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	m.Parent = folders.Props
+	local box, size = m:GetBoundingBox()
+	local deckTop, width, length = 6, size.X, size.Z
+	local centre = Vector3.new(box.Position.X, 0, box.Position.Z)
+	-- the mesh has no collision: an invisible deck and two railings to drive on and stay on
+	part(m, { Name = "Deck", Size = Vector3.new(width, 1.2, length), CFrame = CFrame.new(centre + Vector3.new(0, deckTop - 0.6, 0)), Transparency = 1 })
+	for _, s in { -1, 1 } do
+		part(m, {
+			Name = "Rail",
+			Size = Vector3.new(1, 4, length),
+			CFrame = CFrame.new(centre + Vector3.new(s * (width / 2 - 0.5), deckTop + 2, 0)),
+			Transparency = 1,
+		})
+	end
+	slab(folders.Roads, Vector3.new(PIER_X, ROAD_Y, pierRoadZ + roadHalf - 1), Vector3.new(PIER_X, deckTop, landEnd.Z), width, 1.2, C.concrete, 0, Enum.Material.Concrete)
+	shape("Building", centre, width, length)
+end
+
 local function buildCoast()
 	local ids = curvedRoad("c_", "r_SW", {
 		Vector3.new(-1460, ROAD_Y, 1760),
@@ -610,6 +855,7 @@ local function buildCoast()
 	local dir = (b - a).Unit
 	road(a + dir * half("r_S"), b - dir * half(best), 2)
 	link("r_S", best)
+	buildCoastside(ids)
 end
 
 -- 2-lane country road with S-bends: west roundabout out to the hills and back to the ring at NW.
@@ -622,6 +868,56 @@ local function buildOutskirts()
 		Vector3.new(-2380, ROAD_Y, -1010),
 		Vector3.new(-1950, ROAD_Y, -1330),
 	}, "r_NW", 1, 150)
+end
+
+-- Airport north of the ring: a road up from r_N to a kerb loop in front of the terminal, the
+-- control tower, hangars and works on the apron, and the runway beyond.
+local function buildAirport()
+	local nodes = {
+		a_1 = Vector3.new(0, ROAD_Y, -1880),
+		a_SW = Vector3.new(-260, ROAD_Y, -1880),
+		a_SE = Vector3.new(260, ROAD_Y, -1880),
+		a_NW = Vector3.new(-260, ROAD_Y, -2120),
+		a_NE = Vector3.new(260, ROAD_Y, -2120),
+	}
+	for id, pos in nodes do
+		addNode(id, pos, GRID_ROAD)
+		junction(pos, GRID_ROAD)
+	end
+	for _, pair in { { "r_N", "a_1" }, { "a_1", "a_SW" }, { "a_1", "a_SE" }, { "a_SW", "a_NW" }, { "a_SE", "a_NE" }, { "a_NW", "a_NE" } } do
+		local a, b = graphNodes[pair[1]].Pos, graphNodes[pair[2]].Pos
+		local dir = (b - a).Unit
+		road(a + dir * half(pair[1]), b - dir * half(pair[2]), 2)
+		link(pair[1], pair[2])
+	end
+	local kerb = -2120 - GRID_ROAD / 2 -- north edge of the kerb road
+	-- forecourt pavement and the airside apron (top at road height: drivable)
+	part(folders.Blocks, { Size = Vector3.new(420, 1.2, 150), CFrame = CFrame.new(0, WALK_Y - 0.6, kerb - 75), Color = C.sidewalk, Material = Enum.Material.Concrete })
+	part(folders.Blocks, { Size = Vector3.new(1700, 1, 300), CFrame = CFrame.new(0, ROAD_Y - 0.5, -2440), Color = C.concreteDark, Material = Enum.Material.Concrete })
+	-- runway with centreline dashes and threshold bars
+	part(folders.Roads, { Size = Vector3.new(2200, 1, 120), CFrame = CFrame.new(700, ROAD_Y - 0.5, -2660), Color = C.asphalt, Material = Enum.Material.Asphalt })
+	for x = -300, 1700, 80 do
+		decor(part(folders.Markings, { Size = Vector3.new(40, 0.06, 2), CFrame = CFrame.new(x, ROAD_Y + 0.03, -2660), Color = C.lane }))
+	end
+	for _, x in { -380, 1780 } do
+		for z = -2710, -2610, 10 do
+			decor(part(folders.Markings, { Size = Vector3.new(30, 0.06, 4), CFrame = CFrame.new(x, ROAD_Y + 0.03, z), Color = C.lane }))
+		end
+	end
+	local terminal = placeModel("Terminal", "airport", Vector3.new(0, WALK_Y, kerb - 2), Vector3.new(0, 0, 1))
+	if terminal then
+		local band = terminal:FindFirstChild("Accent")
+		if band and band:IsA("BasePart") then
+			sign(band, Enum.NormalId.Front, "SURGE CITY AIRPORT", C.graphite, C.yellow)
+		end
+	end
+	-- on the grass (y 0): the tower by the kerb; hangars and works backing onto the apron's south
+	-- edge, doors to the runway
+	placeModel("ControlTower", "airport", Vector3.new(330, 0, kerb - 10), Vector3.new(0, 0, 1))
+	local apronSouth = -2290
+	placeModel("Hangar_I", "airport", Vector3.new(-480, 0, apronSouth), Vector3.new(0, 0, -1))
+	placeModel("Hangar_J", "airport", Vector3.new(-595, 0, apronSouth), Vector3.new(0, 0, -1))
+	fillRow(Vector3.new(420, 0, apronSouth), Vector3.new(840, 0, apronSouth), Vector3.new(0, 0, -1), SETS.works, "airport", 10, 16)
 end
 
 local function buildTerrain()
@@ -647,28 +943,21 @@ local function buildTerrain()
 	shape("Water", Vector3.new(0, 0, SEA_Z + seaDepth / 2), 6400, seaDepth)
 end
 
--- Greybox districts (Shared/Districts): one invisible anchor per district. The grid splits
--- along its diagonal into Downtown (north-east, towers) and Old Town (south-west, brick);
--- the Hub block and the expressway loop override by radius. The real map replaces these.
+-- District anchors (Shared/Districts): one invisible part per entry of ANCHORS.
 local function buildDistrictAnchors(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "Districts"
 	folder.Parent = parent
-	for _, a in {
-		{ "surge_hub", blockCenter(HUB_BLOCK[1], HUB_BLOCK[2]), 150 },
-		{ "downtown", Vector3.new(0, ROAD_Y, 0) },
-		{ "old_town", Vector3.new(-PITCH * 1.5, ROAD_Y, PITCH * 1.5) },
-		{ "expressway", Vector3.new(2300, ROAD_Y, -700), 850 },
-	} do
+	for _, a in ANCHORS do
 		local p = decor(part(folder, {
-			Name = "Anchor_" .. a[1],
+			Name = "Anchor_" .. a.Id,
 			Size = Vector3.new(4, 4, 4),
-			CFrame = CFrame.new(a[2]),
+			CFrame = CFrame.new(a.Position),
 			Transparency = 1,
 		}))
-		p:SetAttribute("DistrictId", a[1])
-		if a[3] then
-			p:SetAttribute("Radius", a[3])
+		p:SetAttribute("DistrictId", a.Id)
+		if a.Radius then
+			p:SetAttribute("Radius", a.Radius)
 		end
 		CollectionService:AddTag(p, "DistrictAnchor")
 	end
@@ -765,6 +1054,7 @@ function MapBuilder.Build()
 	buildExpressway()
 	buildCoast()
 	buildOutskirts()
+	buildAirport()
 	for id in RB do
 		roundaboutGraph(id)
 	end

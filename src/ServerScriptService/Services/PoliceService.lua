@@ -11,7 +11,7 @@
 --   * Busted: slower than BustMaxSpeed within BustRadius of any police car for BustSeconds.
 --     TripService.Bust ends the job: no fare, no other penalty.
 -- Player attributes for the HUD: Heat (0 = no chase), PoliceSeen (bool).
--- Placeholder bodies (Shared/BoxCar), anchored and moved every Heartbeat. Chasing cars play the
+-- Bodies from Shared/BoxCar (the converted PoliceConfig.Body), anchored and moved every Heartbeat. Chasing cars play the
 -- siren (PoliceConfig.Siren, 3D, each at its own point of the wail so they don't drone in unison).
 
 local Players = game:GetService("Players")
@@ -92,7 +92,7 @@ local function canSee(from: Vector3, to: Vector3): boolean
 end
 
 local function newCar(pos: Vector3, dir: Vector3, siren: boolean?)
-	local model = BoxCar.Build("Police", RED, true)
+	local model = BoxCar.Build("Police", RED, true, P.Body)
 	model:PivotTo(CFrame.lookAt(pos, pos + dir))
 	if siren then
 		local s = Instance.new("Sound")

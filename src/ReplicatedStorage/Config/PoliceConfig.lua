@@ -27,4 +27,5 @@ return {
 	-- Siren on every chasing car (roadblocks stay quiet). An original wail made by
 	-- tools/make_siren.py, uploaded to the owner's account. Heard up to MaxDistance studs.
 	Siren = { Id = "rbxassetid://116534314214986", Volume = 0.5, MinDistance = 40, MaxDistance = 700 },
+	Body = "PolicePhoenix", -- converted model (ReplicatedStorage.Bodies, see ModelLibrary); a box car until it loads
 }

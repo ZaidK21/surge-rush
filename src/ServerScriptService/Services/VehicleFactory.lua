@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local VehicleConfig = require(ReplicatedStorage.Config.VehicleConfig)
 local InteriorThemes = require(ReplicatedStorage.Config.InteriorThemes)
+local CarParts = require(ReplicatedStorage.Shared.CarParts)
 
 local VehicleFactory = {}
 
@@ -310,85 +311,17 @@ local function rigImported(model: Model, template: Model, stats): BasePart
 	end
 
 	-- Colours come from code (so paint variants are a config change, not a re-import)
-	local paint = stats.DefaultPaint or DEFAULT_PAINT
-	local colours = {
-		Shell = { paint, Enum.Material.SmoothPlastic },
-		Trim = { TRIM, Enum.Material.SmoothPlastic },
-		Interior = { Color3.fromHex("1E2023"), Enum.Material.SmoothPlastic },
-		Glass = { Color3.fromHex("1B232C"), Enum.Material.Glass, 0.25 },
-		DashScreen = { Color3.fromHex("0E1013"), Enum.Material.SmoothPlastic },
-		SteeringWheel = { TRIM, Enum.Material.SmoothPlastic },
-		Light_Head_L = { HEAD, Enum.Material.Neon },
-		Light_Head_R = { HEAD, Enum.Material.Neon },
-		Light_Tail_L = { TAIL, Enum.Material.Neon },
-		Light_Tail_R = { TAIL, Enum.Material.Neon },
-		Chrome = { Color3.fromHex("D9DCE1"), Enum.Material.Metal },
-		Plate = { Color3.fromHex("F2EFEA"), Enum.Material.SmoothPlastic },
-		GrilleBars = { Color3.fromHex("D3D6DB"), Enum.Material.Metal },
-		InteriorAccent = { Color3.fromHex("5C3424"), Enum.Material.Leather },
-		Headliner = { Color3.fromHex("3A3D42"), Enum.Material.Fabric },
-		InteriorTrim = { Color3.fromHex("AEB3BA"), Enum.Material.Metal },
-		GaugeNeedles = { Color3.fromHex("F2A33A"), Enum.Material.Neon },
-		SteeringWheel_Badge = { Color3.fromHex("F2A33A"), Enum.Material.Neon },
-		DomeLight = { Color3.fromHex("FFF4DE"), Enum.Material.Neon },
-		PhoneScreen = { Color3.fromHex("0E1013"), Enum.Material.SmoothPlastic },
-		RoofSign = { Color3.fromHex("F2EFEA"), Enum.Material.SmoothPlastic },
-		RoofSignLight = { Color3.fromHex("F2A33A"), Enum.Material.Neon },
-		PianoBlack = { Color3.fromHex("0E1013"), Enum.Material.Glass },
-		HazardButton = { Color3.fromHex("D8443A"), Enum.Material.Neon },
-		AmbientLight = { Color3.fromHex("CFE3FF"), Enum.Material.Neon },
-		ClusterScreen = { Color3.fromHex("0E1013"), Enum.Material.SmoothPlastic },
-		PassengerScreen = { Color3.fromHex("0E1013"), Enum.Material.SmoothPlastic },
-		SteeringWheel_Leather = { Color3.fromHex("5C3424"), Enum.Material.Leather },
-		SteeringWheel_Chrome = { Color3.fromHex("C9CDD3"), Enum.Material.Metal },
-		SteeringWheel_Dark = { Color3.fromHex("1E2023"), Enum.Material.Leather },
-		SteeringWheel_Piano = { Color3.fromHex("0A0B0D"), Enum.Material.Glass },
-		Carpet = { Color3.fromHex("2A2624"), Enum.Material.Carpet },
-		HeadLens_L = { Color3.fromHex("2A3038"), Enum.Material.Glass, 0.45 },
-		HeadLens_R = { Color3.fromHex("2A3038"), Enum.Material.Glass, 0.45 },
-		TailLens_L = { Color3.fromHex("7A1C18"), Enum.Material.Glass, 0.3 },
-		TailLens_R = { Color3.fromHex("7A1C18"), Enum.Material.Glass, 0.3 },
-		DoorSkin = { Color3.fromHex("2E3238"), Enum.Material.Fabric },
-	}
-	local wheelParts = {
-		Rim = { RIM, Enum.Material.Metal },
-		Barrel = { Color3.fromHex("3B3F46"), Enum.Material.Metal },
-		Disc = { Color3.fromHex("8A8F94"), Enum.Material.Metal },
-	}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d ~= body then
-			local spec = colours[d.Name]
-			if not spec then
-				-- a mesh over the 20k-triangle MeshPart limit is exported as Shell, Shell_2, Shell_3...
-				local base = string.match(d.Name, "^(.-)_%d+$")
-				spec = base and colours[base]
-			end
-			if not spec and string.match(d.Name, "^Wheel_%u%u$") then
-				spec = { TIRE, Enum.Material.SmoothPlastic }
-			elseif not spec then
-				local suffix = string.match(d.Name, "^Wheel_%u%u_(%a+)$")
-				spec = suffix and wheelParts[suffix]
-			end
-			if spec then
-				d.Color = spec[1]
-				d.Material = spec[2]
-				d.Transparency = spec[3] or d.Transparency
-				if d:IsA("MeshPart") then
-					d.TextureID = ""
-				end
-			end
-		end
-	end
+	CarParts.Apply(model, stats.DefaultPaint or DEFAULT_PAINT, body)
 
 	-- Interior theme (VehicleConfig.InteriorTheme): recolour upholstery, dash, carpet, wheel...
 	local theme = stats.InteriorTheme and InteriorThemes[stats.InteriorTheme]
 	if theme then
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
-				local c = theme[d.Name]
-				if c == nil then
-					local base = string.match(d.Name, "^(.-)_%d+$") -- split MeshParts (Interior_2...)
-					c = base and theme[base]
+				local base = string.match(d.Name, "^(.-)_%d+$") or d.Name -- split MeshParts (Interior_2...)
+				local c = theme[d.Name] or theme[base]
+				if c == nil and base == "InteriorSecondary" then
+					c = theme.InteriorAccent -- as the preview renders it
 				end
 				if typeof(c) == "Color3" then
 					d.Color = c

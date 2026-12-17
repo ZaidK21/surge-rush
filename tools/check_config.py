@@ -1,7 +1,7 @@
 # Cross-checks the Luau config files without Roblox: every id that one config points at
 # must exist in another, and prices/EXP must match the pacing model.
 #   python3 tools/check_config.py        (exit code 1 on any problem)
-import os, re, sys, importlib.util, io, contextlib
+import os, re, sys, importlib.util, io, contextlib, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = os.path.join(ROOT, "src", "ReplicatedStorage", "Config")
@@ -119,6 +119,13 @@ if pay_cfg != pacing.PAYOUT:
 cash_cfg = [int(x) for x in re.findall(r'RankUpCash = (\d+)', rank_src)]
 if cash_cfg != pacing.RANKUP_CASH:
     err(f"RankConfig RankUpCash {cash_cfg} != pacing.py {pacing.RANKUP_CASH}")
+
+# credits and model ids must match the game (both files are generated)
+for tool in ("make_credits.py", "upload_models.py"):
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), tool), "--check"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        err(f"{tool} --check: {(r.stdout + r.stderr).strip()}")
 
 print(f"vehicles {len(vehicles)}, cosmetics {len(cosmetics)}, passes {len(passes)}, products {len(products)}")
 if errors:

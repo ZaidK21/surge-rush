@@ -250,7 +250,11 @@ local function paintTabs()
 end
 
 -- ── Settings panel ───────────────────────────────────────────────────────────
+local creditsClose: (() -> ())? = nil -- the Credits card, opened from Settings
 local function closeSettings()
+	if creditsClose then
+		creditsClose()
+	end
 	if settings and settings.open then
 		settings.open = false
 		settings.frame.Visible = false
@@ -303,7 +307,24 @@ local function fillSettings(panel: Frame): GuiObject?
 		end
 		first = first or control
 	end
-	return first
+	local line = Kit.make("Frame", { Parent = panel, LayoutOrder = #SettingsSchema.Rows + 1, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54) })
+	Kit.make("Frame", { Parent = line, Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Theme.OffWhite, BackgroundTransparency = Theme.LineT,
+		BorderSizePixel = 0 })
+	Kit.label("Credits", 17, { Parent = line, FontFace = Theme.Medium, Size = UDim2.new(0.45, 0, 1, 0), TextWrapped = false })
+	local view = Kit.button("View", false, { Parent = line, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.fromOffset(110, 40) })
+	Kit.click(view, function()
+		if creditsClose then
+			return
+		end
+		creditsClose = require(UI.Menu.Credits)(canvas, compact, function()
+			creditsClose = nil
+			if Kit.Mode == "Gamepad" and view.Parent then
+				GuiService.SelectedObject = view
+			end
+		end)
+	end, "Tab")
+	return first or view
 end
 
 local function openSettings()
@@ -395,8 +416,12 @@ local function onKey(_, state, input)
 	end
 	if settings and settings.open then
 		if action == "Back" then
-			closeSettings()
-			focusPage()
+			if creditsClose then
+				creditsClose()
+			else
+				closeSettings()
+				focusPage()
+			end
 		end
 		return Enum.ContextActionResult.Sink
 	end

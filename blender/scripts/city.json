@@ -1,0 +1,292 @@
+{
+  "_about": "City Pack models converted by convert_city.py. kits: where a kit's files are, its units-to-studs scale (a storey about 13 studs), the side its fronts face, how its colours map to roles. models: name -> kit, file (without extension) and the district use. Only CC0 kits so far (Kenney City Kit, KayKit City Builder Bits); credits: tools/make_credits.py.",
+  "kits": {
+    "kenney-commercial": {
+      "pack": "Kenney",
+      "dir": "City Kit by Kenney/city-kit-commercial/Models/GLB format",
+      "ext": ".glb",
+      "scale": 32,
+      "front": "+Y"
+    },
+    "kenney-industrial": {
+      "pack": "Kenney",
+      "dir": "City Kit by Kenney/city-kit-industrial/Models/GLB format",
+      "ext": ".glb",
+      "scale": 32,
+      "front": "+Y"
+    },
+    "kenney-suburban": {
+      "pack": "Kenney",
+      "dir": "City Kit by Kenney/city-kit-suburban/Models/GLB format",
+      "ext": ".glb",
+      "scale": 32,
+      "front": "+Y",
+      "green_roofs": true
+    },
+    "kaykit": {
+      "pack": "Kay Lousberg",
+      "dir": "City Builder Bits by Kay Lousberg/addons/kaykit_city_builder_bits/Assets/gltf",
+      "ext": ".gltf",
+      "scale": 23,
+      "front": "-Y",
+      "cells": {
+        "_about": "citybits_texture.png is 8 x 4 cells, each one colour as a vertical gradient: a face's role comes from its cell (rows from the top), not from the shade under it",
+        "cols": 8,
+        "rows": 4,
+        "roles": [
+          "Dark",
+          "Wall",
+          "Trim",
+          "Trim",
+          "Dark",
+          "Brick",
+          "Brick",
+          "Paint",
+          "Glass",
+          "Glass",
+          "Paint",
+          "Paint",
+          "Accent",
+          "Wall",
+          "Trim",
+          "Dark",
+          "Accent",
+          "Accent",
+          "Paint",
+          "Paint",
+          "Trim",
+          "Wall",
+          "Accent",
+          "Brick",
+          "Glass",
+          "Glass",
+          "Accent",
+          "Trim",
+          "Trim",
+          "Trim",
+          "Trim",
+          "Trim"
+        ]
+      }
+    }
+  },
+  "models": {
+    "Tower_A": {
+      "kit": "kenney-commercial",
+      "file": "building-skyscraper-a",
+      "use": "downtown"
+    },
+    "Tower_B": {
+      "kit": "kenney-commercial",
+      "file": "building-skyscraper-b",
+      "use": "downtown"
+    },
+    "Tower_C": {
+      "kit": "kenney-commercial",
+      "file": "building-skyscraper-c",
+      "use": "downtown"
+    },
+    "Tower_D": {
+      "kit": "kenney-commercial",
+      "file": "building-skyscraper-d",
+      "use": "downtown"
+    },
+    "Tower_E": {
+      "kit": "kenney-commercial",
+      "file": "building-skyscraper-e",
+      "use": "downtown"
+    },
+    "Office_I": {
+      "kit": "kenney-commercial",
+      "file": "building-i",
+      "use": "downtown"
+    },
+    "Office_J": {
+      "kit": "kenney-commercial",
+      "file": "building-j",
+      "use": "downtown"
+    },
+    "Office_L": {
+      "kit": "kenney-commercial",
+      "file": "building-l",
+      "use": "downtown"
+    },
+    "Office_M": {
+      "kit": "kenney-commercial",
+      "file": "building-m",
+      "use": "downtown"
+    },
+    "Office_N": {
+      "kit": "kenney-commercial",
+      "file": "building-n",
+      "use": "downtown"
+    },
+    "Shop_A": {
+      "kit": "kenney-commercial",
+      "file": "building-a",
+      "use": "neon_market"
+    },
+    "Shop_B": {
+      "kit": "kenney-commercial",
+      "file": "building-b",
+      "use": "neon_market"
+    },
+    "Shop_C": {
+      "kit": "kenney-commercial",
+      "file": "building-c",
+      "use": "neon_market"
+    },
+    "Shop_D": {
+      "kit": "kenney-commercial",
+      "file": "building-d",
+      "use": "neon_market"
+    },
+    "Shop_E": {
+      "kit": "kenney-commercial",
+      "file": "building-e",
+      "use": "neon_market"
+    },
+    "Shop_F": {
+      "kit": "kenney-commercial",
+      "file": "building-f",
+      "use": "neon_market"
+    },
+    "Shop_G": {
+      "kit": "kenney-commercial",
+      "file": "building-g",
+      "use": "neon_market"
+    },
+    "Shop_H": {
+      "kit": "kenney-commercial",
+      "file": "building-h",
+      "use": "neon_market"
+    },
+    "Shop_K": {
+      "kit": "kenney-commercial",
+      "file": "building-k",
+      "use": "neon_market"
+    },
+    "Row_A": {
+      "kit": "kaykit",
+      "file": "building_A_withoutBase",
+      "use": "old_town"
+    },
+    "Row_B": {
+      "kit": "kaykit",
+      "file": "building_B_withoutBase",
+      "use": "old_town"
+    },
+    "Row_C": {
+      "kit": "kaykit",
+      "file": "building_C_withoutBase",
+      "use": "old_town"
+    },
+    "Row_D": {
+      "kit": "kaykit",
+      "file": "building_D_withoutBase",
+      "use": "old_town"
+    },
+    "Row_E": {
+      "kit": "kaykit",
+      "file": "building_E_withoutBase",
+      "use": "old_town"
+    },
+    "Row_F": {
+      "kit": "kaykit",
+      "file": "building_F_withoutBase",
+      "use": "old_town"
+    },
+    "Row_G": {
+      "kit": "kaykit",
+      "file": "building_G_withoutBase",
+      "use": "old_town"
+    },
+    "Row_H": {
+      "kit": "kaykit",
+      "file": "building_H_withoutBase",
+      "use": "old_town"
+    },
+    "Villa_B": {
+      "kit": "kenney-suburban",
+      "file": "building-type-b",
+      "use": "coast"
+    },
+    "Villa_D": {
+      "kit": "kenney-suburban",
+      "file": "building-type-d",
+      "use": "coast"
+    },
+    "Villa_F": {
+      "kit": "kenney-suburban",
+      "file": "building-type-f",
+      "use": "coast"
+    },
+    "Villa_K": {
+      "kit": "kenney-suburban",
+      "file": "building-type-k",
+      "use": "coast"
+    },
+    "Villa_N": {
+      "kit": "kenney-suburban",
+      "file": "building-type-n",
+      "use": "coast"
+    },
+    "Villa_P": {
+      "kit": "kenney-suburban",
+      "file": "building-type-p",
+      "use": "coast"
+    },
+    "Villa_Q": {
+      "kit": "kenney-suburban",
+      "file": "building-type-q",
+      "use": "coast"
+    },
+    "Villa_T": {
+      "kit": "kenney-suburban",
+      "file": "building-type-t",
+      "use": "coast"
+    },
+    "Hangar_I": {
+      "kit": "kenney-industrial",
+      "file": "building-i",
+      "use": "airport",
+      "scale": 80,
+      "_why": "a hangar must take a plane: the kit's shed scaled up 2.5x"
+    },
+    "Hangar_J": {
+      "kit": "kenney-industrial",
+      "file": "building-j",
+      "use": "airport",
+      "scale": 80,
+      "_why": "a hangar must take a plane: the kit's shed scaled up 2.5x"
+    },
+    "Works_A": {
+      "kit": "kenney-industrial",
+      "file": "building-a",
+      "use": "airport"
+    },
+    "Works_H": {
+      "kit": "kenney-industrial",
+      "file": "building-h",
+      "use": "airport"
+    },
+    "Works_L": {
+      "kit": "kenney-industrial",
+      "file": "building-l",
+      "use": "airport"
+    },
+    "Works_O": {
+      "kit": "kenney-industrial",
+      "file": "building-o",
+      "use": "airport"
+    },
+    "Works_S": {
+      "kit": "kenney-industrial",
+      "file": "building-s",
+      "use": "airport"
+    }
+  },
+  "_dropped": {
+    "Works_D": "kenney-industrial building-d: its rear wall has a full-height hole (a missing column of faces)"
+  }
+}

@@ -40,7 +40,13 @@
         "head"
       ]
     ],
-    "drop_obj": "^Object_(511|571|812|816|817|960)$"
+    "drop_obj": "^Object_(511|571|812|816|817|960)$",
+    "credit": {
+      "name": "Mersedes-Benz E-class w212",
+      "author": "BlackSnow02",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/mersedes-benz-e-class-w212-820387a848a8449eb6565ff35e74388a"
+    }
   },
   "lux_bmw_x7": {
     "stem": "X7",
@@ -48,7 +54,13 @@
     "style": "modern",
     "doors": 4,
     "length_m": 5.18,
-    "class": "luxury"
+    "class": "luxury",
+    "credit": {
+      "name": "BMW X7 M60i",
+      "author": "koelkastasbers",
+      "licence": "Free Standard",
+      "url": "https://sketchfab.com/3d-models/bmw-x7-m60i-5664218111d345c6b79c64ae48c6dd8b"
+    }
   },
   "eco_starter_versa": {
     "stem": "StarterSedan",
@@ -93,7 +105,13 @@
         "chrome"
       ]
     ],
-    "default_role": "trim"
+    "default_role": "trim",
+    "credit": {
+      "name": "[FREE] Nissan Versa 1.8 SL 2010",
+      "author": "Velrifea",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/free-nissan-versa-18-sl-2010-3745e5e9b3ef4bacb1a9476b5f15c2c6"
+    }
   },
   "eco_felicia": {
     "stem": "LumoHatch",
@@ -125,7 +143,13 @@
         "interior"
       ]
     ],
-    "_why": "Body panels use a material named 'Metal White' (chrome by default) and side strips and window frames use 'Blinker' (a lamp by default)."
+    "_why": "Body panels use a material named 'Metal White' (chrome by default) and side strips and window frames use 'Blinker' (a lamp by default).",
+    "credit": {
+      "name": "Skoda Felicia w/ Basic Interior (1998 Facelift)",
+      "author": "SimonStrikesBack",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/skoda-felicia-w-basic-interior-1998-facelift-1ff62fd01ecb4dd8bd01fd098b499c05"
+    }
   },
   "eco_logan": {
     "stem": "MarevaSaloon",
@@ -190,7 +214,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "Renault Logan 2004",
+      "author": "goooddenis",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c"
+    }
   },
   "eco_civic_tr": {
     "stem": "SpriteTypeS",
@@ -214,7 +244,15 @@
         "paint"
       ]
     ],
-    "_why": "One body object; black trim, mirror glass and paint are told apart by material only."
+    "_why": "One body object; black trim, mirror glass and paint are told apart by material only.",
+    "credit": {
+      "name": "Honda Civic Type R -98 (Free Asset)",
+      "author": "tiedtke",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/honda-civic-type-r-98-free-asset-b9604dd71c6546ec842702682019492a",
+      "based_on": "Louweee___",
+      "_why": "tiedtke remodelled a widebody Civic by Louweee___ (also CC BY), so both are credited"
+    }
   },
   "eco_civic22": {
     "stem": "KazeSedan",
@@ -258,7 +296,13 @@
         "^(st0|st_|headrest|inroof|indoor|inlsides|interioranddashboard|intbuttons)",
         "interior"
       ]
-    ]
+    ],
+    "credit": {
+      "name": "Honda Civic 2022 (Free Download)",
+      "author": "ngon_3d",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/honda-civic-2022-free-download-d5ca29a5d2f341b691118ffb5560b19b"
+    }
   },
   "cmf_tucson": {
     "stem": "Trailo",
@@ -313,7 +357,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "2015 Hyundai Tucson",
+      "author": "razor24",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/2015-hyundai-tucson-7674a3bd168a451daf73fc0a33d39589"
+    }
   },
   "cmf_v60": {
     "stem": "NordvikEstate",
@@ -389,7 +439,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "Volvo V60 Polestar (2013)",
+      "author": "myedsu",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/volvo-v60-polestar-2013-504ce39150fe49c7979f702d5f0f8580"
+    }
   },
   "cmf_duster": {
     "stem": "BastionX",
@@ -448,7 +504,13 @@
         ],
         "role": "trim"
       }
-    ]
+    ],
+    "credit": {
+      "name": "2011 Dacia (Renault) Duster",
+      "author": "razor24",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476"
+    }
   },
   "cmf_volta": {
     "stem": "VoltaQ",
@@ -483,7 +545,13 @@
         "trim"
       ]
     ],
-    "_why": "The body shell is the object 'chassis-sunroof' (dropped by the default 'chassis' rule) and the D-pillar panels are 'glass-rear-frame-*' in body paint (glass by name). 'steering-wheel' (hyphen) and the 'wheel-*' rims in material 'wheels-brakes' would be a rim and a brake disc. Lamp housings are black plastic, 'Headlight Metal' is the reflector, the bonnet vent is 'Car paint - black matte'."
+    "_why": "The body shell is the object 'chassis-sunroof' (dropped by the default 'chassis' rule) and the D-pillar panels are 'glass-rear-frame-*' in body paint (glass by name). 'steering-wheel' (hyphen) and the 'wheel-*' rims in material 'wheels-brakes' would be a rim and a brake disc. Lamp housings are black plastic, 'Headlight Metal' is the reflector, the bonnet vent is 'Car paint - black matte'.",
+    "credit": {
+      "name": "MMC Generic Small SUV Car",
+      "author": "mmcworks",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a"
+    }
   },
   "vin_zis101": {
     "stem": "Stalwart38",
@@ -574,6 +642,12 @@
     "seat_y": -1.9,
     "cabin": {
       "face_y": 0.25
+    },
+    "credit": {
+      "name": "ZIS-101A Sport (1938)",
+      "author": "comrade1280",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/zis-101a-sport-1938-a361c0f7b7e041fc8f3437a5cbec681a"
     }
   },
   "vin_datsun280z": {
@@ -598,7 +672,13 @@
         "cabin_or_trim"
       ]
     ],
-    "_why": "front -Y: the headlamp reflectors sit at y -1.34 (the lamp lenses are shared by both ends, so the front is not detected). Kept with a rear bench (the 2+2 body): as a two-seater the cabin ended at the B-pillar and the big hatch glass showed the liner's back behind the seats. Every body material sits on one object, 280z_Body_Plane.027, so the default 'body' rule painted the lamp lenses, grille, splitter and window seals. Lens and Turnsignal_lamp are shared by the front and rear lamps (split by 'lamp'); Plastic (grille, seals), Carbon (splitter, skirts, diffuser) and Textures (under-tail parts) are dark trim; Blackout is window surrounds plus dark cabin pieces: 'cabin_or_trim' splits it."
+    "_why": "front -Y: the headlamp reflectors sit at y -1.34 (the lamp lenses are shared by both ends, so the front is not detected). Kept with a rear bench (the 2+2 body): as a two-seater the cabin ended at the B-pillar and the big hatch glass showed the liner's back behind the seats. Every body material sits on one object, 280z_Body_Plane.027, so the default 'body' rule painted the lamp lenses, grille, splitter and window seals. Lens and Turnsignal_lamp are shared by the front and rear lamps (split by 'lamp'); Plastic (grille, seals), Carbon (splitter, skirts, diffuser) and Textures (under-tail parts) are dark trim; Blackout is window surrounds plus dark cabin pieces: 'cabin_or_trim' splits it.",
+    "credit": {
+      "name": "[FREE] Datsun 280Z",
+      "author": "TinoD2",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/free-datsun-280z-0789ab2ece9442de94b3c41595e0ecbd"
+    }
   },
   "vin_e30": {
     "stem": "Kessel88",
@@ -711,7 +791,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "[FREE] BMW M3 E30",
+      "author": "TinoD2",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422"
+    }
   },
   "vin_phoenix455": {
     "stem": "Ember455",
@@ -747,7 +833,13 @@
         "^phoenix445_bottom\\|",
         "trim"
       ]
-    ]
+    ],
+    "credit": {
+      "name": "Phoenix 455 '71 - Low poly model",
+      "author": "DanielZhabotinsky",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/phoenix-455-71-low-poly-model-955edc733c6d44fabc0ad7c246a15896"
+    }
   },
   "vin_mustang67": {
     "stem": "Stallion67",
@@ -817,7 +909,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "1967 Ford Mustang Fastback - 4096px²",
+      "author": "mark-peters",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/1967-ford-mustang-fastback-4096px2-02933292f4d64a52a9bec5923e24b0af"
+    }
   },
   "lux_gourami": {
     "stem": "Gourami",
@@ -874,7 +972,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "Gourami - Luxury Saloon",
+      "author": "ministephen",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/gourami-luxury-saloon-bf29aca039c447ab913608e3f6818875"
+    }
   },
   "lux_ct5": {
     "stem": "LibertyV",
@@ -995,7 +1099,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "Cadillac CT5 - 2020",
+      "author": "vladivpg",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/cadillac-ct5-2020-342a503c89414637989663f6b72760fe"
+    }
   },
   "lux_ghost": {
     "stem": "Ashcombe",
@@ -1044,7 +1154,13 @@
           ]
         ]
       }
-    ]
+    ],
+    "credit": {
+      "name": "Rolls Royce Ghost",
+      "author": "kurojishi",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/rolls-royce-ghost-1f614e803fc24946b83bdc2dd9926d62"
+    }
   },
   "sup_elise": {
     "stem": "LitheS",
@@ -1101,7 +1217,13 @@
         "interior"
       ]
     ],
-    "_why": "French material names: carros (body) is the paint, verre glass, mirroir the mirror glass, plaque the plates, lamp-avant/lamp-arr the front and rear lamps, feu-2 the side markers, ecusson the nose badge. Layers 2/16/17/18 are the wheels (black tyre, chrome rim); layers 5, 12 and 13 (dash, steering wheel, seat) and the grey tub and door cards are the old interior. The studio floor SOL01, its shadow plane (Layer3) and a seated figure (Girl1_mesh) are scene props."
+    "_why": "French material names: carros (body) is the paint, verre glass, mirroir the mirror glass, plaque the plates, lamp-avant/lamp-arr the front and rear lamps, feu-2 the side markers, ecusson the nose badge. Layers 2/16/17/18 are the wheels (black tyre, chrome rim); layers 5, 12 and 13 (dash, steering wheel, seat) and the grey tub and door cards are the old interior. The studio floor SOL01, its shadow plane (Layer3) and a seated figure (Girl1_mesh) are scene props.",
+    "credit": {
+      "name": "LOTUS ÉLISE",
+      "author": "sa3d",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/lotus-elise-75e9045ac1af4cdbb69318108c81edfd"
+    }
   },
   "sup_gt3": {
     "stem": "FalkeGT",
@@ -1141,7 +1263,13 @@
         "glass"
       ]
     ],
-    "_why": "EXT_Carpaint_Plastic and _Aluminium are the black and metal body plastics, not paint; the lamp materials are shared front and rear (lamp splits them) except the named front and rear pieces. DAMAGE_GLASS is a broken-glass swap the game does not use."
+    "_why": "EXT_Carpaint_Plastic and _Aluminium are the black and metal body plastics, not paint; the lamp materials are shared front and rear (lamp splits them) except the named front and rear pieces. DAMAGE_GLASS is a broken-glass swap the game does not use.",
+    "credit": {
+      "name": "Porsche 911 GT3",
+      "author": "ChevroletSS",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792"
+    }
   },
   "sup_r8": {
     "stem": "ApexR",
@@ -1161,7 +1289,13 @@
         "tail"
       ]
     ],
-    "_why": "The front lamp glass is 'Front Bumper.004|glass' and the side markers 'Cube.004|glass'; the rear lamp lens is 'back tail light.011|glass'. Without these they would be window glass."
+    "_why": "The front lamp glass is 'Front Bumper.004|glass' and the side markers 'Cube.004|glass'; the rear lamp lens is 'back tail light.011|glass'. Without these they would be window glass.",
+    "credit": {
+      "name": "Audi R8",
+      "author": "realwallon",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/audi-r8-e17e438f076f4427a58d93aa779edaed"
+    }
   },
   "sup_viper": {
     "stem": "VireoP",
@@ -1221,7 +1355,13 @@
         "trim"
       ]
     ],
-    "_why": "Every material has a generic name (Material.0xx), so roles go by material: .020 is the paint, .003/.015/.034/.033 the tyre, rim, disc and caliper, .021-.023 the windows, .024/.027/.028/.030 the textured headlamp inserts and .035 their lens, .006 the tail lamps, .017 the side exhaust tips, .019 the seats and .008 the dash; every other piece (grille, lamp housings, blackouts, underbody) is dark trim. Replaces the Ferrari 488 widebody, whose fender flares are flat single plates. Object_58 is the snake badge on the nose."
+    "_why": "Every material has a generic name (Material.0xx), so roles go by material: .020 is the paint, .003/.015/.034/.033 the tyre, rim, disc and caliper, .021-.023 the windows, .024/.027/.028/.030 the textured headlamp inserts and .035 their lens, .006 the tail lamps, .017 the side exhaust tips, .019 the seats and .008 the dash; every other piece (grille, lamp housings, blackouts, underbody) is dark trim. Replaces the Ferrari 488 widebody, whose fender flares are flat single plates. Object_58 is the snake badge on the nose.",
+    "credit": {
+      "name": "Dodge Viper, 2010",
+      "author": "dixmp3",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/dodge-viper-2010-feb6d7152f23488a96e23ed34e29c3b9"
+    }
   },
   "pol_phoenix": {
     "stem": "PolicePhoenix",
@@ -1261,7 +1401,13 @@
         "^phoenix445_(bottom|copstuff|bullbar)\\|",
         "trim"
       ]
-    ]
+    ],
+    "credit": {
+      "name": "Phoenix 455 '71 Interceptor - Low poly model",
+      "author": "DanielZhabotinsky",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/phoenix-455-71-interceptor-low-poly-model-fbd5b96599944932a71fc8c81291253c"
+    }
   },
   "trf_fairheaven": {
     "stem": "Fairheaven",
@@ -1338,7 +1484,13 @@
         ],
         "role": "trim"
       }
-    ]
+    ],
+    "credit": {
+      "name": "Fairheaven LT '80 - Low poly model",
+      "author": "DanielZhabotinsky",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb"
+    }
   },
   "lux_xj": {
     "stem": "RegentS",
@@ -1378,6 +1530,12 @@
         "disc"
       ]
     ],
-    "_why": "Plain material names. Badging (the leaper, the boot and wheel-centre badges) and RearEmboss (the boot script) are the maker's marks: dropped ('badging' does not match the default 'badge' rule). LightInt and Lens are the headlamp units (front only); Lights holds both ends' lamps (lamp, split by end). Window and WindowDark are the glass. Plastic is the window surrounds and some cabin filler (cabin_or_trim). Replaces the Maybach, whose glass roof broke the cabin measurement (the headliner spanned 0.4 studs) and whose source names pointed at a work folder that left its origin unclear."
+    "_why": "Plain material names. Badging (the leaper, the boot and wheel-centre badges) and RearEmboss (the boot script) are the maker's marks: dropped ('badging' does not match the default 'badge' rule). LightInt and Lens are the headlamp units (front only); Lights holds both ends' lamps (lamp, split by end). Window and WindowDark are the glass. Plastic is the window surrounds and some cabin filler (cabin_or_trim). Replaces the Maybach, whose glass roof broke the cabin measurement (the headliner spanned 0.4 studs) and whose source names pointed at a work folder that left its origin unclear.",
+    "credit": {
+      "name": "2005 Jaguar XJ6 TDVi (X350)",
+      "author": "ministephen",
+      "licence": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/2005-jaguar-xj6-tdvi-x350-030d2d750085459aa169e6a187d4c37a"
+    }
   }
 }

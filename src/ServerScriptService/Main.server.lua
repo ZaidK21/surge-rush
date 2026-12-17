@@ -7,6 +7,7 @@ require(ReplicatedStorage.Shared.Remotes) -- creates all RemoteEvents before cli
 
 local Services = script.Parent:WaitForChild("Services")
 
+require(Services.ModelLibrary).Start() -- converted cars and city models (Config/ModelAssets), before the map
 local MapBuilder = require(Services.MapBuilder)
 MapBuilder.Build()
 

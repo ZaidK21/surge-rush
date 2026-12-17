@@ -1,7 +1,7 @@
 --!nonstrict
 -- TrafficController (ModuleScript) — StarterPlayerScripts/Controllers
 -- AI traffic around this player's camera: Shared/Traffic decides where every car is, this
--- moves local placeholder bodies (Shared/BoxCar) there. Local parts: other players see their
+-- moves local bodies (Shared/BoxCar: converted models from TrafficConfig.Bodies) there. Local parts: other players see their
 -- own traffic, the server sees none (so traffic never counts as a crash on a trip).
 -- Fewer cars on phones (TrafficConfig.PhoneCount).
 
@@ -50,7 +50,8 @@ function TrafficController.Start()
 		folder.Parent = Workspace
 		local models = {}
 		for i, car in sim.Cars do
-			models[car] = BoxCar.Build("Traffic" .. i, TrafficConfig.Colors[1])
+			local bodies = TrafficConfig.Bodies
+			models[car] = BoxCar.Build("Traffic" .. i, TrafficConfig.Colors[1], false, bodies[(i - 1) % #bodies + 1])
 			models[car].Parent = folder
 		end
 		local function lights()
@@ -68,7 +69,7 @@ function TrafficController.Start()
 				if car.Pos then
 					if car.Respawned then
 						car.Respawned = false
-						m.PrimaryPart.Color = TrafficConfig.Colors[rng:NextInteger(1, #TrafficConfig.Colors)]
+						BoxCar.Paint(m, TrafficConfig.Colors[rng:NextInteger(1, #TrafficConfig.Colors)])
 					end
 					m:PivotTo(CFrame.lookAt(car.Pos, car.Pos + car.Dir))
 				end

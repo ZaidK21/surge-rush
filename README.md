@@ -164,7 +164,7 @@ Systems that keep it fresh without pure grinding:
 | | MathUtil, Signal, Remotes | helpers / networking |
 | | Economy, Objectives | progression rules (pure, tested by Tests/EconomySpec in Studio) |
 | ServerScriptService | Main | boots services |
-| Services | MapBuilder | block-out test city + road graph |
+| Services | MapBuilder | the city (roads, road graph, City Pack models; see "City map") |
 | | VehicleFactory | builds a car (placeholder or imported Blender model) |
 | | VehicleService | spawn, network ownership, speed/teleport checks |
 | | LightingService | day / golden hour / evening / night / rain cycle |
@@ -368,3 +368,20 @@ they are in its lane), and police drive through traffic.
    at the drop-off: the job pays (no rating).
 6. Another getaway: stop next to a police car for 3 s: "Busted! The crew was arrested. No fare." Cash and EXP
    are unchanged.
+
+## City map (City Pack models)
+
+| Where | File | Role |
+|---|---|---|
+| blender/scripts | convert_city.py, city.json | converts the City Pack models (Kenney City Kit, KayKit City Builder Bits; all CC0) to parts named by role (Wall, Trim, Dark, Glass, Accent, Brick, Paint, Roof, Plant) with a dark backing behind each window (WindowLit / WindowDark) and a Pivot on the ground centre |
+| | build_landmarks.py | the one-off originals: Terminal, ControlTower, Pier, Palm, Tree |
+| | preview_city.py | review sheets (front, rear, street close-up) in the game's colours |
+| tools | upload_models.py `city` | uploads them; ids land in `Config/ModelAssets` (`City`) |
+| ReplicatedStorage/Shared | CityParts | colours a model by part name from a district palette; real glass; lit windows and Neon Market accents glow at night (`SR_NightGlow`) |
+| Services | ModelLibrary | loads the city models into `ServerStorage.CityModels` (`PrepareCity`: anchored, no collision, pivot on the ground) |
+| | MapBuilder | places them: block rows facing all four streets per district (Neon Market shops, Old Town terraces, Downtown towers in the core and offices outside), coast villas, palms and the pier, the airport (kerb loop, terminal, tower, hangars, apron, runway); one invisible box collider per building round its solid mass (awnings and canopies stay out of it); street trees. A model that fails to load falls back to the greybox |
+
+Districts come from the `DistrictAnchor` parts (`MapBuilder` `ANCHORS`): Neon Market north-west, Old Town
+south-west, Downtown east, Airport north and Coast south of the ring. To add a model: an entry in `city.json`
+(convert with `convert_city.py <Name>`, check the sheet), upload it, add it to a set in `MapBuilder.SETS`, then run
+`tools/make_credits.py` (a CC BY model needs its Poly Pizza name as `credit_name`).

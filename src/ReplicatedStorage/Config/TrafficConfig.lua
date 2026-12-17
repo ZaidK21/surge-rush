@@ -19,6 +19,8 @@ return {
 	Brake = 60,
 	Gap = 14, -- studs a car stops behind whatever is in front of it
 	MaxGreen = 6, -- seconds one road may keep a junction while cars from other roads wait
+	-- Converted models (ReplicatedStorage.Bodies, see ModelLibrary), shared out over the traffic cars.
+	Bodies = { "Fairheaven", "LumoHatch", "MarevaSaloon", "KazeSedan", "Trailo", "NordvikEstate", "VoltaQ" },
 	Colors = {
 		Color3.fromRGB(226, 224, 218), Color3.fromRGB(46, 50, 56), Color3.fromRGB(132, 138, 146),
 		Color3.fromRGB(150, 36, 40), Color3.fromRGB(34, 70, 128), Color3.fromRGB(64, 100, 78),

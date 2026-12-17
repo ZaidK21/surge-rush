@@ -101,7 +101,7 @@ Players ride with each other: one player calls a ride, another player drives.
 ## 7. What must be true at launch
 
 - Done in code (verify in Studio): TripService fires `GameEvents.TripCompleted` with the summary fields used by `ProgressService.onTrip` and `Shared/Objectives` (VehicleId, PassengerId, Stars, OnTime, EtaFraction, Km, Crashes, Fare, Tip, BaseExp, StartDistrict, EndDistrict, Surge, Criminal, plus Rated: false for riders who don't rate, such as getaway crews).
-- The real map replaces the greybox `DistrictAnchor` parts that MapBuilder places now.
+- MapBuilder places one `DistrictAnchor` part per launch district (`ANCHORS`); later districts add theirs.
 - Creator Dashboard ids are filled in `MonetizationConfig` and `LiveOpsConfig` (items with id 0 show "Coming soon").
 - One `DistrictAnchor`-tagged part per district in the real map (orders, surge and the minimap ring use them).
 - `Tests/RunAll` passes in Studio: `[Tests] N passed, 0 failed`.

@@ -1,0 +1,114 @@
+{
+  "_about": "Licences of the four City Pack bundles (Poly Pizza), as checked by the owner on 2026-12-17. Models not listed under cc_by are CC0. Read by tools/make_credits.py.",
+  "packs": {
+    "J-Toastie": {
+      "title": "City Pack by J-Toastie",
+      "cc_by": {
+        "J-Toastie": [
+          "Mailbox",
+          "Manhole Cover",
+          "Fence Piece",
+          "Fence End",
+          "Fence",
+          "Floor Hole",
+          "Cone",
+          "Gb Blank",
+          "Greenhouse",
+          "RB Blank",
+          "Building Green",
+          "Pizza Corner",
+          "Fire Exit",
+          "Building Red Corner",
+          "Building Red",
+          "Brown Building",
+          "Roof Exit",
+          "Washing Line",
+          "ATM",
+          "Power Box",
+          "Planter & Bushes"
+        ],
+        "Poly by Google": [
+          "Tree",
+          "Air conditioner",
+          "Fire hydrant",
+          "Stop sign",
+          "Billboard",
+          "Motorcycle",
+          "Bus",
+          "Bicycle",
+          "Van"
+        ],
+        "Zsky": [
+          "Flower Pot",
+          "Trash Can",
+          "Bus Stop"
+        ],
+        "dook": [
+          "Bus stop sign"
+        ],
+        "Danni Bittman": [
+          "Bench"
+        ],
+        "Jens Kull": [
+          "trah bag grey"
+        ],
+        "jeremy": [
+          "Rock band poster"
+        ],
+        "Zack Huang": [
+          "Yellow Post-it"
+        ]
+      }
+    },
+    "dreamdev": {
+      "title": "City Pack by dreamdev",
+      "cc_by": {
+        "Poly by Google": [
+          "Stop sign",
+          "Billboard",
+          "Car",
+          "Convertible",
+          "House with driveway",
+          "Bar",
+          "Hospital",
+          "Skyscraper",
+          "Apartment building"
+        ],
+        "Angelo Merkelkerp": [
+          "Hotel Building"
+        ],
+        "dook": [
+          "Bus stop sign"
+        ],
+        "artdelart": [
+          "Bike Warning Road Sign"
+        ],
+        "Grzybek": [
+          "1994 Nissan 180MX",
+          "2015 Dodge Challenger"
+        ],
+        "Ignition Labs": [
+          "CAR Model"
+        ],
+        "Muhammad Reyhan": [
+          "Mitsubishi L200"
+        ],
+        "David Sirera": [
+          "Nissan GTR"
+        ],
+        "Quaternius": [
+          "Worker",
+          "Suit"
+        ]
+      }
+    },
+    "Kay Lousberg": {
+      "title": "City Builder Bits by Kay Lousberg",
+      "cc_by": {}
+    },
+    "Kenney": {
+      "title": "City Kit by Kenney",
+      "cc_by": {}
+    }
+  }
+}
