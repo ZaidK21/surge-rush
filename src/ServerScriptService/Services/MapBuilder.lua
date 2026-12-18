@@ -76,6 +76,12 @@ local RB_OUTER = 100 -- roundabout outer radius
 local RB_ISLAND = 64 -- centre island radius
 local RB_NODES = 16 -- 22.5° apart: the GPS reads that as "straight" (it calls turns over 30°)
 local PARK_BLOCKS = { ["1_1"] = true, ["4_4"] = true }
+-- Blocks left open (no full rows): a night market, a garden square, a car park, a pocket plaza.
+local OPEN_BLOCKS = { ["0_2"] = "market", ["2_5"] = "garden", ["5_1"] = "carpark", ["5_4"] = "plaza" }
+-- The belt loop: a two-lane street round the city halfway out to the ring road, crossing the four
+-- connectors, so the band between the grid and the ring is neighbourhood streets, not open grass.
+local LOOP_V = 1110
+local LOOP_LANES = 1
 local SEA_Z = 2140 -- sea from here south (sand strip just north of it)
 
 local folders = {}
@@ -240,7 +246,6 @@ local function deckChain(pts: { Vector3 }, trimStart: number, trimEnd: number, l
 		-- node by `dev`, so the outside of the bend is widened by that much for the lanes on the link
 		local D = math.min(math.max(16, (h + 2) * math.tan(theta / 2)), 0.45 * la, 0.45 * lb)
 		local t1 = n - da * D - Vector3.new(0, (n.Y - a.Y) * D / la, 0)
-		local t2 = n + db * D + Vector3.new(0, (b.Y - n.Y) * D / lb, 0)
 		local R = D / math.tan(theta / 2)
 		local turn = if da.X * db.Z - da.Z * db.X > 0 then 1 else -1 -- > 0: a right turn
 		local inward = Vector3.new(-da.Z, 0, da.X) * turn
@@ -832,6 +837,31 @@ local function courtyard(c: Vector3, x0: number, x1: number, z0: number, z1: num
 	end
 end
 
+-- Downtown's skyline peaks beside the Hub: the tallest towers on the blocks near PEAK, the
+-- shorter ones round them, offices further out.
+local PEAK = Vector3.new(444, 0, 148)
+local towerSets: { { string } }? = nil
+local function towerSet(c: Vector3): { string }
+	if not towerSets then
+		local list = {}
+		for _, name in SETS.tower do
+			if template(name) then
+				table.insert(list, name)
+			end
+		end
+		table.sort(list, function(a, b)
+			return (template(a) :: Template).Hi.Y > (template(b) :: Template).Hi.Y
+		end)
+		local tall, low = {}, {}
+		for i, name in list do
+			table.insert(if i <= 2 or #list <= 2 then tall else low, name)
+		end
+		towerSets = { tall, if #low > 0 then low else tall }
+	end
+	local sets = towerSets :: { { string } }
+	return if Vector3.new(c.X - PEAK.X, 0, c.Z - PEAK.Z).Magnitude < 330 then sets[1] else sets[2]
+end
+
 local function fillBlock(c: Vector3, key: string)
 	if key == MALL_BLOCK and buildMallPlaza(c) then
 		return
@@ -843,7 +873,7 @@ local function fillBlock(c: Vector3, key: string)
 	elseif district == "old_town" then
 		set, gap0, gap1 = SETS.row, 0.3, 0.3 -- terraces: wall to wall
 	elseif math.max(math.abs(c.X), math.abs(c.Z)) < PITCH * 2 then
-		set, gap0, gap1 = SETS.tower, 8, 16 -- the downtown core
+		set, gap0, gap1 = towerSet(c), 8, 16 -- the downtown core
 	else
 		set, gap0, gap1 = SETS.office, 4, 10
 	end
@@ -876,6 +906,85 @@ local function fillBlock(c: Vector3, key: string)
 	end
 	if not inCanal(c) then
 		courtyard(c, -h + dW + 6, h - dE - 6, -h + dN + 6, h - dS - 6, district)
+	end
+end
+
+-- An open block (OPEN_BLOCKS): the block's own square instead of four full rows.
+local function openBlock(c: Vector3, kind: string)
+	local h = BLOCK / 2 - 8
+	local top = WALK_Y
+	local function at(x: number, z: number, y: number): CFrame
+		return CFrame.new(c.X + x, top + y, c.Z + z)
+	end
+	if kind == "market" then -- Neon Market's night market: stalls under coloured canopies
+		decor(part(folders.Blocks, { Size = Vector3.new(h * 2, 0.2, h * 2), CFrame = at(0, 0, 0.1), Color = Color3.fromHex("2B2F36"), Material = Enum.Material.Slate }))
+		local canopy = { Color3.fromHex("FF4FA3"), Color3.fromHex("3FD6E8"), Color3.fromHex("9B6BFF"), Color3.fromHex("FFB347"), Color3.fromHex("FF6F61"), Color3.fromHex("2EC4B6") }
+		for row = -1, 1 do
+			for k = -3, 3 do
+				local x, z = k * 28, row * 62
+				local col = canopy[rng:NextInteger(1, #canopy)]
+				part(folders.Props, { Size = Vector3.new(14, 3.4, 6), CFrame = at(x, z, 1.7), Color = C.graphite })
+				for _, s in { -1, 1 } do
+					decor(part(folders.Props, { Size = Vector3.new(0.5, 9, 0.5), CFrame = at(x + s * 7, z - 3.5, 4.5), Color = C.graphite }))
+				end
+				decor(part(folders.Props, { Size = Vector3.new(16, 0.6, 10), CFrame = at(x, z - 1, 9.2), Color = col }))
+				nightGlow(decor(part(folders.Props, { Size = Vector3.new(16, 0.5, 0.4), CFrame = at(x, z - 6, 8.7), Color = col, Material = Enum.Material.Neon })), col)
+			end
+		end
+		for _, x in { -h + 10, h - 10 } do
+			for _, z in { -h + 10, h - 10 } do
+				tree(c + Vector3.new(x, 0.2, z))
+			end
+		end
+	elseif kind == "garden" then -- Old Town's garden square: lawns, paths, flower beds, a fountain
+		decor(part(folders.Blocks, { Size = Vector3.new(h * 2, 0.2, h * 2), CFrame = at(0, 0, 0.1), Color = C.green, Material = Enum.Material.Grass }))
+		for _, s in { Vector3.new(h * 2, 0.3, 14), Vector3.new(14, 0.3, h * 2) } do
+			decor(part(folders.Blocks, { Size = s, CFrame = at(0, 0, 0.15), Color = Color3.fromHex("D8CFC0"), Material = Enum.Material.Slate }))
+		end
+		decor(part(folders.Blocks, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.32, 60, 60), CFrame = at(0, 0, 0.16) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("D8CFC0"), Material = Enum.Material.Slate }))
+		part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 30, 30), CFrame = at(0, 0, 1.2) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+		decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 26, 26), CFrame = at(0, 0, 2.3) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("3F7FA8"), Material = Enum.Material.Glass, Transparency = 0.15 }))
+		part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 5, 5), CFrame = at(0, 0, 3.5) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+		local blooms = { Color3.fromHex("E8556D"), Color3.fromHex("F2C14E"), Color3.fromHex("C06BB5"), Color3.fromHex("F28C4B") }
+		for _, q in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+			local qx, qz = q[1], q[2]
+			decor(part(folders.Blocks, { Size = Vector3.new(40, 1, 8), CFrame = at(qx * 50, qz * 24, 0.5), Color = blooms[rng:NextInteger(1, #blooms)], Material = Enum.Material.Grass }))
+			decor(part(folders.Blocks, { Size = Vector3.new(8, 1, 40), CFrame = at(qx * 24, qz * 50, 0.5), Color = blooms[rng:NextInteger(1, #blooms)], Material = Enum.Material.Grass }))
+			for _, d in { 60, 95 } do
+				tree(c + Vector3.new(qx * d, 0.2, qz * (155 - d)))
+			end
+			part(folders.Props, { Size = Vector3.new(8, 1.4, 2.4), CFrame = at(qx * 42, qz * 42, 0.7), Color = C.trunk })
+		end
+		shape("Park", c, h * 2, h * 2)
+	elseif kind == "carpark" then -- an open car park with a tree border
+		decor(part(folders.Blocks, { Size = Vector3.new(h * 2, 0.2, h * 2), CFrame = at(0, 0, 0.1), Color = C.concreteDark, Material = Enum.Material.Concrete }))
+		for _, z in { -52, 52 } do
+			parkingStrip(Vector3.new(c.X, 0, c.Z + z), Vector3.new(1, 0, 0), 190, top + 0.25, 9, rng)
+		end
+		for k = -4, 4 do
+			tree(c + Vector3.new(k * 24, 0.2, 0))
+		end
+		local board = part(folders.Props, { Size = Vector3.new(8, 8, 0.6), CFrame = at(-h + 6, -h + 6, 10), Color = Color3.fromHex("2F6A9A") })
+		sign(board, Enum.NormalId.Front, "P", C.offwhite, Color3.fromHex("2F6A9A"))
+		decor(part(folders.Props, { Size = Vector3.new(0.6, 6, 0.6), CFrame = at(-h + 6, -h + 6, 3), Color = C.graphite }))
+	else -- "plaza": a row of offices on the north side, a paved plaza with planted trees and a sculpture
+		local hh = BLOCK / 2 - SETBACK
+		local d = fillRow(Vector3.new(c.X - hh, top, c.Z - hh), Vector3.new(c.X + hh, top, c.Z - hh), Vector3.new(0, 0, -1), SETS.office, "downtown", 4, 10)
+		local z0 = -hh + d + 6
+		decor(part(folders.Blocks, { Size = Vector3.new(h * 2, 0.2, h - z0), CFrame = at(0, (z0 + h) / 2, 0.1), Color = C.offwhite, Material = Enum.Material.Slate }))
+		for i = -1, 1 do
+			for j = 0, 2 do
+				local p = Vector3.new(c.X + i * 60, top, c.Z + z0 + 30 + j * ((h - z0 - 60) / 2))
+				if i ~= 0 or j ~= 1 then
+					part(folders.Props, { Size = Vector3.new(10, 1.2, 10), CFrame = CFrame.new(p + Vector3.new(0, 0.6, 0)), Color = C.concrete, Material = Enum.Material.Concrete })
+					tree(p + Vector3.new(0, 1.2, 0))
+				end
+			end
+		end
+		local mid = Vector3.new(c.X, top, c.Z + z0 + 30 + (h - z0 - 60) / 2)
+		for k, col in { Color3.fromHex("FF6F61"), Color3.fromHex("2EC4B6"), C.amber } do
+			part(folders.Props, { Size = Vector3.new(9, 9, 9), CFrame = CFrame.new(mid + Vector3.new(0, 2 + (k - 0.5) * 8.5, 0)) * CFrame.Angles(0.6, k * 0.7, 0.6), Color = col })
+		end
 	end
 end
 
@@ -990,6 +1099,8 @@ local function buildGrid()
 					tree(c + Vector3.new(rng:NextNumber(-100, 100), 0, rng:NextNumber(-100, 100)))
 				end
 				shape("Park", c, BLOCK - 16, BLOCK - 16)
+			elseif OPEN_BLOCKS[bi .. "_" .. bj] and template(SETS.row[1]) then
+				openBlock(c, OPEN_BLOCKS[bi .. "_" .. bj])
 			elseif template(SETS.row[1]) then
 				fillBlock(c, bi .. "_" .. bj)
 			else -- greybox: the city models did not load
@@ -1059,11 +1170,43 @@ local function buildRing()
 		{ string.format("g_3_%d", GRID_N), "r_S" },
 		{ "g_0_3", "r_W" },
 	}
+	-- each connector is crossed by the belt loop halfway out (node l_N, l_E, l_S, l_W)
+	local crossing = { r_N = "l_N", r_E = "l_E", r_S = "l_S", r_W = "l_W" }
 	for _, pair in connectors do
 		local a, b = graphNodes[pair[1]].Pos, graphNodes[pair[2]].Pos
 		local dir = (b - a).Unit
-		road(a + dir * GRID_ROAD / 2, b - dir * half(pair[2]), 2)
-		link(pair[1], pair[2])
+		local mid = crossing[pair[2]]
+		local m = Vector3.new(dir.X, 0, dir.Z) * LOOP_V + Vector3.new(0, ROAD_Y, 0)
+		addNode(mid, m, GRID_ROAD)
+		junction(m, GRID_ROAD)
+		road(a + dir * GRID_ROAD / 2, m - dir * GRID_ROAD / 2, 2)
+		link(pair[1], mid)
+		road(m + dir * GRID_ROAD / 2, b - dir * half(pair[2]), 2)
+		link(mid, pair[2])
+	end
+	-- the loop itself: crossings and corners, counter-clockwise from the north crossing
+	local loop = {
+		{ "l_N", Vector3.new(0, ROAD_Y, -LOOP_V) },
+		{ "l_NW", Vector3.new(-LOOP_V, ROAD_Y, -LOOP_V) },
+		{ "l_W", Vector3.new(-LOOP_V, ROAD_Y, 0) },
+		{ "l_SW", Vector3.new(-LOOP_V, ROAD_Y, LOOP_V) },
+		{ "l_S", Vector3.new(0, ROAD_Y, LOOP_V) },
+		{ "l_SE", Vector3.new(LOOP_V, ROAD_Y, LOOP_V) },
+		{ "l_E", Vector3.new(LOOP_V, ROAD_Y, 0) },
+		{ "l_NE", Vector3.new(LOOP_V, ROAD_Y, -LOOP_V) },
+	}
+	local loopW = LOOP_LANES * 2 * LANE
+	for _, n in loop do
+		if not graphNodes[n[1]] then -- a corner
+			addNode(n[1], n[2], loopW)
+			junction(n[2], loopW)
+		end
+	end
+	for i, n in loop do
+		local nx = loop[i % #loop + 1]
+		local dir = (nx[2] - n[2]).Unit
+		road(n[2] + dir * half(n[1]), nx[2] - dir * half(nx[1]), LOOP_LANES)
+		link(n[1], nx[1])
 	end
 end
 
@@ -1524,22 +1667,25 @@ local BELT_ROWS = {
 }
 -- What each half holds: the rows facing the grid, the ring and the connector, and its middle.
 -- Next to the grid each half carries on the district beside it; works face the ring road.
+-- loopIn / loopOut: the rows on the city side and the ring side of the belt loop; nature: what
+-- the outer band (loop to ring) gets besides its woods.
 local BELT = {
-	N_m = { grid = "shop", ring = "works", conn = "works", mid = "yard", trees = -0.15 },
-	N_p = { grid = "office", ring = "works", conn = "office", mid = "solar", trees = -0.15 },
-	E_m = { grid = "office", ring = "works", conn = "office", mid = "lot", trees = -0.1 },
-	E_p = { grid = "office", ring = "villa", conn = "villa", mid = "park", trees = 0.15 },
-	S_p = { grid = "villa", ring = "villa", conn = "villa", mid = "pitch", trees = 0.1 },
-	S_m = { grid = "row", ring = "villa", conn = "villa", mid = "forest", trees = 0.3 },
-	W_p = { grid = "row", ring = "villa", conn = "villa", mid = "tower", trees = 0.25 },
-	W_m = { grid = "shop", ring = "works", conn = "shop", mid = "lot", trees = -0.1 },
+	N_m = { grid = "shop", ring = "works", conn = "works", mid = "yard", trees = -0.15, loopIn = "shop", loopOut = "works" },
+	N_p = { grid = "office", ring = "works", conn = "office", mid = "solar", trees = -0.15, loopIn = "office", loopOut = "works" },
+	E_m = { grid = "office", ring = "works", conn = "office", mid = "lot", trees = -0.1, loopIn = "office", loopOut = "office" },
+	E_p = { grid = "office", ring = "villa", conn = "villa", mid = "park", trees = 0.15, loopIn = "villa", loopOut = "villa", nature = "lake" },
+	S_p = { grid = "villa", ring = "villa", conn = "villa", mid = "pitch", trees = 0.1, loopIn = "villa", loopOut = "villa", nature = "allotments" },
+	S_m = { grid = "row", ring = "villa", conn = "villa", mid = "forest", trees = 0.3, loopIn = "row", loopOut = "villa", nature = "lake" },
+	W_p = { grid = "row", ring = "villa", conn = "villa", mid = "tower", trees = 0.25, loopIn = "row", loopOut = "villa", nature = "allotments" },
+	W_m = { grid = "shop", ring = "works", conn = "shop", mid = "lot", trees = -0.1, loopIn = "shop", loopOut = "shop", nature = "lake" },
 }
+local LOT_V = 1300 -- the mid-band car parks and their driveways, out past the loop's rows
 
 -- A row of `style` buildings along the kerb line a->b (flat), fronts set back from it, facing
 -- the road (`facing`); a model that would hit anything already there is left out. Urban rows
 -- stand on a paved forecourt (top WALK_Y) from the pavement back past their deepest model.
 -- Returns that depth.
-local function beltRow(a: Vector3, b: Vector3, facing: Vector3, style: string): number
+local function beltRow(a: Vector3, b: Vector3, facing: Vector3, style: string, maxStrip: number?): number
 	local s = BELT_ROWS[style]
 	local setback = if s.urban then 18 else 26
 	local land, lift = -facing, Vector3.new(0, if s.urban then WALK_Y else 0, 0)
@@ -1548,7 +1694,10 @@ local function beltRow(a: Vector3, b: Vector3, facing: Vector3, style: string): 
 		return not blocked(c.X, c.Z, if acrossX then w / 2 else d / 2, if acrossX then d / 2 else w / 2, -0.5)
 	end, rng2)
 	if s.urban and depth > 0 then
-		strip(a + land * PAVE, b + land * PAVE, land, setback - PAVE + depth + 4, WALK_Y, C.sidewalk, Enum.Material.Concrete)
+		local w = math.min(setback - PAVE + depth + 4, maxStrip or math.huge) -- maxStrip: stop short of the row behind
+		if w > 1 then
+			strip(a + land * PAVE, b + land * PAVE, land, w, WALK_Y, C.sidewalk, Enum.Material.Concrete)
+		end
 	end
 	return depth
 end
@@ -1574,13 +1723,17 @@ local function dressPavement(a: Vector3, b: Vector3, out: Vector3, lamps: boolea
 	end
 end
 
--- Trees on open ground in [x0, x1] x [z0, z1], `spacing` apart and jittered, where the noise
--- clears -bias: clumps and clearings rather than an even carpet.
+-- Trees on open ground in [x0, x1] x [z0, z1]: woods where the noise (+ bias) is high, planted
+-- closer than `spacing`; open meadow elsewhere with a lone tree now and then. Grouped like real
+-- woods and fields, not an even carpet.
 local function scatter(x0: number, x1: number, z0: number, z1: number, spacing: number, bias: number)
-	for x = x0, x1, spacing do
-		for z = z0, z1, spacing do
-			local px, pz = x + rng2:NextNumber(-0.5, 0.5) * spacing, z + rng2:NextNumber(-0.5, 0.5) * spacing
-			if math.noise(px / 240, pz / 240, 0.37) + bias > 0 and not blocked(px, pz, 3, 3, 4) then
+	local step = spacing * 0.7
+	for x = x0, x1, step do
+		for z = z0, z1, step do
+			local px, pz = x + rng2:NextNumber(-0.5, 0.5) * step, z + rng2:NextNumber(-0.5, 0.5) * step
+			local n = math.noise(px / 330, pz / 330, 0.37) + bias
+			local lone = rng2:NextNumber() < 0.035
+			if (n > 0.2 or (lone and n > -0.3)) and not blocked(px, pz, 3, 3, 4) then
 				tree(Vector3.new(px, 0, pz), rng2)
 			end
 		end
@@ -1726,6 +1879,69 @@ local function dressRoundabouts()
 end
 
 local yardAt: { Vector3 }? = nil -- { centre, out, dir } of the container yard
+
+-- A pond carved into the terrain (half sizes hx, hz), with rocks round it and a small jetty.
+local function pond(c: Vector3, hx: number, hz: number, r: Random)
+	local terrain = Workspace.Terrain
+	terrain:FillBlock(CFrame.new(c + Vector3.new(0, -4, 0)), Vector3.new(hx * 2, 8, hz * 2), Enum.Material.Air)
+	terrain:FillBlock(CFrame.new(c + Vector3.new(0, -5, 0)), Vector3.new(hx * 2, 6, hz * 2), Enum.Material.Water)
+	shape("Water", c, hx * 2, hz * 2)
+	keepClear(c.X - hx - 10, c.X + hx + 10, c.Z - hz - 10, c.Z + hz + 10)
+	for k = 0, 6 do
+		local a = k / 7 * 2 * math.pi + r:NextNumber(0, 0.5)
+		local p = c + Vector3.new(math.cos(a) * (hx + 6), 0, math.sin(a) * (hz + 6))
+		local s = r:NextNumber(4, 7)
+		part(folders.Props, { Size = Vector3.new(s * 1.6, s, s * 1.2), CFrame = CFrame.new(p + Vector3.new(0, s * 0.3, 0)) * CFrame.Angles(r:NextNumber(-0.3, 0.3), r:NextNumber(0, 6.3), r:NextNumber(-0.3, 0.3)), Color = Color3.fromHex("8A8F94"), Material = Enum.Material.Slate })
+	end
+	local jetty = if hx > hz then Vector3.new(0, 0.4, -hz + 8) else Vector3.new(-hx + 8, 0.4, 0)
+	part(folders.Props, { Size = if hx > hz then Vector3.new(6, 0.6, 22) else Vector3.new(22, 0.6, 6), CFrame = CFrame.new(c + jetty), Color = Color3.fromHex("8B6B4A"), Material = Enum.Material.WoodPlanks })
+end
+
+-- Allotment gardens: plots of soil with crop rows and a shed on every other one.
+local function allotments(c: Vector3, along: Vector3, r: Random)
+	local across = Vector3.new(-along.Z, 0, along.X)
+	local crops = { Color3.fromHex("6FA34A"), Color3.fromHex("A7C35A"), Color3.fromHex("C9A040"), Color3.fromHex("4E7F3E") }
+	local sheds = { Color3.fromHex("3E6E8E"), Color3.fromHex("C8553D"), Color3.fromHex("2E8A7E"), Color3.fromHex("D9A441") }
+	local hx, hz = halfs(along, 46, 26)
+	keepClear(c.X - hx, c.X + hx, c.Z - hz, c.Z + hz)
+	for i = 0, 2 do
+		for j = 0, 1 do
+			local p = Vector3.new(c.X, 0, c.Z) + along * ((i - 1) * 30) + across * ((j - 0.5) * 24)
+			local cf = CFrame.lookAt(p, p + along)
+			decor(part(folders.Blocks, { Size = Vector3.new(20, 0.3, 26), CFrame = cf * CFrame.new(0, 0.15, 0), Color = Color3.fromHex("6B4F3A"), Material = Enum.Material.Ground }))
+			local shed = (i + j) % 2 == 0
+			local rows = if shed then { -6, -0.5 } else { -6, 0, 6 }
+			for _, x in rows do
+				decor(part(folders.Blocks, { Size = Vector3.new(3, 0.8, 20), CFrame = cf * CFrame.new(x, 0.5, 0), Color = crops[r:NextInteger(1, #crops)], Material = Enum.Material.Grass }))
+			end
+			if shed then
+				part(folders.Props, { Size = Vector3.new(6, 6, 6), CFrame = cf * CFrame.new(6, 3, -7), Color = sheds[r:NextInteger(1, #sheds)], Material = Enum.Material.WoodPlanks })
+			end
+		end
+	end
+end
+
+-- What the outer band of a belt half gets besides its woods (BELT `nature`).
+local natureAt: { [string]: any } = {}
+local function beltNature(nat)
+	if not nat then
+		return
+	end
+	local kind = nat.theme.nature
+	if kind == "lake" then
+		local hx, hz = halfs(nat.along, 62, 38)
+		local spot = freeSpot(nat.mid + nat.dir * 260, nat.out, hx + 12, hz + 12)
+		if spot then
+			pond(spot, hx, hz, rng2)
+		end
+	elseif kind == "allotments" then
+		local hx, hz = halfs(nat.along, 48, 28)
+		local spot = freeSpot(nat.mid + nat.dir * 230, nat.out, hx, hz)
+		if spot then
+			allotments(spot, nat.along, rng2)
+		end
+	end
+end
 local function buildBelt()
 	dressRoundabouts()
 	-- pavements first: they keep their ground clear for everything after
@@ -1745,9 +1961,16 @@ local function buildBelt()
 			else
 				pavement(P(h * CONN, GRID_EDGE), P(h * gridEnd, GRID_EDGE), sd.out)
 			end
-			pavement(P(h * CONN, GRID_EDGE + PAVE), P(h * CONN, if sd.rb then RING - 100 else RING_IN - PAVE), sd.along * h)
+			-- the connector's pavement, broken where the belt loop crosses it
+			pavement(P(h * CONN, GRID_EDGE + PAVE), P(h * CONN, LOOP_V - LANE * LOOP_LANES), sd.along * h)
+			pavement(P(h * CONN, LOOP_V + LANE * LOOP_LANES), P(h * CONN, if sd.rb then RING - 100 else RING_IN - PAVE), sd.along * h)
+			-- the loop's pavements on both sides (N and S take the corners)
+			local k = LANE * LOOP_LANES
+			pavement(P(h * (CONN + PAVE), LOOP_V - k), P(h * (if corners then LOOP_V - k else LOOP_V - k - PAVE), LOOP_V - k), -sd.out)
+			pavement(P(h * (CONN + PAVE), LOOP_V + k), P(h * (if corners then LOOP_V + k + PAVE else LOOP_V + k), LOOP_V + k), sd.out)
 		end
 	end
+	keepClear(CANAL_X0 - 10, CANAL_X0 + 2, CANAL_Z - 26, CANAL_Z + 26) -- the canal's west portal
 	fuelStation(Vector3.new(-1398, 0, -RING_IN), Vector3.new(0, 0, 1))
 	fuelStation(Vector3.new(1398, 0, RING_IN), Vector3.new(0, 0, -1))
 	for _, key in { "N", "E", "S", "W" } do
@@ -1760,7 +1983,7 @@ local function buildBelt()
 			local dir = sd.along * h
 			if theme.mid == "lot" or theme.mid == "yard" or theme.mid == "solar" then
 				-- a car park mid-band, reached by a driveway from the connector (kept clear of the rows)
-				local v, lotU = (GRID_EDGE + RING_IN) / 2, CONN + 330
+				local v, lotU = LOT_V, CONN + 330
 				parkingStrip(P(h * lotU, v), sd.along, 220, 0.25, 5, rng2)
 				local k0, k1 = P(h * CONN, v - 11), P(h * CONN, v + 11)
 				strip(k0, k1, dir, lotU - 113 - CONN, WALK_Y + 0.12, C.asphalt, Enum.Material.Asphalt)
@@ -1779,11 +2002,33 @@ local function buildBelt()
 				dGrid = beltRow(P(h * 44, GRID_EDGE), P(h * 900, GRID_EDGE), -sd.out, theme.grid)
 			end
 			local dRing = beltRow(P(h * (if sd.rb then 130 else 44), RING_IN), P(h * 1340, RING_IN), sd.out, theme.ring)
-			local v0 = GRID_EDGE + (if BELT_ROWS[theme.grid].urban then 18 else 26) + dGrid + 8
-			local v1 = RING_IN - (if BELT_ROWS[theme.ring].urban then 18 else 26) - dRing - 8
-			local dConn = beltRow(P(h * CONN, v0), P(h * CONN, math.min(v1, if sd.rb then RING - 110 else v1)), -sd.along * h, theme.conn)
-			-- the middle of the half
-			local mid = P(h * (CONN + dConn + 40 + (900 - CONN - dConn - 40) / 2), (v0 + v1) / 2)
+			local function setback(style: string): number
+				return if BELT_ROWS[style].urban then 18 else 26
+			end
+			local v0 = GRID_EDGE + setback(theme.grid) + dGrid + 8
+			local v1 = RING_IN - setback(theme.ring) - dRing - 8
+			-- the belt loop's neighbourhood: the connector's rows first (inside and outside the loop),
+			-- then a row each side of the loop starting past the connector rows' forecourts
+			local k = LANE * LOOP_LANES
+			local dConnIn = beltRow(P(h * CONN, v0), P(h * CONN, LOOP_V - k - PAVE - 6), -sd.along * h, theme.conn)
+			local dConn = beltRow(P(h * CONN, LOOP_V + k + PAVE + 6), P(h * CONN, math.min(v1, if sd.rb then RING - 110 else v1)), -sd.along * h, theme.conn)
+			local function rowStart(d: number): number
+				return CONN + (if BELT_ROWS[theme.conn].urban then setback(theme.conn) + d + 8 else PAVE + 6)
+			end
+			local gridBack = GRID_EDGE + setback(theme.grid) + dGrid + 4
+			local inKerb, inEnd = LOOP_V - k, LOOP_V - k - PAVE - 6
+			if key == "W" and h == 1 then -- clear of the canal's end
+				beltRow(P(rowStart(dConnIn), inKerb), P(CANAL_Z - 44, inKerb), sd.out, theme.loopIn, inKerb - PAVE - gridBack - 2)
+				beltRow(P(CANAL_Z + 44, inKerb), P(inEnd, inKerb), sd.out, theme.loopIn, inKerb - PAVE - gridBack - 2)
+			else
+				beltRow(P(h * rowStart(dConnIn), inKerb), P(h * inEnd, inKerb), sd.out, theme.loopIn, inKerb - PAVE - gridBack - 2)
+			end
+			local dOut = beltRow(P(h * rowStart(dConn), LOOP_V + k), P(h * (LOOP_V - 20), LOOP_V + k), -sd.out, theme.loopOut)
+			local vOut = LOOP_V + k + setback(theme.loopOut) + dOut + 8 -- the outer band starts here
+			dressPavement(P(h * (CONN + PAVE), inKerb), P(h * inEnd, inKerb), -sd.out, true)
+			dressPavement(P(h * (CONN + PAVE), LOOP_V + k), P(h * inEnd, LOOP_V + k), sd.out, true)
+			-- the middle of the outer band
+			local mid = P(h * (CONN + dConn + 40 + (900 - CONN - dConn - 40) / 2), (vOut + v1) / 2)
 			if theme.mid == "yard" or theme.mid == "solar" then
 				if theme.mid == "yard" then
 					local yard = freeSpot(mid + dir * 150, sd.out, halfs(sd.along, 50, 62))
@@ -1820,7 +2065,9 @@ local function buildBelt()
 			end
 			-- street trees and lamps on the pavements
 			dressPavement(P(h * (if sd.rb then 95 else CONN), RING_IN), P(h * (RING_IN - 30), RING_IN), -sd.out, true)
-			dressPavement(P(h * CONN, GRID_EDGE + PAVE), P(h * CONN, if sd.rb then RING - 100 else RING_IN - PAVE), sd.along * h, true)
+			dressPavement(P(h * CONN, GRID_EDGE + PAVE), P(h * CONN, LOOP_V - k - 8), sd.along * h, true)
+			dressPavement(P(h * CONN, LOOP_V + k + 8), P(h * CONN, if sd.rb then RING - 100 else RING_IN - PAVE), sd.along * h, true)
+			natureAt[key .. (if h < 0 then "_m" else "_p")] = { mid = mid, dir = dir, out = sd.out, along = sd.along, theme = theme }
 		end
 		-- trees on the grid's outer pavement, matching the blocks' street trees (clear of the grid's lamps)
 		for bi = 0, GRID_N - 1 do
@@ -1831,11 +2078,14 @@ local function buildBelt()
 				end
 			end
 		end
-		-- open ground: the side's own stretch (N and S take the corners)
-		local reach = if key == "N" or key == "S" then RING_IN - 6 else GRID_EDGE
+		-- open ground past the loop: the side's own stretch (N and S take the corners)
+		for _, h in { -1, 1 } do
+			beltNature(natureAt[key .. (if h < 0 then "_m" else "_p")])
+		end
+		local reach = if key == "N" or key == "S" then RING_IN - 6 else LOOP_V + LANE * LOOP_LANES + PAVE
 		for _, h in { -1, 1 } do
 			local bias = BELT[key .. (if h < 0 then "_m" else "_p")].trees
-			local a, b = P(h * CONN, GRID_EDGE), P(h * reach, RING_IN)
+			local a, b = P(h * CONN, LOOP_V + LANE * LOOP_LANES + PAVE), P(h * reach, RING_IN)
 			scatter(math.min(a.X, b.X), math.max(a.X, b.X), math.min(a.Z, b.Z), math.max(a.Z, b.Z), 34, bias)
 		end
 	end
@@ -1958,6 +2208,24 @@ local function buildCountry()
 	farm(Vector3.new(-1830, 0, -560))
 	fields(1600, 2250, -1300, -130)
 	fields(-2250, -1620, -1050, -120)
+	-- windbreaks: a line of trees along the fields' north and outer edges
+	for _, f in { { 1600, 2250, -1300, 1 }, { -2250, -1620, -1050, -1 } } do
+		for x = f[1], f[2], 15 do
+			if not blocked(x, f[3] - 12, 3, 3, 2) then
+				tree(Vector3.new(x, 0, f[3] - 12), rng2)
+			end
+		end
+	end
+	-- an orchard by the farm: trees in straight rows
+	local orchard = freeSpot(Vector3.new(-1830, 0, -330), Vector3.new(0, 0, 1), 60, 50)
+	if orchard then
+		keepClear(orchard.X - 60, orchard.X + 60, orchard.Z - 50, orchard.Z + 50)
+		for i = -3, 3 do
+			for j = -2, 2 do
+				placeProp("Tree", "nature", orchard + Vector3.new(i * 17, 0, j * 19), 0.75, rng2)
+			end
+		end
+	end
 	-- wind turbines on the far sides, all facing the same wind
 	for _, x in { -2800, 2790 } do
 		for k = 0, 4 do
