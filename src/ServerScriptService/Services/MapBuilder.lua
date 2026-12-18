@@ -3378,7 +3378,7 @@ function MapBuilder.Build()
 		folders = folders, C = C, part = part, decor = decor, nightGlow = nightGlow, sign = sign, template = template,
 		placeModel = placeModel, landmarkAnchor = landmarkAnchor, clearRect = clearRect, clearBand = clearBand, shape = shape,
 		roadSegs = roadSegs, tree = tree, graphNodes = graphNodes, addNode = addNode, link = link, half = half,
-		deckChain = deckChain, junction = junction, disc = disc,
+		deckChain = deckChain, junction = junction, disc = disc, blocked = blocked, coinSpots = {},
 		palm = function(p: Vector3, r: Random)
 			placeProp(pick(PALM, r), "nature", p, r:NextNumber(0.9, 1.15), r)
 		end,
@@ -3402,11 +3402,13 @@ function MapBuilder.Build()
 	buildCountry()
 	buildLively(countryIds)
 	CityDressing.Ground()
+	CityDressing.StuntYard()
 	for id in RB do
 		roundaboutGraph(id)
 	end
 	buildDistrictAnchors(map)
 	map.Parent = Workspace
+	CityDressing.Coins() -- raycasts: needs the map in Workspace
 	checkGraph()
 	publishShapes()
 	publishGraph()

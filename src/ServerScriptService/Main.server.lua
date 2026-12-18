@@ -23,6 +23,7 @@ require(Services.VehicleService).Start()
 require(Services.ShowroomService).Start() -- 3D car previews for the Dealership / Garage
 require(Services.TripService).Start() -- after VehicleService (reads the player's car)
 require(Services.PoliceService).Start() -- after TripService (chases getaway jobs, calls TripService.Bust)
+require(Services.StuntService).Start() -- after the map (reads its Surge coins) and VehicleService
 require(Services.DebugService).Start() -- does nothing outside Studio
 
 if game:GetService("RunService"):IsStudio() then

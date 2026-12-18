@@ -66,6 +66,8 @@ end
 local function hintFor(c): string
 	if c.Source == "Mastery" then
 		return `Mastery {MASTERY_LEVEL[c.Id] or "?"} on this car`
+	elseif c.Source == "Collect" then
+		return c.Data and c.Data.Hint or "Surge coins"
 	elseif c.Source == "Rank" then
 		if c.Data and c.Data.AscendantLevel then
 			return `Ascendant {c.Data.AscendantLevel}`

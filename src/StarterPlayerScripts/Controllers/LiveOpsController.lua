@@ -41,6 +41,8 @@ local TOASTS = {
 	Mastery = { Color = Theme.OffWhite, Title = "Car mastery" },
 	Event = { Color = Theme.OffWhite, Title = "Event" },
 	Leaderboard = { Color = Theme.OffWhite, Title = "Leaderboards" },
+	Stunt = { Color = Theme.Amber, Title = "Stunt" },
+	Coin = { Color = Theme.Amber, Title = "Surge coin" },
 }
 
 local function mult(x: number): string

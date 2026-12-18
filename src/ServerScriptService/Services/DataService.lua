@@ -65,6 +65,7 @@ local function defaultProfile(): any
 		Receipts = {}, -- recent PurchaseIds, newest last (capped)
 		Settings = SettingsSchema.Defaults(), -- the gear in the menu (Shared/SettingsSchema)
 		Sessions = 0, -- joins so far (first-sessions-only hints)
+		Coins = {}, -- Surge coins found: [coinId] = true (StuntService)
 	}
 end
 

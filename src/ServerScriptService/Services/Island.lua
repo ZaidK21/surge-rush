@@ -212,7 +212,9 @@ local function writeGround(O: Vector3, F)
 			local h = hs[ix][iz]
 			local slope = math.max(math.abs(hs[ix + 1][iz] - hs[ix - 1][iz]), math.abs(hs[ix][iz + 1] - hs[ix][iz - 1])) / 8
 			local dO = Vector3.new(x - O.X, 0, z - O.Z).Magnitude
+			local track = math.abs(x - O.X) < 8 and z < O.Z + V_REL.Z - PLAZA_R and z > O.Z + J_REL.Z + 34 -- the shortcut off the plaza
 			local ground = if h < 1 and dO > 290 then Enum.Material.Sand
+				elseif track then Enum.Material.Ground
 				elseif slope > 0.75 then Enum.Material.Rock
 				elseif math.noise(x / 60, z / 60, 7.3) > 0.2 then Enum.Material.LeafyGrass
 				else Enum.Material.Grass
@@ -370,7 +372,7 @@ function Island.Build(ctx)
 		for z = -280, 280, 26 do
 			local p = O + Vector3.new(x + rng:NextNumber(-8, 8), 0, z + rng:NextNumber(-8, 8))
 			local dO, dH = flat(p - O).Magnitude, flat(p - H).Magnitude
-			local view = p.Z < H.Z and math.abs(p.X - H.X) < 130 and dH < 170 -- keep the lookout's view of the city open
+			local view = p.Z < H.Z and (math.abs(p.X - H.X) < 45 or math.abs(p.X - H.X) < 130 and dH < 170) -- the lookout's view, the dirt track
 			if rng:NextNumber() < 0.5 and not view and dO < 280 and dH > PLAZA_R + 12 and flat(p - (O + Vector3.new(0, 0, 300))).Magnitude > 26 and not nearRoad(p, 34) then
 				ctx.tree(Vector3.new(p.X, math.max(0, F(p.X, p.Z)), p.Z), rng)
 			end
@@ -384,6 +386,12 @@ function Island.Build(ctx)
 		end
 	end
 	ctx.landmarkAnchor(O + Vector3.new(75, 0.9, -228), "Lookout Isle")
+	-- Surge coins (CityDressing.Coins): the plaza, the dirt track down the north slope, the lighthouse,
+	-- the west beach
+	for _, q in { V_REL + Vector3.new(0, PLAZA_Y + 4, 0), Vector3.new(0, 0, -95), Vector3.new(26, 4, 300), Vector3.new(-262, 4, 120) } do
+		local p = O + q
+		table.insert(ctx.coinSpots, if q.Y == 0 then Vector3.new(p.X, F(p.X, p.Z) + 4, p.Z) else p)
+	end
 	-- the minimap: the island as three overlapping rounded rectangles
 	for _, sz in { { 600, 340 }, { 340, 600 }, { 520, 520 } } do
 		ctx.shape("Park", O, sz[1], sz[2])

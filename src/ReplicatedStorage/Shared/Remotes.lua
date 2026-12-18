@@ -29,6 +29,7 @@ local DEFINITIONS = {
 	SaveSettings = "RemoteEvent", -- (settings) — Shared/SettingsSchema.Sanitize runs on the server
 	DebugSetPreset = "RemoteEvent", -- (presetName: string) — honoured in Studio only
 	DebugCheat = "RemoteEvent", -- (action) — Studio only test helpers (DebugService)
+	StuntClaim = "RemoteEvent", -- ("NearMiss") — the client saw one with its own traffic; StuntService checks the car
 
 	-- Server -> Client
 	OrderOffered = "RemoteEvent", -- (offer) — see TripService.makeOffer
@@ -39,7 +40,7 @@ local DEFINITIONS = {
 	QuestsUpdated = "RemoteEvent",
 	TrialUpdated = "RemoteEvent", -- (trialTitle, progress, target)
 	TierReached = "RemoteEvent", -- (rankId, tier, cashReward)
-	Notify = "RemoteEvent", -- (kind, text) — toasts: Purchase, Error, RankUp, Mastery, PassTier, Streak, Event, Leaderboard, Trial
+	Notify = "RemoteEvent", -- (kind, text) — toasts: Purchase, Error, RankUp, Mastery, PassTier, Streak, Event, Leaderboard, Trial, Stunt, Coin
 	StreakOffered = "RemoteEvent", -- (dayIndex, rewardTable)
 
 	-- Request/response

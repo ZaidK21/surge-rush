@@ -21,6 +21,7 @@ for _, name in {
 	"TutorialController",
 	"DebugController",
 	"ProfileController",
+	"CoinController",
 	"SettingsController",
 	"LiveOpsController",
 	"MenuController",

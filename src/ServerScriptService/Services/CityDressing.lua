@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local CityParts = require(ReplicatedStorage.Shared.CityParts)
+local StuntConfig = require(ReplicatedStorage.Config.StuntConfig)
 local ModelLibrary = require(script.Parent.ModelLibrary)
 
 local CityDressing = {}
@@ -462,6 +463,141 @@ function CityDressing.Ground()
 		end
 	end
 	return wear
+end
+
+-- ── City round 4: the airport stunt yard and the Surge coins ──
+-- On the open apron (top at road height): a big kicker west of the old west ramp (chain the two), a
+-- gap jump east of the old east ramp, and a drift pad between the airliners and the runway.
+function CityDressing.StuntYard()
+	local f, Y, z = ctx.folders.Props, ctx.ROAD_Y, -2470
+	local METAL, STRIPE = Color3.fromHex("3A3F48"), ctx.C.amber
+	local function ramp(name: string, x: number, size: Vector3, go: Vector3, rising: boolean)
+		local at = Vector3.new(x, Y + size.Y / 2, z)
+		local cf = if rising then CFrame.lookAt(at, at - go) else CFrame.lookAt(at, at + go)
+		part(f, { ClassName = "WedgePart", Name = name, Size = size, CFrame = cf, Color = METAL, Material = Enum.Material.Metal })
+		for _, sgn in { -1, 1 } do
+			decor(part(f, { ClassName = "WedgePart", Size = Vector3.new(0.3, size.Y + 0.2, size.Z + 0.2), CFrame = cf * CFrame.new(sgn * (size.X / 2 + 0.1), 0.05, 0), Color = STRIPE }))
+		end
+	end
+	ramp("JumpRamp", -560, Vector3.new(20, 14, 36), Vector3.new(-1, 0, 0), true) -- lip at x -578, flies west
+	ramp("JumpRamp", 560, Vector3.new(18, 8, 26), Vector3.new(1, 0, 0), true) -- lip at x 573
+	ramp("LandingRamp", 600, Vector3.new(18, 6, 26), Vector3.new(1, 0, 0), false) -- 14 gap: clear it at 60+
+	table.insert(ctx.coinSpots, Vector3.new(-594, 19, z)) -- over the kicker's flight: jump for it
+	table.insert(ctx.coinSpots, Vector3.new(580, 17, z)) -- over the gap
+	-- the drift pad: an outer ring of white dashes, an amber inner ring, cones and tyre stacks
+	local c = Vector3.new(0, Y, z)
+	for k = 0, 35 do
+		local a = k / 36 * 2 * math.pi
+		local p = c + Vector3.new(math.cos(a), 0, math.sin(a)) * 52
+		decor(part(ctx.folders.Markings, { Size = Vector3.new(2, 0.06, 6), CFrame = CFrame.lookAt(p + Vector3.new(0, 0.03, 0), p + Vector3.new(0, 0.03, 0) + Vector3.new(-math.sin(a), 0, math.cos(a))), Color = ctx.C.offwhite }))
+		if k % 2 == 0 then
+			local q = c + Vector3.new(math.cos(a), 0, math.sin(a)) * 25
+			decor(part(ctx.folders.Markings, { Size = Vector3.new(1.4, 0.06, 4), CFrame = CFrame.lookAt(q + Vector3.new(0, 0.03, 0), q + Vector3.new(0, 0.03, 0) + Vector3.new(-math.sin(a), 0, math.cos(a))), Color = STRIPE }))
+		end
+		if k % 3 == 0 then
+			local q = c + Vector3.new(math.cos(a), 0, math.sin(a)) * 60
+			decor(part(f, { Size = Vector3.new(1.6, 0.3, 1.6), CFrame = CFrame.new(q + Vector3.new(0, 0.15, 0)), Color = Color3.fromHex("F26B2A") }))
+			decor(part(f, { Shape = Enum.PartType.Ball, Size = Vector3.new(1, 2.4, 1), CFrame = CFrame.new(q + Vector3.new(0, 1.2, 0)), Color = Color3.fromHex("F26B2A") }))
+		end
+	end
+	for _, d in { Vector3.new(-70, 0, -40), Vector3.new(70, 0, -40), Vector3.new(-70, 0, 40), Vector3.new(70, 0, 40) } do
+		for k = 0, 2 do
+			decor(part(f, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 4, 4), CFrame = CFrame.new(c + d + Vector3.new(0, 0.7 + k * 1.4, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = GRAPHITE }))
+		end
+	end
+	for _, sign in { { Vector3.new(0, 0, -68), "DRIFT PAD" }, { Vector3.new(-470, 0, -40), "STUNT YARD" } } do
+		local p = c + sign[1]
+		local board = decor(part(f, { Size = Vector3.new(18, 3.6, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 7, 0)) * CFrame.Angles(0, math.pi, 0), Color = GRAPHITE }))
+		ctx.sign(board, Enum.NormalId.Front, sign[2], ctx.C.amber, GRAPHITE)
+		for _, sgn in { -1, 1 } do
+			decor(part(f, { Size = Vector3.new(0.5, 9, 0.5), CFrame = CFrame.new(p + Vector3.new(sgn * 8, 4.5, 0)), Color = Color3.fromHex("3A3F48") }))
+		end
+	end
+end
+
+-- Ten Surge coins in each district of StuntConfig.CoinDistricts: the special spots registered in
+-- ctx.coinSpots first (over the stunt yard's jumps, on Lookout Isle), then spots picked from a fixed
+-- generator: open ground (terrain, plazas, parks, pavements, car parks), never a road, a roof or a
+-- prop, at least 140 studs from every other coin. Needs the map in Workspace (raycasts).
+function CityDressing.Coins()
+	local gen = Random.new(20261224)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { ctx.folders.Roads.Parent }
+	params.RespectCanCollide = true
+	-- Terrain from its voxels, not a raycast: fresh terrain has no collision yet, so rays miss it
+	-- and placement would depend on timing. Returns the top surface's material and height.
+	local function terrainTop(x: number, z: number): (Enum.Material, number)
+		local cx, cz = math.floor(x / 4) * 4, math.floor(z / 4) * 4
+		local mats, occ = Workspace.Terrain:ReadVoxels(Region3.new(Vector3.new(cx, -12, cz), Vector3.new(cx + 4, 52, cz + 4)), 4)
+		for y = mats.Size.Y, 1, -1 do
+			if mats[1][y][1] ~= Enum.Material.Air then
+				return mats[1][y][1], -12 + (y - 1) * 4 + occ[1][y][1] * 4
+			end
+		end
+		return Enum.Material.Air, -12
+	end
+	local placed: { Vector3 } = {}
+	local function far(p: Vector3): boolean
+		for _, q in placed do
+			if Vector3.new(p.X - q.X, 0, p.Z - q.Z).Magnitude < 140 then
+				return false
+			end
+		end
+		return true
+	end
+	local function coin(p: Vector3, district: string, k: number)
+		local c = part(ctx.folders.Props, {
+			Name = "SurgeCoin", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 5, 5),
+			CFrame = CFrame.new(p) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("FFC93C"), Material = Enum.Material.Neon,
+		})
+		c.CanCollide, c.CanQuery = false, false
+		c:SetAttribute("CoinId", `{district}_{k}`)
+		c:SetAttribute("District", district)
+		game:GetService("CollectionService"):AddTag(c, "SR_Coin")
+		table.insert(placed, p)
+	end
+	for _, d in StuntConfig.CoinDistricts do
+		local k = 0
+		for _, p in ctx.coinSpots do
+			if ctx.district(p) == d and k < StuntConfig.CoinsPerDistrict then
+				k += 1
+				coin(p, d, k)
+			end
+		end
+		for _ = 1, 20000 do
+			if k >= StuntConfig.CoinsPerDistrict then
+				break
+			end
+			local x, z = gen:NextNumber(-2900, 2900), gen:NextNumber(-2900, 3700)
+			if ctx.district(Vector3.new(x, 0, z)) ~= d then
+				continue
+			end
+			local mat, top = terrainTop(x, z)
+			local hit = Workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -500, 0), params)
+			local open, at
+			if hit and hit.Position.Y > top then -- a part above the ground: only a low pavement block
+				open = hit.Normal.Y >= 0.9 and hit.Instance:IsDescendantOf(ctx.folders.Blocks) and hit.Position.Y < 3
+				at = hit.Position
+			else -- bare terrain: flat enough (neighbours within 2 studs) and not water
+				local _, tx = terrainTop(x + 6, z)
+				local _, tz = terrainTop(x, z + 6)
+				open = mat ~= Enum.Material.Water and mat ~= Enum.Material.Air and math.abs(tx - top) <= 2 and math.abs(tz - top) <= 2
+				at = Vector3.new(x, top, z)
+			end
+			if not open or at.Y < -0.5 or at.Y > 40 then
+				continue
+			end
+			local p = at + Vector3.new(0, 4, 0)
+			if open and far(p) then
+				k += 1
+				coin(p, d, k)
+			end
+		end
+		if k < StuntConfig.CoinsPerDistrict then
+			warn(`[CityDressing] only {k} Surge coins found room in {d}`)
+		end
+	end
 end
 
 return CityDressing

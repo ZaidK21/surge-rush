@@ -213,5 +213,8 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    City round 3 (README "City map": Island): the Surge Bay Bridge from the coast road out to Lookout Isle,
    a hill road loop up to the Lookout Point plaza; graph, GPS, traffic and the netcheck proof cover them
    (191 nodes). Still to feel in Studio: the 9-10% climbs on the bridge and the hill road with slow cars.
+   Round 4 (README: StuntService, CityDressing StuntYard/Coins): jump, drift and near-miss bonuses (small pay,
+   one a minute, rank-scaled) and 10 hidden Surge coins per district, each district's set unlocking a paint.
+   Still to feel in Studio: the jump thresholds off the Stunt Yard ramps, near-miss feel in traffic, coin spin.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

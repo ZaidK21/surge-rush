@@ -103,6 +103,19 @@ add({ Id = "s1_glow_aurora", Kind = "Underglow", DisplayName = "Underglow: auror
 add({ Id = "s1_horn_siren_chime", Kind = "Horn", DisplayName = "Night Chime", Source = "DriverPass" })
 add({ Id = "s1_title_nightowl", Kind = "Title", DisplayName = "Night Owl", Source = "DriverPass" })
 
+-- District paints: found all 10 Surge coins of a district (StuntConfig, StuntService)
+for _, p in {
+	{ "downtown", "Skyline Silver", "C9D1DB", "Downtown", "Metallic" },
+	{ "old_town", "Old Town Rose", "C7656B", "Old Town", "Gloss" },
+	{ "neon_market", "Neon Magenta", "E0308F", "Neon Market", "Metallic" },
+	{ "airport", "Runway Blue", "3E7FD9", "Airport", "Metallic" },
+	{ "coast", "Coast Teal", "1FA6A0", "Coast", "Pearl" },
+	{ "expressway", "Fast Lane Gold", "E3B23C", "Expressway Ring", "Metallic" },
+} do
+	add({ Id = "paint_coin_" .. p[1], Kind = "Paint", DisplayName = p[2], Source = "Collect", Color = hex(p[3]), Finish = p[5],
+		Data = { District = p[1], Hint = `All 10 Surge coins in {p[4]}` } })
+end
+
 -- Special token used by LiveOpsConfig.Streak: resolved at claim time to an unowned solid paint.
 CosmeticsConfig.RandomSolidPaintToken = "random_solid_paint_unowned"
 
