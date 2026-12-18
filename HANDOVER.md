@@ -210,5 +210,8 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    umbrellas, loungers, a volleyball net and a marina; neon tube signs and LED screens on shop and tower fronts;
    13 original adverts, murals and screens (`tools/make_art.py`, uploaded as decals). Still to see in Studio:
    the LED screens at night and the yard's court fence.
+   City round 3 (README "City map": Island): the Surge Bay Bridge from the coast road out to Lookout Isle,
+   a hill road loop up to the Lookout Point plaza; graph, GPS, traffic and the netcheck proof cover them
+   (191 nodes). Still to feel in Studio: the 9-10% climbs on the bridge and the hill road with slow cars.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

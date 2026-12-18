@@ -2480,7 +2480,7 @@ local function buildTerrain()
 		terrain:ReplaceMaterial(Region3.new(Vector3.new(lo.X, 225, lo.Z), Vector3.new(hi.X, 600, hi.Z)):ExpandToGrid(4), 4, Enum.Material.Rock, Enum.Material.Snow)
 	end
 	-- sea to the south (water 12 deep, surface at 0) with a sand strip
-	local seaDepth = 3200 - SEA_Z
+	local seaDepth = 4000 - SEA_Z -- out past Lookout Isle (Island)
 	terrain:FillBlock(CFrame.new(0, -6, SEA_Z + seaDepth / 2), Vector3.new(6400, 12, seaDepth), Enum.Material.Water)
 	terrain:FillBlock(CFrame.new(0, -6, SEA_Z - 30), Vector3.new(6400, 12, 60), Enum.Material.Sand)
 	shape("Water", Vector3.new(0, 0, SEA_Z + seaDepth / 2), 6400, seaDepth)
@@ -3374,19 +3374,26 @@ function MapBuilder.Build()
 		f.Parent = map
 		folders[name] = f
 	end
-	CityDressing.Init({
+	local ctx = {
 		folders = folders, C = C, part = part, decor = decor, nightGlow = nightGlow, sign = sign, template = template,
-		placeModel = placeModel, landmarkAnchor = landmarkAnchor, clearRect = clearRect, shape = shape, roadSegs = roadSegs, tree = tree,
+		placeModel = placeModel, landmarkAnchor = landmarkAnchor, clearRect = clearRect, clearBand = clearBand, shape = shape,
+		roadSegs = roadSegs, tree = tree, graphNodes = graphNodes, addNode = addNode, link = link, half = half,
+		deckChain = deckChain, junction = junction, disc = disc,
+		palm = function(p: Vector3, r: Random)
+			placeProp(pick(PALM, r), "nature", p, r:NextNumber(0.9, 1.15), r)
+		end,
 		district = function(p: Vector3): string
 			return Districts.At(p, ANCHORS)
 		end,
 		WALK_Y = WALK_Y, ROAD_Y = ROAD_Y, SEA_Z = SEA_Z, RING = RING,
-	})
+	}
+	CityDressing.Init(ctx)
 	buildTerrain()
 	buildGrid()
 	buildRing()
 	buildExpressway()
 	buildCoast()
+	require(script.Parent.Island).Build(ctx) -- the bridge out to Lookout Isle and its hill road (after the coast road it starts from)
 	local countryIds = buildOutskirts()
 	buildAirport()
 	buildCanal()

@@ -310,8 +310,8 @@ end
 function CityDressing.Beach()
 	local SEA = ctx.SEA_Z
 	ctx.clearRect(-1500, 1500, SEA - 60, SEA + 1) -- the old part umbrellas give way to these
-	local busy = { { 250, 320 }, { 360, 790 }, { -670, -610 }, { 930, 990 }, { -880, -820 } } -- marina, pier and fun park, surf shacks, volleyball
-	local towers = { -1150, -420, 180, 1180 }
+	local busy = { { 250, 320 }, { 360, 790 }, { -670, -610 }, { 930, 990 }, { -880, -820 }, { -505, -390 } } -- marina, pier and fun park, surf shacks, volleyball, the bridge
+	local towers = { -1150, -300, 180, 1180 }
 	local function free(x: number, w: number): boolean
 		for _, b in busy do
 			if x + w > b[1] and x - w < b[2] then
@@ -353,7 +353,7 @@ function CityDressing.Beach()
 		end
 		prop("Beach_Boat", CFrame.new(mx - 18, -2.2, z + (if k == 1 then -13 else 13)) * CFrame.Angles(0, if k == 2 then math.pi else 0, 0))
 	end
-	for _, b in { { -450, SEA + 170 }, { 230, SEA + 200 }, { 760, SEA + 150 } } do
+	for _, b in { { -700, SEA + 230 }, { 230, SEA + 200 }, { 760, SEA + 150 } } do
 		prop("Beach_Boat", CFrame.new(b[1], -2.2, b[2]) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0))
 	end
 end
