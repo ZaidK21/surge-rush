@@ -1,4 +1,58 @@
 {
+  "art": {
+    "Billboard_Fresh": {
+      "assetId": 123121533828787,
+      "sha256": "d9f522e52fd347ca9db565a38beab9d5bb05667969abdbbb8bb38e882f99ea98"
+    },
+    "Billboard_Noodle": {
+      "assetId": 96072725663043,
+      "sha256": "4d821e5be1e91d9a28b337a749f0da31c0c0bcac8158a09fdfbd19aabc773f7d"
+    },
+    "Billboard_Pixel": {
+      "assetId": 76738545725037,
+      "sha256": "0c4bf01430ea338fd92d425239c341c6924b47c38535efd71d5e811545a87baf"
+    },
+    "Billboard_Radio": {
+      "assetId": 114543774759335,
+      "sha256": "75afd93fc569e25844f9e394b95093a0337fddf76282d3953e1edc4c8d0cc19e"
+    },
+    "Billboard_Surge": {
+      "assetId": 116363328361873,
+      "sha256": "f16f7d6e5c4f00aec2ec4f71776013a83910a7e043c075c793824b6a1ea50d5d"
+    },
+    "Billboard_Volt": {
+      "assetId": 130562914554875,
+      "sha256": "4533d40fd2fef8af44da685e3f0254c2ded764accf4d94fbf7d3042217b23088"
+    },
+    "Mural_Geo": {
+      "assetId": 131238426147764,
+      "sha256": "553914a4d30a3a77d6659c9c7c1aa1503bd12b113ea585f3da62fb5292bdfa92"
+    },
+    "Mural_Neon": {
+      "assetId": 84286379688110,
+      "sha256": "fd29399605e1ec10cb4987f3b37290f41c676bf32c749c2cb6190526ff8e1e9f"
+    },
+    "Mural_Sunset": {
+      "assetId": 76212105189792,
+      "sha256": "b8a50e20ddf339827736003691f1e2b4c4b676c3f7101f1cd1773e2dbd612ddc"
+    },
+    "Mural_Waves": {
+      "assetId": 100025149025740,
+      "sha256": "fa95ef270d4a990ee77ed4d02fccb5adc4c69bb852136ba773c61a675b0ba511"
+    },
+    "Screen_Arcade": {
+      "assetId": 82033900844552,
+      "sha256": "fe1e6f78981db8526ae19084c3c5841bf5aee94e914d8ecf476c63763b07c672"
+    },
+    "Screen_City": {
+      "assetId": 109606320151494,
+      "sha256": "aeb8905dca521b399b8da086296de314e6bf8dc479fc43b761e15ce2ce150b4f"
+    },
+    "Screen_Ride": {
+      "assetId": 86470079394242,
+      "sha256": "b1e7dbd68cb140894bcfbf7ccbd950822a2595db19c6a656d63c77cbcd877d31"
+    }
+  },
   "car": {
     "ApexR": {
       "assetId": 87858028935731,
@@ -113,6 +167,26 @@
     "Bank": {
       "assetId": 130138088785799,
       "sha256": "a7993e23318d33571cc5523f54fda00888682a705d8f3a7c70bd51f6688bb6ee"
+    },
+    "Beach_Boat": {
+      "assetId": 108906750424747,
+      "sha256": "99182742f709b800ec88360ddbc8b9a5cfda074fadc0a266d7442667d6486d25"
+    },
+    "Beach_Lifeguard": {
+      "assetId": 111644264065100,
+      "sha256": "f4637ecb51596eb514bc0ebc46335344d1e2f235ef90ac7741e5ef124ca9d50d"
+    },
+    "Beach_Lounge": {
+      "assetId": 81537980020108,
+      "sha256": "35a148f61c1e690c895babc5a5bff8a8741c7baba7f67bd9b3b17bd66ec2ef48"
+    },
+    "Beach_UmbrellaA": {
+      "assetId": 117072420469436,
+      "sha256": "75ad3d697dfb858d0ea64173f5cb6a44b7603160f56e95b16dccdbd1872131dd"
+    },
+    "Beach_UmbrellaB": {
+      "assetId": 111321076335709,
+      "sha256": "299eeb455874240f517a1b8d0622ef9d3fae46a2814d0e9d9f87396e0fb1c4b5"
     },
     "Boulder_A": {
       "assetId": 108825540558667,
@@ -342,6 +416,14 @@
       "assetId": 80854586987019,
       "sha256": "125e376b4aeadc69c4456dd84e198d1ce7c6557447f0cbabfba1577c95aef787"
     },
+    "Food_Truck": {
+      "assetId": 77066504823762,
+      "sha256": "ed325cd0982af3324e2a8d258d6dbdcbb8a1d0d795ffe78c8461f63cca880a7d"
+    },
+    "Giant_Burger": {
+      "assetId": 103486762441199,
+      "sha256": "d09c55c1c48588021f3d4ff4eb543dedc802f3c2daac872c7cd050d558caab2f"
+    },
     "Hangar_I": {
       "assetId": 86208995338841,
       "sha256": "0ceadc7eced48e2c9042141db3a08804a07bfdb5143e078b9da371031c639049"
@@ -349,6 +431,14 @@
     "Hangar_J": {
       "assetId": 105681602356096,
       "sha256": "6f82ffdbf44f745e84912c6596f7a241d136358314f60e45e1cdc99bccee63db"
+    },
+    "Hangout_Court": {
+      "assetId": 72550700694761,
+      "sha256": "44c42fa3a77f335d194e4f1c2a32fea66efa273400f46a715c2129ae33499eaa"
+    },
+    "Hangout_Donut": {
+      "assetId": 115860010352052,
+      "sha256": "d5b3974e43f29c658f7ea387a618e88101109edb6a17c55883aa710cb9a083ad"
     },
     "Hospital": {
       "assetId": 135197391561515,
@@ -497,6 +587,10 @@
     "Shrub_B": {
       "assetId": 99961234543428,
       "sha256": "074e11bbf56b556aa15c51d2a2b74ab0e8e509f76379c575c50b6a24a984b54c"
+    },
+    "Skate_Halfpipe": {
+      "assetId": 125776544554287,
+      "sha256": "f8d622f1bb1e0ac5ffd032faa1097da224e02b110cd70c544f4444d16f749bbb"
     },
     "Skytrain": {
       "assetId": 71453278508672,

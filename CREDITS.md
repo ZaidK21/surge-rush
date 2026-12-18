@@ -56,6 +56,12 @@ screen (`src/ReplicatedStorage/Config/CreditsConfig.lua`) together. `--check` fa
 - "Air Traffic Control Tower" by abass20, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/air-traffic-control-tower-84f215391662453680e646649d42b264>
 - "Kobe Sannomiya Department store" by Risatory, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/kobe-sannomiya-department-store-106e79855db1479fa23a4c49868e2d6d>
 - "Low Poly Boeing 787 Dreamliner" by maurogsw, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-boeing-787-dreamliner-50baa323fabd49a6b861096cb88e5c25>
+- "Low Poly Beach Assets" by Edwin3D, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-beach-assets-66c18ecd7a834d4a99dabc46b5ee6e4a>
+- "Donut Shop" by Bob.Ho, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/donut-shop-f8d6444d6250419fb9cd880ccc9f7247>
+- "Basketball court" by burunduk, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/basketball-court-028a4d52159940b7a248e859f1c1ac07>
+- "Burger Low Poly" by Lambo_SC04, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/burger-low-poly-bc88f1776b2c4893b487c78fa312b0fe>
+- "Breakfast Food Truck Low-poly" by lizazebubu, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/breakfast-food-truck-low-poly-9be9d4a2c9b9495094036009955bd580>
+- "Halfpipe Skatepark Ramp - low poly baked" by jeffkolada, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/halfpipe-skatepark-ramp-low-poly-baked-b98126acfb094d019a5a3bf8537f593e>
 
 Real car names are trademarks of their makers. In the game every car is debadged and renamed; the credits
 name the model files only.

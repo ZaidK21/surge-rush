@@ -6,6 +6,7 @@
 --   * traffic and police bodies -> ReplicatedStorage.Bodies.<Stem>: exterior only, anchored,
 --     coloured, with an invisible "Body" hitbox as PrimaryPart (Shared/BoxCar clones them)
 --   * city models  -> ServerStorage.CityModels.<Name>  (MapBuilder places them; see PrepareCity)
+--   * wall art (Decal assets from tools/make_art.py) -> ModelLibrary.Art[Name] = its image id
 -- A car already in ServerStorage.Vehicles (imported in Studio) is kept. A model that fails to
 -- load is skipped with a warning: the game falls back to its placeholder bodies.
 
@@ -19,6 +20,7 @@ local PoliceConfig = require(ReplicatedStorage.Config.PoliceConfig)
 local CarParts = require(ReplicatedStorage.Shared.CarParts)
 
 local ModelLibrary = {}
+ModelLibrary.Art = {} :: { [string]: string } -- image ids (rbxassetid://...) of the billboards, murals and screens
 
 -- Parts a body seen from outside needs; everything else (cabin, markers) is left out.
 local EXTERIOR = { "^Shell", "^Trim", "^Chrome", "^Glass", "^Plate", "^Light_", "^Wheel_", "^HeadLens", "^TailLens",
@@ -190,6 +192,22 @@ function ModelLibrary.Start()
 				m.Parent = city
 			end)
 		end
+	end
+	for name, assetId in ModelAssets.Art do
+		pending += 1
+		task.spawn(function()
+			local ok, holder = pcall(InsertService.LoadAsset, InsertService, assetId)
+			local decal = ok and holder:FindFirstChildWhichIsA("Decal", true)
+			if decal then
+				ModelLibrary.Art[name] = decal.Texture
+			else
+				warn("[ModelLibrary] art " .. name .. " (asset " .. assetId .. ") did not load: " .. tostring(holder))
+			end
+			if ok then
+				holder:Destroy()
+			end
+			pending -= 1
+		end)
 	end
 	local t0 = os.clock()
 	while pending > 0 and os.clock() - t0 < 15 do -- players wait on this; a slow asset falls back to its placeholder

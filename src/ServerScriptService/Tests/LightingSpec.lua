@@ -21,6 +21,7 @@ return function(t)
 			t.eq(wet.SunRays.Intensity, 0, name .. " no sun rays")
 			t.eq(wet.Atmosphere.Density, LightingConfig.Rain.Atmosphere.Density)
 			t.ok(wet.ColorCorrection.Saturation < p.ColorCorrection.Saturation, name .. " less saturated")
+			t.eq(wet.CloudColor, p.CloudColor:Lerp(LightingConfig.Rain.Grey, LightingConfig.Rain.GreyMix), name .. " grey clouds")
 		end
 		t.eq(LightingConfig.Presets.Night.Atmosphere.Density, 0.32) -- Compose cloned, never wrote into the config
 	end)

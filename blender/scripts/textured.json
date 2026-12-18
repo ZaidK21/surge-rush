@@ -641,6 +641,149 @@
     "licence": "CC Attribution",
     "url": "https://sketchfab.com/3d-models/low-poly-boeing-787-dreamliner-50baa323fabd49a6b861096cb88e5c25"
    }
+  },
+  "Beach_Lifeguard": {
+   "dir": "beach-assets",
+   "region": [
+    116,
+    142,
+    -48,
+    -28
+   ],
+   "height": 18,
+   "turn": 0,
+   "credit": {
+    "name": "Low Poly Beach Assets",
+    "author": "Edwin3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-beach-assets-66c18ecd7a834d4a99dabc46b5ee6e4a"
+   }
+  },
+  "Beach_UmbrellaA": {
+   "dir": "beach-assets",
+   "region": [
+    109.5,
+    131,
+    -117,
+    -94
+   ],
+   "height": 12,
+   "turn": 0,
+   "credit": {
+    "name": "Low Poly Beach Assets",
+    "author": "Edwin3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-beach-assets-66c18ecd7a834d4a99dabc46b5ee6e4a"
+   }
+  },
+  "Beach_UmbrellaB": {
+   "dir": "beach-assets",
+   "region": [
+    136.5,
+    153,
+    -129,
+    -111
+   ],
+   "keep": "^(?!Green-material\\.003|Pink2)",
+   "height": 12,
+   "turn": 0,
+   "credit": {
+    "name": "Low Poly Beach Assets",
+    "author": "Edwin3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-beach-assets-66c18ecd7a834d4a99dabc46b5ee6e4a"
+   }
+  },
+  "Beach_Lounge": {
+   "dir": "beach-assets",
+   "region": [
+    119,
+    137,
+    -92,
+    -71
+   ],
+   "keep": "^(?!Sand|W2|R1|Object_66|LightBlue-material\\.003)",
+   "height": 12,
+   "turn": 0,
+   "credit": {
+    "name": "Low Poly Beach Assets",
+    "author": "Edwin3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-beach-assets-66c18ecd7a834d4a99dabc46b5ee6e4a"
+   }
+  },
+  "Hangout_Donut": {
+   "dir": "donut-shop",
+   "turn": 180,
+   "width": 36,
+   "credit": {
+    "name": "Donut Shop",
+    "author": "Bob.Ho",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/donut-shop-f8d6444d6250419fb9cd880ccc9f7247"
+   }
+  },
+  "Hangout_Court": {
+   "dir": "basketball-court",
+   "width": 96,
+   "turn": 0,
+   "credit": {
+    "name": "Basketball court",
+    "author": "burunduk",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/basketball-court-028a4d52159940b7a248e859f1c1ac07"
+   }
+  },
+  "Beach_Boat": {
+   "dir": "beach-assets",
+   "region": [
+    44,
+    73,
+    -62,
+    -19
+   ],
+   "turn": 90,
+   "width": 32,
+   "credit": {
+    "name": "Low Poly Beach Assets",
+    "author": "Edwin3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-beach-assets-66c18ecd7a834d4a99dabc46b5ee6e4a"
+   }
+  },
+  "Giant_Burger": {
+   "dir": "burger",
+   "height": 14,
+   "turn": 0,
+   "credit": {
+    "name": "Burger Low Poly",
+    "author": "Lambo_SC04",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/burger-low-poly-bc88f1776b2c4893b487c78fa312b0fe"
+   }
+  },
+  "Food_Truck": {
+   "dir": "food-truck",
+   "turn": 180,
+   "width": 16,
+   "credit": {
+    "name": "Breakfast Food Truck Low-poly",
+    "author": "lizazebubu",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/breakfast-food-truck-low-poly-9be9d4a2c9b9495094036009955bd580"
+   }
+  },
+  "Skate_Halfpipe": {
+   "dir": "halfpipe",
+   "keep": "^(?!Object_6$)",
+   "width": 40,
+   "turn": 0,
+   "credit": {
+    "name": "Halfpipe Skatepark Ramp - low poly baked",
+    "author": "jeffkolada",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/halfpipe-skatepark-ramp-low-poly-baked-b98126acfb094d019a5a3bf8537f593e"
+   }
   }
  }
 }

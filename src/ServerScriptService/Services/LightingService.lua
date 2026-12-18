@@ -63,6 +63,7 @@ function LightingService.Compose(p: any, wet: boolean)
 	out.ColorCorrection.Saturation += r.SaturationAdd
 	out.SunRays = { Intensity = 0, Spread = p.SunRays.Spread }
 	out.StreetLightsOn = true -- headlights and street lamps on in rain
+	out.CloudColor = p.CloudColor:Lerp(r.Grey, r.GreyMix)
 	return out
 end
 
@@ -97,7 +98,9 @@ function LightingService.Apply(name: string, duration: number)
 	TweenService:Create(effects.ColorCorrection, info, p.ColorCorrection):Play()
 	TweenService:Create(effects.Bloom, info, p.Bloom):Play()
 	TweenService:Create(effects.SunRays, info, p.SunRays):Play()
-	TweenService:Create(effects.Clouds, info, if raining then LightingConfig.Rain.Clouds else LightingConfig.Rain.DryClouds):Play()
+	local clouds = table.clone(if raining then LightingConfig.Rain.Clouds else LightingConfig.Rain.DryClouds)
+	clouds.Color = p.CloudColor
+	TweenService:Create(effects.Clouds, info, clouds):Play()
 
 	-- Clock only moves forward (23:00 -> 13:30 goes through midnight, not backwards)
 	local target = p.ClockTime
@@ -131,6 +134,11 @@ function LightingService.Start()
 	effects.SunRays = ensure("SunRaysEffect", "SunRays")
 	effects.Clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	effects.Clouds.Parent = Workspace.Terrain
+	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	for k, v in LightingConfig.Sky do
+		sky[k] = v
+	end
+	sky.Parent = Lighting
 
 	clock.Changed:Connect(function(v)
 		Lighting.ClockTime = v % 24

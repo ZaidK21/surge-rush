@@ -291,9 +291,16 @@ def convert_download(name, spec):
     folder = os.path.join(SKETCHFAB, spec["dir"])
     bpy.ops.import_scene.gltf(filepath=os.path.join(folder, "scene.gltf"))
     keep = re.compile(spec["keep"]) if "keep" in spec else None
+    region = spec.get("region")  # x0, x1, y0, y1 in source units: one item of a diorama, by its objects' centres
+    bpy.context.view_layer.update()
+
+    def inside(o):
+        c = sum((o.matrix_world @ Vector(v) for v in o.bound_box), Vector()) / 8
+        return region[0] <= c.x <= region[1] and region[2] <= c.y <= region[3]
+
     meshes = []
     for o in list(bpy.context.scene.objects):
-        if o.type == "MESH" and (not keep or keep.search(o.name)):
+        if o.type == "MESH" and (not keep or keep.search(o.name)) and (not region or inside(o)):
             meshes.append(o)
     pods = re.compile(spec["pods"]) if "pods" in spec else None
     bpy.context.view_layer.update()

@@ -15,6 +15,7 @@ export type Preset = {
 	Bloom: { Intensity: number, Size: number, Threshold: number },
 	SunRays: { Intensity: number, Spread: number },
 	StreetLightsOn: boolean,
+	CloudColor: Color3, -- the clouds take the light of the hour (pink-gold at golden hour, blue at night)
 }
 
 local rgb = Color3.fromRGB
@@ -31,6 +32,7 @@ LightingConfig.Presets = {
 		Bloom = { Intensity = 0.7, Size = 24, Threshold = 1.5 },
 		SunRays = { Intensity = 0.08, Spread = 0.6 },
 		StreetLightsOn = false,
+		CloudColor = rgb(255, 255, 255),
 	},
 	GoldenHour = {
 		ClockTime = 17.6, Brightness = 2.6, ExposureCompensation = 0.25,
@@ -40,6 +42,7 @@ LightingConfig.Presets = {
 		Bloom = { Intensity = 0.9, Size = 30, Threshold = 1.4 },
 		SunRays = { Intensity = 0.12, Spread = 0.8 },
 		StreetLightsOn = false,
+		CloudColor = rgb(255, 196, 170),
 	},
 	Evening = {
 		ClockTime = 18.9, Brightness = 1.4, ExposureCompensation = 0.3,
@@ -49,6 +52,7 @@ LightingConfig.Presets = {
 		Bloom = { Intensity = 1.0, Size = 32, Threshold = 1.2 },
 		SunRays = { Intensity = 0.06, Spread = 0.7 },
 		StreetLightsOn = true,
+		CloudColor = rgb(220, 160, 200),
 	},
 	Night = {
 		ClockTime = 23.0, Brightness = 0.6, ExposureCompensation = 0.4,
@@ -58,8 +62,12 @@ LightingConfig.Presets = {
 		Bloom = { Intensity = 1.3, Size = 36, Threshold = 0.9 }, -- neon + headlights glow
 		SunRays = { Intensity = 0.0, Spread = 0.0 },
 		StreetLightsOn = true,
+		CloudColor = rgb(90, 100, 150),
 	},
 } :: { [string]: Preset }
+
+-- The sky: a bigger, stylised sun and moon and a starry night (Lighting.Sky, made by LightingService).
+LightingConfig.Sky = { SunAngularSize = 16, MoonAngularSize = 11, StarCount = 3500 }
 
 -- Server picks the cycle; all clients follow it.
 LightingConfig.Cycle = {

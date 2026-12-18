@@ -204,5 +204,11 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    and the mall fountain are downloaded `Street_*` models; the school, mall, terminal, control tower and airliner
    are downloads (CC BY, credited); the pier, skytrain and clock tower stay script-built (no download fit).
    Still to see in Studio: the post signs' text, and whether bus stops need `SR_Bench` seats.
+   City round 2 (README "City map": dressing): district pavement materials and terrain colours, manholes, cloud
+   colours and a sky per preset; the Food Corner (block 2_2: burger joint, donut shop, food trucks, picnic tables)
+   and the Neon Yard (block 1_0: basketball court, skate pad, arcade, car wash); a beach with lifeguard towers,
+   umbrellas, loungers, a volleyball net and a marina; neon tube signs and LED screens on shop and tower fronts;
+   13 original adverts, murals and screens (`tools/make_art.py`, uploaded as decals). Still to see in Studio:
+   the LED screens at night and the yard's court fence.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

@@ -32,6 +32,7 @@ local Districts = require(ReplicatedStorage.Shared.Districts)
 local BoxCar = require(ReplicatedStorage.Shared.BoxCar)
 local TrafficConfig = require(ReplicatedStorage.Config.TrafficConfig)
 local CityRoofs = require(ReplicatedStorage.Config.CityRoofs)
+local CityDressing = require(script.Parent.CityDressing) -- round 2: hangouts, beach life, wall art, ground detail
 
 local MapBuilder = {}
 
@@ -77,8 +78,9 @@ local RB_OUTER = 100 -- roundabout outer radius
 local RB_ISLAND = 64 -- centre island radius
 local RB_NODES = 16 -- 22.5° apart: the GPS reads that as "straight" (it calls turns over 30°)
 local PARK_BLOCKS = { ["1_1"] = true, ["4_4"] = true }
--- Blocks left open (no full rows): a night market, a garden square, a car park, a pocket plaza.
-local OPEN_BLOCKS = { ["0_2"] = "market", ["2_5"] = "garden", ["5_1"] = "stadium", ["5_4"] = "plaza" }
+-- Blocks left open (no full rows): a night market, a garden square, a car park, a pocket plaza, and the
+-- two hangouts CityDressing builds (the food corner by the Hub, Neon Market's yard).
+local OPEN_BLOCKS = { ["0_2"] = "market", ["2_5"] = "garden", ["5_1"] = "stadium", ["5_4"] = "plaza", ["2_2"] = "eats", ["1_0"] = "yard" }
 -- The belt loop: a two-lane street round the city halfway out to the ring road, crossing the four
 -- connectors, so the band between the grid and the ring is neighbourhood streets, not open grass.
 local LOOP_V = 1110
@@ -1017,6 +1019,10 @@ end
 
 -- An open block (OPEN_BLOCKS): the block's own square instead of four full rows.
 local function openBlock(c: Vector3, kind: string)
+	if kind == "eats" or kind == "yard" then
+		CityDressing.Block(kind, c)
+		return
+	end
 	local h = BLOCK / 2 - 8
 	local top = WALK_Y
 	local function at(x: number, z: number, y: number): CFrame
@@ -2230,6 +2236,11 @@ local BILLBOARDS = {
 	"FLY SURGE CITY AIRPORT",
 	"CENTRAL MALL · NEXT EXIT",
 	"OLD TOWN CANAL TOURS",
+	"VOLT ENERGY",
+	"NOODLE KING",
+	"SKYLINE FM 101.3",
+	"PIXEL PHONES",
+	"FRESHMART",
 }
 local fieldCells: { Vector3 } = {} -- centres of the planted fields (170 x 150)
 local FIELDS = { Color3.fromHex("D9B44A"), Color3.fromHex("7FA44A"), Color3.fromHex("8A6A4A"), Color3.fromHex("B7C46A"), Color3.fromHex("A7894E") }
@@ -2239,10 +2250,12 @@ local function billboard(pos: Vector3, facing: Vector3, height: number, text: st
 		local p = pos + Vector3.new(-facing.Z, 0, facing.X) * (s * 12)
 		decor(part(folders.Props, { Size = Vector3.new(1.2, height, 1.2), CFrame = CFrame.new(p + Vector3.new(0, height / 2, 0)), Color = C.graphite }))
 	end
-	local top = pos + Vector3.new(0, height + 6, 0)
-	local board = part(folders.Props, { Size = Vector3.new(40, 12, 1), CFrame = CFrame.lookAt(top, top + facing), Color = C.graphite })
-	sign(board, Enum.NormalId.Front, text, C.offwhite, C.graphite)
-	nightGlow(decor(part(folders.Props, { Size = Vector3.new(40, 0.4, 2), CFrame = CFrame.lookAt(top + Vector3.new(0, 6.4, 0), top + Vector3.new(0, 6.4, 0) + facing), Color = C.graphite })), C.lampGlow)
+	local top = pos + Vector3.new(0, height + 9, 0)
+	local board = part(folders.Props, { Size = Vector3.new(36, 18, 1), CFrame = CFrame.lookAt(top, top + facing), Color = C.graphite })
+	if not CityDressing.Poster(board, Enum.NormalId.Front, text) then
+		sign(board, Enum.NormalId.Front, text, C.offwhite, C.graphite)
+	end
+	nightGlow(decor(part(folders.Props, { Size = Vector3.new(36, 0.4, 2), CFrame = CFrame.lookAt(top + Vector3.new(0, 9.4, 0), top + Vector3.new(0, 9.4, 0) + facing), Color = C.graphite })), C.lampGlow)
 end
 
 -- Ploughed and planted fields in cells over [x0, x1] x [z0, z1], skipping any cell that would
@@ -3208,8 +3221,12 @@ local function buildingDetail()
 			for _, x in { -5.5, 5.5 } do
 				decor(part(folders.Props, { Size = Vector3.new(0.6, 6, 0.6), CFrame = at * CFrame.new(x, 3, 0), Color = C.graphite }))
 			end
-			local panel = decor(part(folders.Props, { Size = Vector3.new(15, 6, 0.4), CFrame = at * CFrame.new(0, 8, 0), Color = C.offwhite }))
-			sign(panel, Enum.NormalId.Front, ADVERTS[rng5:NextInteger(1, #ADVERTS)], C.graphite, if rng5:NextNumber() < 0.5 then C.amber else C.offwhite)
+			local panel = decor(part(folders.Props, { Size = Vector3.new(15, 7.5, 0.4), CFrame = at * CFrame.new(0, 8.5, 0), Color = C.offwhite }))
+			local ad = ADVERTS[rng5:NextInteger(1, #ADVERTS)]
+			local bg = if rng5:NextNumber() < 0.5 then C.amber else C.offwhite
+			if not CityDressing.Poster(panel, Enum.NormalId.Front, ad) then
+				sign(panel, Enum.NormalId.Front, ad, C.graphite, bg)
+			end
 		elseif rng5:NextNumber() < 0.33 then
 			for _, spot in spec.Spots do
 				if rng5:NextNumber() < 0.6 then
@@ -3237,6 +3254,7 @@ local function buildLively(countryIds: { string })
 	neonMarket()
 	canalLife()
 	coastLife()
+	CityDressing.Beach()
 	airportLife()
 	yardCrane()
 	expresswayLife()
@@ -3247,6 +3265,7 @@ local function buildLively(countryIds: { string })
 	meadows()
 	streetLife()
 	buildingDetail()
+	CityDressing.Facades()
 	clearProps()
 end
 
@@ -3355,6 +3374,14 @@ function MapBuilder.Build()
 		f.Parent = map
 		folders[name] = f
 	end
+	CityDressing.Init({
+		folders = folders, C = C, part = part, decor = decor, nightGlow = nightGlow, sign = sign, template = template,
+		placeModel = placeModel, landmarkAnchor = landmarkAnchor, clearRect = clearRect, shape = shape, roadSegs = roadSegs, tree = tree,
+		district = function(p: Vector3): string
+			return Districts.At(p, ANCHORS)
+		end,
+		WALK_Y = WALK_Y, ROAD_Y = ROAD_Y, SEA_Z = SEA_Z, RING = RING,
+	})
 	buildTerrain()
 	buildGrid()
 	buildRing()
@@ -3367,6 +3394,7 @@ function MapBuilder.Build()
 	buildBelt()
 	buildCountry()
 	buildLively(countryIds)
+	CityDressing.Ground()
 	for id in RB do
 		roundaboutGraph(id)
 	end

@@ -51,5 +51,11 @@ return {
 		"\"Air Traffic Control Tower\" by abass20, CC BY 4.0, modified (rescaled, split for the game)",
 		"\"Kobe Sannomiya Department store\" by Risatory, CC BY 4.0, modified (rescaled, split for the game)",
 		"\"Low Poly Boeing 787 Dreamliner\" by maurogsw, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Low Poly Beach Assets\" by Edwin3D, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Donut Shop\" by Bob.Ho, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Basketball court\" by burunduk, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Burger Low Poly\" by Lambo_SC04, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Breakfast Food Truck Low-poly\" by lizazebubu, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Halfpipe Skatepark Ramp - low poly baked\" by jeffkolada, CC BY 4.0, modified (rescaled, split for the game)",
 	},
 }
