@@ -521,7 +521,7 @@ local function fillRow(a: Vector3, b: Vector3, facing: Vector3, set: { string },
 	return depth
 end
 
--- Textured nature models (blender/scripts/convert_nature.py, Quaternius Stylized Nature MegaKit, CC0).
+-- Textured nature models (blender/scripts/convert_textured.py, Quaternius Stylized Nature MegaKit, CC0).
 local LEAFY = { "Leafy_A", "Leafy_B", "Leafy_C", "Leafy_E" }
 local CONIFER = { "Conifer_A", "Conifer_B", "Conifer_C", "Conifer_D" }
 local SHRUB = { "Shrub_A", "Shrub_A", "Shrub_B" } -- the flowering one a third of the time
