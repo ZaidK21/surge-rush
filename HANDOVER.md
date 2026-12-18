@@ -185,5 +185,8 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    and bush models, district wall textures, an airliner that lands and takes off, sailing boats, and original
    background sounds (tools/make_ambience.py; "City sounds" setting); ~32k parts. Still to hear and see in
    Studio: the sound levels and the plane's turn on the runway.
+   Street life (README "City map": street life, PedestrianController): benches, bins, bus shelters and hydrants
+   on the grid's pavements; walking, sitting and shopping people on each client (ghosts: cars pass through);
+   ~33k parts. Kerb parking left out: the AI traffic drives in the kerb lanes, so parked cars would block it.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

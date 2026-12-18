@@ -936,7 +936,7 @@ local function openBlock(c: Vector3, kind: string)
 			for k = -3, 3 do
 				local x, z = k * 28, row * 62
 				local col = canopy[rng:NextInteger(1, #canopy)]
-				part(folders.Props, { Size = Vector3.new(14, 3.4, 6), CFrame = at(x, z, 1.7), Color = C.graphite })
+				CollectionService:AddTag(part(folders.Props, { Size = Vector3.new(14, 3.4, 6), CFrame = at(x, z, 1.7), Color = C.graphite }), "SR_Stall") -- PedestrianController: shoppers in front (-Z)
 				for _, s in { -1, 1 } do
 					decor(part(folders.Props, { Size = Vector3.new(0.5, 9, 0.5), CFrame = at(x + s * 7, z - 3.5, 4.5), Color = C.graphite }))
 				end
@@ -2951,6 +2951,72 @@ local function foothills()
 	end
 end
 
+-- Street furniture on the grid's pavements, from its own generator so nothing else moves: on each
+-- block side a bench (facing the road) at one end and a bin or, every fourth side, a bus shelter at
+-- the other, both between the street trees (o = 0, +-48, +-96) and clear of the lamps (+-60, kerb) and the skytrain's columns;
+-- a hydrant by every other side's kerb. All ghost parts, like the poles. Benches and shelter seats
+-- are tagged SR_Bench (PedestrianController seats people on them).
+local rng4 = Random.new(20261220)
+local WOOD = Color3.fromHex("8B6B4A")
+local function bench(cf: CFrame)
+	local seat = decor(part(folders.Props, { Size = Vector3.new(6, 0.4, 2), CFrame = cf * CFrame.new(0, 1.6, 0), Color = WOOD, Material = Enum.Material.WoodPlanks }))
+	CollectionService:AddTag(seat, "SR_Bench")
+	decor(part(folders.Props, { Size = Vector3.new(6, 1.6, 0.3), CFrame = cf * CFrame.new(0, 2.9, 0.9), Color = WOOD, Material = Enum.Material.WoodPlanks }))
+	for _, x in { -2.4, 2.4 } do
+		decor(part(folders.Props, { Size = Vector3.new(0.4, 1.4, 1.8), CFrame = cf * CFrame.new(x, 0.7, 0.1), Color = C.graphite }))
+	end
+end
+local function streetLife()
+	for bi = 0, GRID_N - 1 do
+		for bj = 0, GRID_N - 1 do
+			local key = bi .. "_" .. bj
+			local centre = blockCenter(bi, bj)
+			if not (bi == HUB_BLOCK[1] and bj == HUB_BLOCK[2]) and not inCanal(centre) then
+				folders.Props:SetAttribute("Walk_" .. key, centre) -- PedestrianController walks this block's pavement loop
+			end
+			if (bi == HUB_BLOCK[1] and bj == HUB_BLOCK[2]) or PARK_BLOCKS[key] or OPEN_BLOCKS[key] then
+				continue
+			end
+			local c = centre
+			for side, out in { Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0) } do
+				local along = Vector3.new(-out.Z, 0, out.X)
+				local function spot(o: number, inset: number): CFrame
+					local p = c + out * (BLOCK / 2 - inset) + along * o
+					return CFrame.lookAt(p, p + out) -- front (-Z) to the road
+				end
+				local flip = if rng4:NextNumber() < 0.5 then 1 else -1
+				-- the skytrain's columns take +-24 and +-72 on its avenue's pavements
+				local slot = if math.abs(c.X + out.X * PITCH / 2 - SKY_X) < 1 then 36 else 72
+				local b, other = spot(-slot * flip, 7.5), spot(slot * flip, 7.5)
+				if not inCanal(b.Position) then
+					bench(b)
+				end
+				if inCanal(other.Position) then
+					continue
+				elseif (bi + bj + side) % 4 == 0 then -- bus shelter: roof, glass back, posts, a seat, the stop sign
+					decor(part(folders.Props, { Size = Vector3.new(12, 0.4, 5), CFrame = other * CFrame.new(0, 8, 0.5), Color = C.graphite }))
+					decor(part(folders.Props, { Size = Vector3.new(12, 6, 0.2), CFrame = other * CFrame.new(0, 4.4, 2.8), Color = C.glassBlue, Material = Enum.Material.Glass, Transparency = 0.5 }))
+					for _, x in { -5.8, 5.8 } do
+						decor(part(folders.Props, { Size = Vector3.new(0.4, 8, 0.4), CFrame = other * CFrame.new(x, 4, 2.8), Color = C.graphite }))
+					end
+					bench(other * CFrame.new(0, 0, 1.4))
+					local plate = decor(part(folders.Props, { Size = Vector3.new(2.4, 1.6, 0.2), CFrame = other * CFrame.new(7.4, 7.8, -0.6), Color = C.amber }))
+					sign(plate, Enum.NormalId.Front, "BUS", C.graphite, C.amber)
+					decor(part(folders.Props, { Size = Vector3.new(0.3, 8.6, 0.3), CFrame = other * CFrame.new(7.4, 4.3, -0.6), Color = C.graphite }))
+				else -- litter bin
+					decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.6, 1.8, 1.8), CFrame = other * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("2F5D50") }))
+					decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2, 2), CFrame = other * CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = C.graphite }))
+				end
+				if side % 2 == bi % 2 then -- hydrant at the kerb
+					local hp = spot(30 * flip, 2.5)
+					decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1, 1), CFrame = hp * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("C8372D") }))
+					decor(part(folders.Props, { Size = Vector3.new(1.6, 0.4, 0.4), CFrame = hp * CFrame.new(0, 1.3, 0), Color = Color3.fromHex("C8372D") }))
+				end
+			end
+		end
+	end
+end
+
 local function buildLively(countryIds: { string })
 	foothills()
 	skytrainTerminals()
@@ -2967,6 +3033,7 @@ local function buildLively(countryIds: { string })
 	roundaboutLanes()
 	hubPlanters()
 	meadows()
+	streetLife()
 	clearProps()
 end
 
