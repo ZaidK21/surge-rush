@@ -54,7 +54,7 @@ ServerScriptService
 
 StarterPlayer/StarterPlayerScripts
 └── Controllers/
-    ├── CameraController         FPV ⇄ TPV toggle (V / gamepad Y)
+    ├── CameraController         chase camera; FPV toggle (V / gamepad Y) off at launch
     ├── GPSController            route, chevrons, kerb ring + pin, turn chime; dashboard SurfaceGui (FPV)
     ├── HudController            minimap, speedometer, turn card, district name, controls hint
     ├── SettingsController       the player's settings (gear in the menu top bar)
@@ -169,7 +169,7 @@ Systems that keep it fresh without pure grinding:
 | | VehicleService | spawn, network ownership, speed/teleport checks |
 | | LightingService | day / golden hour / evening / night / rain cycle |
 | StarterPlayerScripts/Controllers | VehicleInputController | seat detection, input, physics stepping |
-| | CameraController | chase + cockpit cameras (V) |
+| | CameraController | chase camera; cockpit camera (V) off at launch (`GameConfig.Camera.FirstPerson`) |
 | | CockpitController | avatar hands on the wheel (R15 IK) |
 | | GPSController | routing, re-routing, turn instructions, beacon |
 | | HudController / DashboardController | minimap + speedometer / in-car GPS screen |

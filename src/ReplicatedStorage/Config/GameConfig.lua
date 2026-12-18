@@ -98,6 +98,9 @@ GameConfig.Criminal = {
 }
 
 GameConfig.Camera = {
+	-- First person (cockpit view) is off at launch: car interiors come in a later update. Off = no V / Y toggle,
+	-- no touch "View" button and no hint; the cockpit code stays for that update.
+	FirstPerson = false,
 	ToggleKey = Enum.KeyCode.V,
 	GamepadToggle = Enum.KeyCode.ButtonY,
 	-- Chase camera (matches the third-person reference: low, car in lower third)

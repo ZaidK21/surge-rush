@@ -36,6 +36,10 @@ local player = Players.LocalPlayer
 -- keys live on the job card itself.
 local KEYBOARD_HINTS = { { "C", "car" }, { "V", "camera" }, { "Space", "drift" }, { "F", "exit" }, { "R", "reset" } }
 local GAMEPAD_HINTS = { { "X", "drift" }, { "Y", "camera" }, { "B", "exit" } }
+if not GameConfig.Camera.FirstPerson then -- no camera toggle at launch
+	table.remove(KEYBOARD_HINTS, 2)
+	table.remove(GAMEPAD_HINTS, 2)
+end
 local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local DISTRICT_NAMES = {}

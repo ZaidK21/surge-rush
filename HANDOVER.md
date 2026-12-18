@@ -106,6 +106,13 @@ except the Lithe S, crumbs 0.10 -> 0.11 (one ray in 140,000; run-to-run noise si
 seat forward (`seat_y` -1.4) and its side window tucked under the top's panel, leaks 0.01 / crumbs 0 / QA 367
 (was 0.24 / 0.58 / 489).
 
+Launch scope (Dec 18): first-person (cockpit) driving is postponed to a later update, together with interior
+polish: `GameConfig.Camera.FirstPerson = false` removes the V / Y toggle, the touch "View" button and the hint (the
+cockpit code stays). The A-pillar lining fix is unverified work in progress on branch `claude/trim-fin` only (lesson 67
+there); the exported and uploaded cars are the ones from commit 420c40d. Districts not on the map yet (Garden,
+Highlands, Harbor, Skyline, Summit) are `ComingSoon` in `DistrictConfig`: no orders and no surge events there (surge
+events could pick the Garden District once a rank 4 player was in the server).
+
 ### The starter car: status (Dec 9)
 
 Interior audit passes: `INTERIOR_AUDIT leaks=0.91 crumbs=0.01` (limit 1.0 / 0.5; was 1.92 / 0.05). Three generic

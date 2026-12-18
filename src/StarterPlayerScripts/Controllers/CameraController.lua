@@ -1,7 +1,7 @@
 --!nonstrict
 -- CameraController (ModuleScript) — StarterPlayerScripts/Controllers
 -- Modes: "OnFoot" (Roblox default camera), "Chase" (third person), "Cockpit" (first person).
--- V / gamepad Y toggles Chase <-> Cockpit while driving. Hold right mouse in Chase to look around.
+-- V / gamepad Y toggles Chase <-> Cockpit while driving (only with GameConfig.Camera.FirstPerson on). Hold right mouse in Chase to look around.
 -- Publishes the mode as LocalPlayer attribute "CameraMode" + ModeChanged signal.
 
 local Players = game:GetService("Players")
@@ -187,8 +187,12 @@ local function onCarChanged(newCar: Model?)
 		hideChar = nil -- accessories may have loaded since: collect the head parts again
 		task.delay(0.4, computeEyeOffset) -- after the seat weld has placed the head
 		RunService:BindToRenderStep("SR_Camera", Enum.RenderPriority.Camera.Value + 1, onRender)
-		ContextActionService:BindAction("SR_ToggleCamera", toggle, not VehicleInputController.PadOn, cfg.ToggleKey, cfg.GamepadToggle)
-		ContextActionService:SetTitle("SR_ToggleCamera", "View")
+		if cfg.FirstPerson then
+			ContextActionService:BindAction("SR_ToggleCamera", toggle, not VehicleInputController.PadOn, cfg.ToggleKey, cfg.GamepadToggle)
+			ContextActionService:SetTitle("SR_ToggleCamera", "View")
+		else
+			drivingMode = "Chase"
+		end
 		setMode(drivingMode)
 	else
 		car, body = nil, nil

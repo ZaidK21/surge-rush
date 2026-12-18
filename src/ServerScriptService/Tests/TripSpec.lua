@@ -106,6 +106,23 @@ return function(t)
 		t.eq(Districts.At(Vector3.new(5, 0, 5), {}), Districts.Fallback, "no anchors")
 	end)
 
+	t.test("districts: coming-soon ones never unlock; the map has an anchor for every other one", function()
+		local DistrictConfig = require(ReplicatedStorage.Config.DistrictConfig)
+		for _, d in DistrictConfig.Unlocked(10) do
+			t.ok(not d.ComingSoon, d.Id .. " is coming soon but unlocked")
+		end
+		local tagged = game:GetService("CollectionService"):GetTagged("DistrictAnchor")
+		if #tagged > 0 then -- only once the map is built
+			local onMap = {}
+			for _, p in tagged do
+				onMap[p:GetAttribute("DistrictId")] = true
+			end
+			for _, d in DistrictConfig.Districts do
+				t.eq(onMap[d.Id] == true, not d.ComingSoon, d.Id .. ": on the map exactly when not coming soon")
+			end
+		end
+	end)
+
 	t.test("tuned stats: Engine scales speed, Comfort and perks add to tips", function()
 		local car = Economy.NewCarRecord("starter_sedan")
 		car.Tune.Engine = 10
