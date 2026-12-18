@@ -173,6 +173,10 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    and the parked airliners are built (`build_landmarks.py`, `MapBuilder`). Traffic and police use converted bodies (`TrafficConfig.Bodies`, `PoliceConfig.Body`).
    The empty band between the grid and the ring and the land outside it are filled (README "City map": belt,
    outside, junctions), with traffic lights the AI obeys. When a coming-soon district is built, clear its ground
-   first (the belt halves in `BELT`, the fields, the teaser skyline). The map is ~26k parts and builds in ~3 s.
+   first (the belt halves in `BELT`, the fields, the teaser skyline). The map is ~27k parts and builds in ~4 s.
+   Lively pass (README "City map": lively pass, `deckChain`): landmarks per district, a moving skytrain, a surge
+   beam, airport jump ramps, park shortcuts, drive-through street poles. Road network proof (Open Cloud script
+   `netcheck`): every graph node reaches every other both ways, and every link has road under its centre and both
+   edges with no gaps or lips. Still to look at in Studio: the skytrain's motion and the jump ramps' feel.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

@@ -190,6 +190,124 @@ local function road(a: Vector3, b: Vector3, lanesEachWay: number, opts)
 	end
 end
 
+-- A triangle face a, b, c (any slope) as two wedges, `thick` thick under the face.
+local function triangle(parent: Instance, a: Vector3, b: Vector3, c: Vector3, thick: number, color: Color3, material: Enum.Material)
+	local ab, ac, bc = b - a, c - a, c - b
+	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+	if abd > acd and abd > bcd then
+		c, a = a, c
+	elseif acd > bcd and acd > abd then
+		a, b = b, a
+	end
+	ab, ac, bc = b - a, c - a, c - b
+	local right = ac:Cross(ab).Unit
+	local up = bc:Cross(right).Unit
+	local back = bc.Unit
+	local height = math.abs(ab:Dot(up))
+	local down = if right.Y > 0 then -right else right
+	for _, w in { { (a + b) / 2, right, math.abs(ab:Dot(back)), back }, { (a + c) / 2, -right, math.abs(ac:Dot(back)), -back } } do
+		if w[3] > 0.05 and height > 0.05 then
+			part(parent, { ClassName = "WedgePart", Size = Vector3.new(thick, height, w[3]), CFrame = CFrame.fromMatrix(w[1] + down * (thick / 2), w[2], up, w[4]), Color = color, Material = material })
+		end
+	end
+end
+
+-- A road along the 3D polyline pts (graph nodes the caller adds and links), trimmed `trimStart`
+-- and `trimEnd` at its ends. Each bend is rounded into a short arc of mitred pieces, so a deck
+-- that climbs while it turns stays one surface: no joint plates standing proud of a slope, no
+-- gaps at the outside of a bend, parapets (pieces over 4 high, `walls` tall) unbroken. The arcs
+-- keep within ~3 studs of the straight links the GPS and the AI traffic follow.
+local function deckChain(pts: { Vector3 }, trimStart: number, trimEnd: number, lanesEachWay: number, walls: number)
+	local function flat(v: Vector3): Vector3
+		return Vector3.new(v.X, 0, v.Z)
+	end
+	local h = lanesEachWay * LANE
+	local line, extra = {}, {} -- extra: { left, right } width added on the outside of a bend
+	local firstLen = flat(pts[2] - pts[1]).Magnitude
+	table.insert(line, pts[1] + flat(pts[2] - pts[1]).Unit * trimStart + Vector3.new(0, (pts[2].Y - pts[1].Y) * trimStart / firstLen, 0))
+	table.insert(extra, { 0, 0 })
+	for i = 2, #pts - 1 do
+		local a, n, b = pts[i - 1], pts[i], pts[i + 1]
+		local la, lb = flat(n - a).Magnitude, flat(b - n).Magnitude
+		local da, db = flat(n - a).Unit, flat(b - n).Unit
+		local theta = math.acos(math.clamp(da:Dot(db), -1, 1))
+		if theta < math.rad(1) then
+			table.insert(line, n)
+			table.insert(extra, { 0, 0 })
+			continue
+		end
+		-- the arc's inner edge must not fold over (radius over the half width); it passes inside the
+		-- node by `dev`, so the outside of the bend is widened by that much for the lanes on the link
+		local D = math.min(math.max(16, (h + 2) * math.tan(theta / 2)), 0.45 * la, 0.45 * lb)
+		local t1 = n - da * D - Vector3.new(0, (n.Y - a.Y) * D / la, 0)
+		local t2 = n + db * D + Vector3.new(0, (b.Y - n.Y) * D / lb, 0)
+		local R = D / math.tan(theta / 2)
+		local turn = if da.X * db.Z - da.Z * db.X > 0 then 1 else -1 -- > 0: a right turn
+		local inward = Vector3.new(-da.Z, 0, da.X) * turn
+		local centre = flat(t1) + inward * R
+		local u = -inward
+		local K = math.max(2, math.ceil(theta / math.rad(4)))
+		local dev = R * (1 / math.cos(theta / 2) - 1) + 0.5
+		for k = 0, K do
+			local al = theta * k / K
+			local p = centre + (u * math.cos(al) + da * math.sin(al)) * R
+			-- height follows the links' own profile (blended across the arc), so a crest or a dip keeps
+			-- its height where the GPS line and the traffic expect it
+			local w = k / K
+			local yIn = n.Y + (n.Y - a.Y) / la * math.min((p - flat(n)):Dot(da), 0)
+			local yOut = n.Y + (b.Y - n.Y) / lb * math.max((p - flat(n)):Dot(db), 0)
+			table.insert(line, Vector3.new(p.X, yIn * (1 - w) + yOut * w, p.Z))
+			local e = dev * math.sin(math.pi * k / K)
+			table.insert(extra, if turn > 0 then { e, 0 } else { 0, e }) -- a right turn's outside is its left
+		end
+	end
+	local na, nb = pts[#pts - 1], pts[#pts]
+	local lastLen = flat(nb - na).Magnitude
+	table.insert(line, nb - flat(nb - na).Unit * trimEnd - Vector3.new(0, (nb.Y - na.Y) * trimEnd / lastLen, 0))
+	table.insert(extra, { 0, 0 })
+	-- mitre at every point: the bisector's right and the stretch for a lateral offset
+	local mitre = {}
+	for j, J in line do
+		local din = if j > 1 then flat(J - line[j - 1]).Unit else flat(line[2] - J).Unit
+		local dout = if j < #line then flat(line[j + 1] - J).Unit else din
+		local bis = (din + dout).Unit
+		mitre[j] = { Vector3.new(-bis.Z, 0, bis.X), 1 / math.max(din:Dot(bis), 0.5) }
+	end
+	local lines = { { -0.35, 0.3, C.yellow }, { 0.35, 0.3, C.yellow } }
+	for k = 1, lanesEachWay - 1 do
+		table.insert(lines, { LANE * k, 0.35, C.lane })
+		table.insert(lines, { -LANE * k, 0.35, C.lane })
+	end
+	for j = 1, #line - 1 do
+		local J0, J1 = line[j], line[j + 1]
+		local L = flat(J1 - J0).Magnitude
+		if L < 0.05 then
+			continue
+		end
+		local function at(J: Vector3, m, o: number): Vector3 -- lateral offset o at point J, level crosswise
+			local p = flat(J) + m[1] * (o * m[2])
+			return Vector3.new(p.X, J.Y, p.Z) -- neighbouring pieces share these corners: one seamless surface
+		end
+		local m0, m1 = mitre[j], mitre[j + 1]
+		local x0, x1 = extra[j], extra[j + 1]
+		local sl, sr, el, er = at(J0, m0, -h - x0[1]), at(J0, m0, h + x0[2]), at(J1, m1, -h - x1[1]), at(J1, m1, h + x1[2])
+		triangle(folders.Roads, sl, sr, er, 1, C.asphalt, Enum.Material.Asphalt)
+		triangle(folders.Roads, sl, er, el, 1, C.asphalt, Enum.Material.Asphalt)
+		table.insert(roadSegs, { J0, J1, h })
+		for _, ln in lines do
+			decor(slab(folders.Markings, at(J0, m0, ln[1]), at(J1, m1, ln[1]), ln[2], 0.06, ln[3], 0.06))
+		end
+		for side = 1, 2 do -- edge lines and parapets follow the widened outside
+			local sgn = if side == 1 then -1 else 1
+			local o0, o1 = sgn * (h + x0[side]), sgn * (h + x1[side])
+			decor(slab(folders.Markings, at(J0, m0, o0 - sgn * 1.2), at(J1, m1, o1 - sgn * 1.2), 0.45, 0.06, C.lane, 0.06))
+			if math.max(J0.Y, J1.Y) > 4 then
+				slab(folders.Roads, at(J0, m0, o0 + sgn * 0.6), at(J1, m1, o1 + sgn * 0.6), 1.2, walls, C.concrete, walls)
+			end
+		end
+	end
+end
+
 local function junction(pos: Vector3, size: number)
 	table.insert(roadSegs, { pos, pos, size * 0.71 })
 	part(folders.Roads, {
@@ -237,9 +355,10 @@ end
 
 local function streetLamp(pos: Vector3, facing: Vector3)
 	local base = CFrame.lookAt(pos, pos + facing)
-	part(folders.Props, { Size = Vector3.new(0.6, 16, 0.6), CFrame = base * CFrame.new(0, 8, 0), Color = C.graphite })
-	part(folders.Props, { Size = Vector3.new(0.4, 0.4, 5), CFrame = base * CFrame.new(0, 15.8, -2.5), Color = C.graphite })
-	local head = part(folders.Props, { Size = Vector3.new(1.6, 0.4, 2.4), CFrame = base * CFrame.new(0, 15.6, -5), Color = C.concreteDark })
+	-- thin poles never stop a car dead (arcade driving): lamps, signals and sign posts are pass-through
+	decor(part(folders.Props, { Size = Vector3.new(0.6, 16, 0.6), CFrame = base * CFrame.new(0, 8, 0), Color = C.graphite }))
+	decor(part(folders.Props, { Size = Vector3.new(0.4, 0.4, 5), CFrame = base * CFrame.new(0, 15.8, -2.5), Color = C.graphite }))
+	local head = decor(part(folders.Props, { Size = Vector3.new(1.6, 0.4, 2.4), CFrame = base * CFrame.new(0, 15.6, -5), Color = C.concreteDark }))
 	nightGlow(head, C.lampGlow)
 	local light = Instance.new("PointLight")
 	light.Range = 45
@@ -781,10 +900,10 @@ local function signalHead(c: Vector3, d: Vector3)
 	head:SetAttribute("Axis", if math.abs(d.Z) > 0.5 then "NS" else "EW")
 	local face = CFrame.lookAt(base, base + d) -- looks back along the arm, at the cars coming in
 	-- face's RightVector points from the corner back over the road
-	part(head, { Size = Vector3.new(0.8, 16, 0.8), CFrame = face * CFrame.new(0, 8, 0), Color = C.graphite })
-	part(head, { Size = Vector3.new(11, 0.5, 0.5), CFrame = face * CFrame.new(5.5, 15.6, 0), Color = C.graphite })
+	decor(part(head, { Size = Vector3.new(0.8, 16, 0.8), CFrame = face * CFrame.new(0, 8, 0), Color = C.graphite }))
+	decor(part(head, { Size = Vector3.new(11, 0.5, 0.5), CFrame = face * CFrame.new(5.5, 15.6, 0), Color = C.graphite }))
 	local box = face * CFrame.new(9, 13.4, 0)
-	part(head, { Size = Vector3.new(1.8, 5, 1.4), CFrame = box, Color = C.graphite })
+	decor(part(head, { Size = Vector3.new(1.8, 5, 1.4), CFrame = box, Color = C.graphite }))
 	for k, name in { "Red", "Amber", "Green" } do
 		decor(part(head, { Name = name, Size = Vector3.new(1.1, 1.1, 0.3), CFrame = box * CFrame.new(0, 3 - k * 1.5, -0.75), Color = Color3.fromRGB(34, 36, 40), CastShadow = false }))
 	end
@@ -960,7 +1079,6 @@ local function buildExpressway()
 	}
 	for i = 2, #pts - 1 do
 		addNode(pts[i][1], pts[i][2], RING_ROAD)
-		disc(pts[i][2], RING_ROAD)
 		local y = pts[i][2].Y
 		if y > 4 then
 			local pillarH = y + 4
@@ -971,14 +1089,43 @@ local function buildExpressway()
 			})
 		end
 	end
+	local line = {}
 	for i = 1, #pts - 1 do
-		local a, b = pts[i][2], pts[i + 1][2]
-		local dir = (b - a).Unit
-		local trimA = if i == 1 then half(pts[i][1]) else 0
-		local trimB = if i == #pts - 1 then half(pts[i + 1][1]) else 0
-		local elevated = math.max(a.Y, b.Y) > 4
-		road(a + dir * trimA, b - dir * trimB, 3, { walls = if elevated then 3.5 else nil })
 		link(pts[i][1], pts[i + 1][1])
+	end
+	for _, p in pts do
+		table.insert(line, p[2])
+	end
+	deckChain(line, half("r_E"), half("r_NE"), 3, 3.5)
+end
+
+-- A road ending at a square junction (centre `node`, `size` across) at an angle leaves a sliver
+-- between its square end and the junction's edge on one side: fill it with a flat triangle.
+local function fillJunctionGap(node: Vector3, size: number, endCentre: Vector3, dir: Vector3, halfWidth: number)
+	local function inside(p: Vector3): boolean
+		return math.abs(p.X - node.X) <= size / 2 + 0.01 and math.abs(p.Z - node.Z) <= size / 2 + 0.01
+	end
+	local function edge(from: Vector3, to: Vector3): Vector3 -- from inside, to outside (or the reverse): the crossing
+		local a, b = from, to
+		for _ = 1, 30 do
+			local m = (a + b) / 2
+			if inside(m) == inside(from) then
+				a = m
+			else
+				b = m
+			end
+		end
+		return (a + b) / 2
+	end
+	local d = Vector3.new(dir.X, 0, dir.Z).Unit -- towards the node
+	local right = Vector3.new(-d.Z, 0, d.X)
+	for _, s in { -1, 1 } do
+		local corner = endCentre + right * (s * halfWidth)
+		if not inside(corner) then
+			local f = edge(endCentre, corner)
+			local g = edge(corner, corner + d * size)
+			triangle(folders.Roads, corner, f, g, 1, C.asphalt, Enum.Material.Asphalt)
+		end
 	end
 end
 
@@ -1032,6 +1179,12 @@ local function curvedRoad(prefix: string, fromId: string, controls: { Vector3 },
 		local trimB = if i == #ids - 1 then half(ids[i + 1]) else 0
 		road(a + dir * trimA, b - dir * trimB, lanesEachWay)
 		link(ids[i], ids[i + 1])
+		if i == 1 and not RB[ids[1]] then
+			fillJunctionGap(a, graphNodes[ids[1]].Width, a + dir * trimA, -dir, width / 2)
+		end
+		if i == #ids - 1 and not RB[ids[#ids]] then
+			fillJunctionGap(b, graphNodes[ids[#ids]].Width, b - dir * trimB, dir, width / 2)
+		end
 		if i > 1 then
 			disc(a, width) -- fills the wedge on the outside of each joint
 		end
@@ -1169,8 +1322,8 @@ local function buildCoast()
 end
 
 -- 2-lane country road with S-bends: west roundabout out to the hills and back to the ring at NW.
-local function buildOutskirts()
-	curvedRoad("o_", "r_W", {
+local function buildOutskirts(): { string }
+	return curvedRoad("o_", "r_W", {
 		Vector3.new(-1900, ROAD_Y, -30),
 		Vector3.new(-2200, ROAD_Y, 40),
 		Vector3.new(-2470, ROAD_Y, -150),
@@ -1340,6 +1493,11 @@ local function buildSkytrain()
 		local m = t.Model:Clone()
 		m:PivotTo(CFrame.new(SKY_X + 5.5, DECK_TOP + 0.4, sm))
 		CityParts.Apply(m, "airport", rng)
+		-- SkytrainController runs it between the terminals on each client (118 long: 4 clear of the buffers)
+		m:SetAttribute("ZStation", sm)
+		m:SetAttribute("ZMin", z0 + 63)
+		m:SetAttribute("ZMax", z1 - 63)
+		CollectionService:AddTag(m, "SR_Skytrain")
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		m.Parent = folders.Props
 	end
@@ -1454,6 +1612,7 @@ local function fuelStation(kerb: Vector3, land: Vector3)
 		part(folders.Props, { Size = Vector3.new(4, 0.5, 20), CFrame = at(a, 26, WALK_Y + 0.25), Color = C.concrete, Material = Enum.Material.Concrete })
 		for _, l in { 20, 32 } do
 			part(folders.Props, { Size = Vector3.new(2.4, 5, 1.6), CFrame = at(a, l, WALK_Y + 3), Color = Color3.fromHex("C8402F") })
+			decor(part(folders.Props, { Size = Vector3.new(2.6, 0.5, 1.8), CFrame = at(a, l, WALK_Y + 5.75), Color = C.amber }))
 		end
 	end
 	part(folders.Buildings, { Size = Vector3.new(34, 11, 22), CFrame = at(32, 50, WALK_Y + 5.5), Color = C.offwhite })
@@ -1464,7 +1623,7 @@ local function fuelStation(kerb: Vector3, land: Vector3)
 	shape("Building", shop, math.abs(along.X) * 34 + math.abs(land.X) * 22, math.abs(along.Z) * 34 + math.abs(land.Z) * 22)
 	-- price sign by the road, its board edge-on to the road so both directions read it
 	local pole = base + along * -47 + land * 6
-	part(folders.Props, { Size = Vector3.new(0.8, 22, 0.8), CFrame = CFrame.new(pole + Vector3.new(0, WALK_Y + 11, 0)), Color = C.graphite })
+	decor(part(folders.Props, { Size = Vector3.new(0.8, 22, 0.8), CFrame = CFrame.new(pole + Vector3.new(0, WALK_Y + 11, 0)), Color = C.graphite }))
 	local board = part(folders.Props, { Size = Vector3.new(12, 7, 0.8), CFrame = CFrame.lookAt(pole + Vector3.new(0, WALK_Y + 23, 0), pole + Vector3.new(0, WALK_Y + 23, 0) + along), Color = C.yellow })
 	sign(board, Enum.NormalId.Front, "SURGE FUEL", C.graphite, C.yellow)
 	sign(board, Enum.NormalId.Back, "SURGE FUEL", C.graphite, C.yellow)
@@ -1531,7 +1690,7 @@ local function dressRoundabouts()
 			local a = (k + 0.5) * math.pi / 4
 			local out = Vector3.new(math.cos(a), 0, math.sin(a))
 			local p = c + out * (RB_ISLAND - 3) + Vector3.new(0, top, 0)
-			part(folders.Props, { Size = Vector3.new(0.5, 3, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 1.5, 0)), Color = C.graphite })
+			decor(part(folders.Props, { Size = Vector3.new(0.5, 3, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 1.5, 0)), Color = C.graphite }))
 			local board = part(folders.Props, { Size = Vector3.new(7, 3, 0.4), CFrame = CFrame.lookAt(p + Vector3.new(0, 4.2, 0), p + Vector3.new(0, 4.2, 0) + out), Color = C.graphite })
 			sign(board, Enum.NormalId.Front, "›››", C.amber, C.graphite) -- traffic goes round to the right
 		end
@@ -1566,6 +1725,7 @@ local function dressRoundabouts()
 	end
 end
 
+local yardAt: { Vector3 }? = nil -- { centre, out, dir } of the container yard
 local function buildBelt()
 	dressRoundabouts()
 	-- pavements first: they keep their ground clear for everything after
@@ -1603,7 +1763,11 @@ local function buildBelt()
 				local v, lotU = (GRID_EDGE + RING_IN) / 2, CONN + 330
 				parkingStrip(P(h * lotU, v), sd.along, 220, 0.25, 5, rng2)
 				local k0, k1 = P(h * CONN, v - 11), P(h * CONN, v + 11)
-				strip(k0, k1, dir, lotU - 113 - CONN, WALK_Y + 0.05, C.asphalt, Enum.Material.Asphalt)
+				strip(k0, k1, dir, lotU - 113 - CONN, WALK_Y + 0.12, C.asphalt, Enum.Material.Asphalt)
+				for _, b in { P(h * (CONN + PAVE + 1.5), v - 12.5), P(h * (CONN + PAVE + 1.5), v + 12.5) } do -- bollards at its mouth
+					part(folders.Props, { Size = Vector3.new(1.2, 3.5, 1.2), CFrame = CFrame.new(b.X, WALK_Y + 1.75, b.Z), Color = C.graphite })
+					decor(part(folders.Props, { Size = Vector3.new(1.3, 0.5, 1.3), CFrame = CFrame.new(b.X, WALK_Y + 3, b.Z), Color = C.amber }))
+				end
 				local e = k1 + dir * (lotU - 113 - CONN)
 				table.insert(dressGaps, { math.min(k0.X, e.X) - 2, math.max(k0.X, e.X) + 2, math.min(k0.Z, e.Z) - 2, math.max(k0.Z, e.Z) + 2 })
 			end
@@ -1627,6 +1791,7 @@ local function buildBelt()
 						local pad = yard - sd.out * 13
 						local hx, hz = halfs(sd.along, 54, 50)
 						decor(part(folders.Blocks, { Size = Vector3.new(hx * 2, 0.2, hz * 2), CFrame = CFrame.new(pad.X, 0.1, pad.Z), Color = C.concreteDark, Material = Enum.Material.Concrete }))
+						yardAt = { yard, sd.out, dir }
 						for row = 0, 2 do
 							propLine(SETS.container, yard + sd.out * (row * 34 - 34) - dir * 42, dir, sd.out, 7, 14, true)
 						end
@@ -1690,12 +1855,13 @@ local BILLBOARDS = {
 	"CENTRAL MALL · NEXT EXIT",
 	"OLD TOWN CANAL TOURS",
 }
+local fieldCells: { Vector3 } = {} -- centres of the planted fields (170 x 150)
 local FIELDS = { Color3.fromHex("D9B44A"), Color3.fromHex("7FA44A"), Color3.fromHex("8A6A4A"), Color3.fromHex("B7C46A"), Color3.fromHex("A7894E") }
 
 local function billboard(pos: Vector3, facing: Vector3, height: number, text: string)
 	for _, s in { -1, 1 } do
 		local p = pos + Vector3.new(-facing.Z, 0, facing.X) * (s * 12)
-		part(folders.Props, { Size = Vector3.new(1.2, height, 1.2), CFrame = CFrame.new(p + Vector3.new(0, height / 2, 0)), Color = C.graphite })
+		decor(part(folders.Props, { Size = Vector3.new(1.2, height, 1.2), CFrame = CFrame.new(p + Vector3.new(0, height / 2, 0)), Color = C.graphite }))
 	end
 	local top = pos + Vector3.new(0, height + 6, 0)
 	local board = part(folders.Props, { Size = Vector3.new(40, 12, 1), CFrame = CFrame.lookAt(top, top + facing), Color = C.graphite })
@@ -1726,6 +1892,7 @@ local function fields(x0: number, x1: number, z0: number, z1: number)
 				}))
 			end
 			keepClear(x, x + cw, z, z + ch)
+			table.insert(fieldCells, Vector3.new(cx, 0, cz))
 		end
 	end
 end
@@ -1774,7 +1941,7 @@ local function buildCountry()
 	parkingStrip(Vector3.new(0, 0, -1958), Vector3.new(1, 0, 0), 400, 0.25, 7, rng2)
 	parkingStrip(Vector3.new(0, 0, -2040), Vector3.new(1, 0, 0), 400, 0.25, 7, rng2)
 	local pickup = Vector3.new(-150, 0, -2084)
-	part(folders.Props, { Size = Vector3.new(0.8, 12, 0.8), CFrame = CFrame.new(pickup + Vector3.new(0, 6, 0)), Color = C.graphite })
+	decor(part(folders.Props, { Size = Vector3.new(0.8, 12, 0.8), CFrame = CFrame.new(pickup + Vector3.new(0, 6, 0)), Color = C.graphite }))
 	local pickupSign = part(folders.Props, { Size = Vector3.new(22, 5, 0.6), CFrame = CFrame.new(pickup + Vector3.new(0, 13.5, 0)), Color = C.yellow })
 	sign(pickupSign, Enum.NormalId.Front, "RIDESHARE PICKUP", C.graphite, C.yellow)
 	sign(pickupSign, Enum.NormalId.Back, "RIDESHARE PICKUP", C.graphite, C.yellow)
@@ -1858,8 +2025,8 @@ local function buildCountry()
 		local x = rng2:NextNumber(-1300, 1300)
 		if math.abs(x - PIER_X) > 40 then
 			local p = Vector3.new(x, 0, SEA_Z - rng2:NextNumber(15, 45))
-			decor(part(folders.Props, { Size = Vector3.new(0.5, 9, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 4.5, 0)), Color = C.offwhite }))
-			decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 11, 11), CFrame = CFrame.new(p + Vector3.new(0, 9, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = shades[rng2:NextInteger(1, #shades)] }))
+			decor(part(folders.Props, { Name = "Umbrella", Size = Vector3.new(0.5, 9, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 4.5, 0)), Color = C.offwhite }))
+			decor(part(folders.Props, { Name = "Umbrella", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 11, 11), CFrame = CFrame.new(p + Vector3.new(0, 9, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = shades[rng2:NextInteger(1, #shades)] }))
 		end
 	end
 	-- forest between the ring and the coast road, then the open country everywhere else
@@ -1910,6 +2077,580 @@ local function buildTerrain()
 	terrain:FillBlock(CFrame.new(0, -6, SEA_Z + seaDepth / 2), Vector3.new(6400, 12, seaDepth), Enum.Material.Water)
 	terrain:FillBlock(CFrame.new(0, -6, SEA_Z - 30), Vector3.new(6400, 12, 60), Enum.Material.Sand)
 	shape("Water", Vector3.new(0, 0, SEA_Z + seaDepth / 2), 6400, seaDepth)
+end
+
+-- ── Lively pass: landmarks, life and finished ends (second design review, 2026-12-19) ──
+-- Everything here is added after the rest of the map, from its own generator, so nothing built
+-- earlier moves. Ground it needs is checked with blocked(); a miss warns (the city check counts
+-- warnings) and that piece is left out. Trees, palms and umbrellas on ground it takes are removed
+-- at the end (clearProps).
+local rng3 = Random.new(20261219)
+local NEON = { Color3.fromHex("FF6F61"), Color3.fromHex("2EC4B6"), C.amber } -- coral, teal, amber
+local clearers: { (Vector3) -> boolean } = {}
+local function clearRect(x0: number, x1: number, z0: number, z1: number)
+	table.insert(clearers, function(p: Vector3): boolean
+		return p.X > x0 and p.X < x1 and p.Z > z0 and p.Z < z1
+	end)
+end
+local function clearBand(a: Vector3, b: Vector3, halfWidth: number) -- along a->b (flat)
+	local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local len, dir = ab.Magnitude, ab.Unit
+	table.insert(clearers, function(p: Vector3): boolean
+		local ap = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
+		local t = ap:Dot(dir)
+		return t > -halfWidth and t < len + halfWidth and (ap - dir * t).Magnitude < halfWidth
+	end)
+end
+local function hill(centre: Vector3, radius: number, material: Enum.Material)
+	Workspace.Terrain:FillBall(centre, radius, material)
+	table.insert(clearers, function(p: Vector3): boolean -- a tree whose foot is under the hill
+		return (p - centre).Magnitude < radius
+	end)
+end
+local function free(what: string, cx: number, cz: number, hx: number, hz: number, margin: number): boolean
+	if blocked(cx, cz, hx, hz, margin) then
+		warn(`[MapBuilder] {what}: no room at {math.round(cx)}, {math.round(cz)} (left out)`)
+		return false
+	end
+	return true
+end
+local function clearProps()
+	for _, m in folders.Props:GetChildren() do
+		if m.Name == "Tree" or m.Name == "Palm" or m.Name == "Umbrella" then
+			local p = if m:IsA("Model") then m:GetPivot().Position elseif m:IsA("BasePart") then m.Position else nil
+			if p then
+				for _, hit in clearers do
+					if hit(p) then
+						m:Destroy()
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Skytrain: a glazed terminal shed over each end of the viaduct, and amber strips under the deck
+-- that glow at night.
+local function skytrainTerminals()
+	local z0, z1 = -HALF + 40, HALF - 40
+	for _, e in { { z0, 1, "SKYTRAIN · NORTH TERMINAL" }, { z1, -1, "SKYTRAIN · SOUTH TERMINAL" } } do
+		local zEnd, inward = e[1], e[2]
+		local zm = zEnd + inward * 31
+		for _, s in { -1, 1 } do
+			part(folders.Props, { Size = Vector3.new(0.6, 11.5, 62), CFrame = CFrame.new(SKY_X + s * 12.6, DECK_TOP + 8.25, zm), Color = C.glassBlue, Material = Enum.Material.Glass, Transparency = 0.35 })
+			decor(part(folders.Props, { Size = Vector3.new(0.4, 0.8, 64), CFrame = CFrame.new(SKY_X + s * 15.2, DECK_TOP + 14.6, zm), Color = C.amber, Material = Enum.Material.Neon }))
+		end
+		part(folders.Props, { Size = Vector3.new(30, 1.2, 64), CFrame = CFrame.new(SKY_X, DECK_TOP + 14.6, zm), Color = C.graphite })
+		nightGlow(decor(part(folders.Props, { Size = Vector3.new(18, 0.2, 58), CFrame = CFrame.new(SKY_X, DECK_TOP + 13.9, zm), Color = C.graphite })), C.lampGlow)
+		local wall = part(folders.Props, { Size = Vector3.new(28, 18.6, 1.2), CFrame = CFrame.new(SKY_X, DECK_TOP + 6.3, zEnd - inward * 1.6), Color = C.graphite })
+		local face = if inward > 0 then Enum.NormalId.Front else Enum.NormalId.Back -- the face looking away from the line
+		local board = decor(part(folders.Props, { Size = Vector3.new(22, 3.2, 0.3), CFrame = wall.CFrame * CFrame.new(0, 3.5, if inward > 0 then -0.75 else 0.75), Color = C.graphite }))
+		sign(board, face, e[3], C.amber, C.graphite)
+	end
+	local beams = {}
+	for j = 0, GRID_N - 1 do
+		local zc = -HALF + j * PITCH + PITCH / 2
+		for _, o in { -72, -24, 24, 72 } do
+			table.insert(beams, zc + o)
+		end
+	end
+	for z = z0 + 30, z1 - 30, 40 do
+		local clear = true
+		for _, b in beams do
+			clear = clear and math.abs(z - b) > 5
+		end
+		if clear then
+			nightGlow(decor(part(folders.Props, { Size = Vector3.new(1.2, 0.4, 10), CFrame = CFrame.new(SKY_X, DECK_TOP - 3.2, z), Color = C.graphite })), C.amber)
+		end
+	end
+end
+
+-- The canal's two ends: a stone portal over a dark culvert, so the water reads as running on
+-- under the street instead of stopping at a wall.
+local function canalPortals()
+	local stone = Color3.fromHex("B8AE9C")
+	for _, e in { { CANAL_X0, 1 }, { CANAL_X1, -1 } } do
+		local x, inward = e[1], e[2]
+		decor(part(folders.Props, { Size = Vector3.new(0.6, 6.5, 28), CFrame = CFrame.new(x + inward * 0.3, 0.25, CANAL_Z), Color = Color3.fromHex("101215") }))
+		for _, s in { -1, 1 } do
+			part(folders.Props, { Size = Vector3.new(3, 18.9, 6), CFrame = CFrame.new(x + inward * 1.5, (WALK_Y + 6 - 12) / 2, CANAL_Z + s * 17), Color = stone, Material = Enum.Material.Slate })
+		end
+		part(folders.Props, { Size = Vector3.new(3, 3.5, 40), CFrame = CFrame.new(x + inward * 1.5, WALK_Y + 4.35, CANAL_Z), Color = stone, Material = Enum.Material.Slate })
+		part(folders.Props, { Size = Vector3.new(3.6, 0.8, 41), CFrame = CFrame.new(x + inward * 1.5, WALK_Y + 6.5, CANAL_Z), Color = C.concreteDark, Material = Enum.Material.Slate })
+	end
+end
+
+-- Skyline Heights: a fenced building site round the teaser towers, with tower cranes over them.
+local function skylineSite()
+	local lo, hi, top = Vector3.one * math.huge, -Vector3.one * math.huge, 0
+	for _, m in folders.Buildings:GetChildren() do
+		if m:IsA("Model") then
+			local p = m:GetPivot().Position
+			if p.X > 2250 and p.Z < -1900 then
+				local cf, size = m:GetBoundingBox()
+				lo = lo:Min(cf.Position - size / 2)
+				hi = hi:Max(cf.Position + size / 2)
+				top = math.max(top, cf.Position.Y + size.Y / 2)
+			end
+		end
+	end
+	if lo.X > hi.X then
+		return
+	end
+	local x0, x1, z0, z1 = lo.X - 30, hi.X + 30, lo.Z - 30, hi.Z + 30
+	local cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+	clearRect(x0 - 4, x1 + 4, z0 - 4, z1 + 4)
+	decor(part(folders.Blocks, { Size = Vector3.new(x1 - x0, 0.2, z1 - z0), CFrame = CFrame.new(cx, 0.1, cz), Color = Color3.fromHex("9C9388"), Material = Enum.Material.Concrete }))
+	-- hoarding round it, the gate in the south side facing the expressway
+	local function hoard(a: Vector3, b: Vector3)
+		local mid, len = (a + b) / 2, (b - a).Magnitude
+		local cf = CFrame.lookAt(mid + Vector3.new(0, 4, 0), mid + Vector3.new(0, 4, 0) + (b - a).Unit)
+		part(folders.Props, { Size = Vector3.new(1, 8, len), CFrame = cf, Color = C.graphite })
+		decor(part(folders.Props, { Size = Vector3.new(1.2, 0.8, len), CFrame = cf * CFrame.new(0, 3.6, 0), Color = C.amber }))
+		return cf, len
+	end
+	hoard(Vector3.new(x0, 0, z0), Vector3.new(x1, 0, z0))
+	hoard(Vector3.new(x0, 0, z0), Vector3.new(x0, 0, z1))
+	hoard(Vector3.new(x1, 0, z0), Vector3.new(x1, 0, z1))
+	for _, s in { -1, 1 } do
+		local cf, len = hoard(Vector3.new(cx + s * 20, 0, z1), Vector3.new(cx + s * (x1 - x0) / 2, 0, z1))
+		local board = decor(part(folders.Props, { Size = Vector3.new(1.3, 6, math.min(60, len - 8)), CFrame = cf * CFrame.new(0, 0, 0), Color = C.graphite }))
+		sign(board, Enum.NormalId.Right, "SKYLINE HEIGHTS · COMING SOON", C.amber, C.graphite)
+		sign(board, Enum.NormalId.Left, "SKYLINE HEIGHTS · COMING SOON", C.amber, C.graphite)
+		-- the closed gate: a striped barrier arm
+		decor(part(folders.Props, { Size = Vector3.new(19, 1, 1), CFrame = CFrame.new(cx + s * 10, 3.5, z1), Color = if s < 0 then C.amber else C.offwhite }))
+	end
+	-- tower cranes: the first three free spots round the inside of the fence, jibs over the towers
+	local h = top + 30
+	local placed = 0
+	for _, f in { { 0.15, 0.85 }, { 0.85, 0.2 }, { 0.5, 0.95 }, { 0.1, 0.1 }, { 0.9, 0.9 }, { 0.5, 0.05 } } do
+		if placed >= 3 then
+			break
+		end
+		local mx, mz = x0 + 14 + f[1] * (x1 - x0 - 28), z0 + 14 + f[2] * (z1 - z0 - 28)
+		if blocked(mx, mz, 4, 4, 3) then
+			continue
+		end
+		placed += 1
+		local yellow = Color3.fromHex("E8B020")
+		local toward = Vector3.new(cx - mx, 0, cz - mz).Unit
+		part(folders.Props, { Size = Vector3.new(5, h, 5), CFrame = CFrame.new(mx, h / 2, mz), Color = yellow, Material = Enum.Material.Metal })
+		local topAt = Vector3.new(mx, h + 2, mz)
+		local frame = CFrame.lookAt(topAt, topAt + toward)
+		decor(part(folders.Props, { Size = Vector3.new(3, 3, 110), CFrame = frame * CFrame.new(0, 0, -55), Color = yellow, Material = Enum.Material.Metal }))
+		decor(part(folders.Props, { Size = Vector3.new(3, 3, 34), CFrame = frame * CFrame.new(0, 0, 17), Color = yellow, Material = Enum.Material.Metal }))
+		decor(part(folders.Props, { Size = Vector3.new(6, 6, 8), CFrame = frame * CFrame.new(0, -1, 30), Color = C.concreteDark }))
+		decor(part(folders.Props, { Size = Vector3.new(5, 5, 6), CFrame = frame * CFrame.new(0, -4.5, -3), Color = C.offwhite }))
+		decor(part(folders.Props, { Size = Vector3.new(2, 9, 2), CFrame = frame * CFrame.new(0, 6, 0), Color = yellow, Material = Enum.Material.Metal }))
+		local hookAt = frame * CFrame.new(0, 0, -60 - placed * 12)
+		local drop = h - 45
+		decor(part(folders.Props, { Size = Vector3.new(0.3, drop, 0.3), CFrame = hookAt * CFrame.new(0, -drop / 2, 0), Color = C.graphite }))
+		decor(part(folders.Props, { Size = Vector3.new(2.4, 2, 2.4), CFrame = hookAt * CFrame.new(0, -drop - 1, 0), Color = C.amber }))
+		nightGlow(decor(part(folders.Props, { Size = Vector3.new(1.4, 1.4, 1.4), CFrame = frame * CFrame.new(0, 2.2, -109), Color = C.graphite })), Color3.fromHex("FF4A3A"))
+	end
+end
+
+-- Neon Market: gateway arches over its two main ways in, lantern lines across its streets.
+local function neonArch(c: Vector3, d: Vector3)
+	local face = CFrame.lookAt(c, c + d) -- local X runs across the road
+	if not (free("neon arch", (face * Vector3.new(-30.5, 0, 0)).X, (face * Vector3.new(-30.5, 0, 0)).Z, 1.5, 1.5, 0)
+		and free("neon arch", (face * Vector3.new(30.5, 0, 0)).X, (face * Vector3.new(30.5, 0, 0)).Z, 1.5, 1.5, 0)) then
+		return
+	end
+	for _, s in { -1, 1 } do
+		part(folders.Props, { Size = Vector3.new(3, 24 - WALK_Y, 3), CFrame = face * CFrame.new(s * 30.5, (24 + WALK_Y) / 2, 0), Color = C.graphite }) -- kerb side of the pavement
+	end
+	part(folders.Props, { Size = Vector3.new(64, 3, 3), CFrame = face * CFrame.new(0, 24, 0), Color = C.graphite })
+	for k, col in NEON do
+		for _, z in { -1.65, 1.65 } do
+			decor(part(folders.Props, { Size = Vector3.new(62, 0.6, 0.3), CFrame = face * CFrame.new(0, 21.9 + k * 0.95, z), Color = col, Material = Enum.Material.Neon }))
+		end
+	end
+	local board = part(folders.Props, { Size = Vector3.new(34, 6, 1), CFrame = face * CFrame.new(0, 28.5, 0), Color = C.graphite })
+	sign(board, Enum.NormalId.Front, "NEON MARKET", NEON[1], C.graphite)
+	sign(board, Enum.NormalId.Back, "NEON MARKET", NEON[1], C.graphite)
+	decor(part(folders.Props, { Size = Vector3.new(34, 0.5, 1.2), CFrame = face * CFrame.new(0, 31.75, 0), Color = NEON[2], Material = Enum.Material.Neon }))
+end
+
+local function lanternLine(c: Vector3, d: Vector3)
+	local face = CFrame.lookAt(c, c + d)
+	for _, s in { -1, 1 } do
+		decor(part(folders.Props, { Size = Vector3.new(0.6, 20 - WALK_Y, 0.6), CFrame = face * CFrame.new(s * 30.5, (20 + WALK_Y) / 2, 0), Color = C.graphite }))
+	end
+	decor(part(folders.Props, { Size = Vector3.new(61, 0.2, 0.2), CFrame = face * CFrame.new(0, 19.6, 0), Color = C.graphite }))
+	for k = -2, 2 do
+		decor(part(folders.Props, { Size = Vector3.new(2, 3, 2), CFrame = face * CFrame.new(k * 10, 17.9, 0), Color = NEON[(k + 2) % 3 + 1], Material = Enum.Material.Neon }))
+	end
+end
+
+local function neonMarket()
+	local e = GRID_ROAD / 2 -- segments start at the junction's edge
+	neonArch(gridPos(1, 0) + Vector3.new(0, -ROAD_Y, e + 40), Vector3.new(0, 0, 1))
+	neonArch(gridPos(0, 1) + Vector3.new(e + 40, -ROAD_Y, 0), Vector3.new(1, 0, 0))
+	for _, seg in { { gridPos(1, 1), Vector3.new(0, 0, 1) }, { gridPos(2, 0), Vector3.new(0, 0, 1) }, { gridPos(0, 2), Vector3.new(1, 0, 0) } } do
+		for _, along in { 96, 144 } do -- between the street trees (24, 72, 120 ...) and the lamps (60, 180)
+			lanternLine(seg[1] + Vector3.new(0, -ROAD_Y, 0) + seg[2] * (e + along), seg[2])
+		end
+	end
+end
+
+-- Old Town: two arched footbridges over the canal, cafe tables by them, lantern posts on the quay.
+local function canalLife()
+	local wood, iron = Color3.fromHex("8B6B4A"), C.offwhite
+	local top = WALK_Y + 3.6
+	for _, x in { -HALF + PITCH / 2, -HALF + PITCH * 1.5 } do
+		if not (free("footbridge", x, CANAL_Z - 32.5, 5, 9.5, 0) and free("footbridge", x, CANAL_Z + 32.5, 5, 9.5, 0)) then
+			continue
+		end
+		local pts = { Vector3.new(x, WALK_Y, CANAL_Z - 41), Vector3.new(x, top, CANAL_Z - 23), Vector3.new(x, top, CANAL_Z + 23), Vector3.new(x, WALK_Y, CANAL_Z + 41) }
+		for i = 1, 3 do
+			slab(folders.Props, pts[i], pts[i + 1], 8, 0.8, wood, 0, Enum.Material.WoodPlanks)
+			for _, s in { -4.2, 4.2 } do
+				local o = Vector3.new(s, 0, 0)
+				slab(folders.Props, pts[i] + o, pts[i + 1] + o, 0.4, 2.6, iron, 2.6)
+			end
+		end
+		for _, s in { -1, 1 } do
+			for _, dx in { -14, 14 } do -- a cafe table under an umbrella either side of each bridge end
+				local p = Vector3.new(x + dx, WALK_Y, CANAL_Z + s * 34)
+				if not blocked(p.X, p.Z, 6, 6, 0) then
+					part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 4, 4), CFrame = CFrame.new(p + Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = C.offwhite })
+					part(folders.Props, { Size = Vector3.new(0.4, 2.4, 0.4), CFrame = CFrame.new(p + Vector3.new(0, 1.2, 0)), Color = C.graphite })
+					decor(part(folders.Props, { Size = Vector3.new(0.3, 8, 0.3), CFrame = CFrame.new(p + Vector3.new(0, 4, 0)), Color = C.graphite }))
+					decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 10, 10), CFrame = CFrame.new(p + Vector3.new(0, 8, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = NEON[rng3:NextInteger(1, 3)] }))
+				end
+			end
+			for _, dx in { -9, 9 } do -- lantern posts on the quay beside the bridge
+				local p = Vector3.new(x + dx, WALK_Y, CANAL_Z + s * 23.2)
+				decor(part(folders.Props, { Size = Vector3.new(0.5, 3.2, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 1.6, 0)), Color = C.graphite }))
+				nightGlow(decor(part(folders.Props, { Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(p + Vector3.new(0, 3.6, 0)), Color = C.concreteDark })), C.lampGlow)
+			end
+		end
+	end
+end
+
+-- Coast: a lighthouse at the pier's sea end, surf shacks on the sand, sailboats offshore and
+-- rocky headlands where the beach meets the map's edges.
+local function coastLife()
+	local pier = folders.Props:FindFirstChild("Pier")
+	local deck = pier and pier:FindFirstChild("Deck")
+	if deck and deck:IsA("BasePart") then
+		local base = Vector3.new(deck.Position.X, deck.Position.Y + deck.Size.Y / 2, deck.Position.Z + deck.Size.Z / 2 - 9)
+		part(folders.Props, { Size = Vector3.new(9, 22, 9), CFrame = CFrame.new(base + Vector3.new(0, 11, 0)), Color = C.offwhite })
+		for _, y in { 6, 15 } do
+			decor(part(folders.Props, { Size = Vector3.new(9.4, 1.8, 9.4), CFrame = CFrame.new(base + Vector3.new(0, y, 0)), Color = C.amber }))
+		end
+		part(folders.Props, { Size = Vector3.new(11, 0.8, 11), CFrame = CFrame.new(base + Vector3.new(0, 22.4, 0)), Color = C.graphite })
+		part(folders.Props, { Size = Vector3.new(6, 4, 6), CFrame = CFrame.new(base + Vector3.new(0, 24.8, 0)), Color = C.glassBlue, Material = Enum.Material.Glass, Transparency = 0.3 })
+		nightGlow(decor(part(folders.Props, { Size = Vector3.new(3.4, 2.6, 3.4), CFrame = CFrame.new(base + Vector3.new(0, 24.8, 0)), Color = C.offwhite })), C.amber)
+		part(folders.Props, { Size = Vector3.new(7, 1.6, 7), CFrame = CFrame.new(base + Vector3.new(0, 27.6, 0)), Color = C.graphite })
+	end
+	for i, x in { -640, 960 } do
+		local p = Vector3.new(x, 0, SEA_Z - 38)
+		clearRect(x - 14, x + 14, SEA_Z - 56, SEA_Z - 20)
+		part(folders.Props, { Size = Vector3.new(14, 9, 10), CFrame = CFrame.new(p + Vector3.new(0, 4.5, 0)), Color = if i == 1 then Color3.fromHex("A8D8D0") else Color3.fromHex("F4C2A1") })
+		part(folders.Props, { Size = Vector3.new(17, 0.6, 14), CFrame = CFrame.new(p + Vector3.new(0, 9.3, -1)), Color = C.offwhite })
+		part(folders.Props, { Size = Vector3.new(12, 1, 2), CFrame = CFrame.new(p + Vector3.new(0, 3.5, -5.6)), Color = Color3.fromHex("8B6B4A") }) -- counter
+		local board = decor(part(folders.Props, { Size = Vector3.new(10, 2, 0.3), CFrame = CFrame.new(p + Vector3.new(0, 7.6, -5.2)), Color = C.graphite }))
+		sign(board, Enum.NormalId.Front, "SURF · SNACKS", C.amber, C.graphite)
+	end
+	for _, b in { { -900, 2330 }, { -260, 2420 }, { 1100, 2360 } } do
+		local frame = CFrame.new(b[1], 0, b[2]) * CFrame.Angles(0, rng3:NextNumber(0, 2 * math.pi), 0)
+		decor(part(folders.Props, { Size = Vector3.new(6, 2.2, 18), CFrame = frame * CFrame.new(0, 0.6, 0), Color = C.offwhite }))
+		decor(part(folders.Props, { Size = Vector3.new(4, 1.6, 6), CFrame = frame * CFrame.new(0, 2.4, 3), Color = Color3.fromHex("3F7FA8") }))
+		decor(part(folders.Props, { Size = Vector3.new(0.5, 16, 0.5), CFrame = frame * CFrame.new(0, 9.5, -2), Color = C.graphite }))
+		decor(part(folders.Props, { ClassName = "WedgePart", Size = Vector3.new(0.3, 13, 8), CFrame = frame * CFrame.new(0, 9, -6.4), Color = C.offwhite }))
+	end
+	for _, s in { -1, 1 } do
+		hill(Vector3.new(s * 3080, -50, SEA_Z + 10), 150, Enum.Material.Rock)
+		hill(Vector3.new(s * 2900, -70, SEA_Z - 60), 110, Enum.Material.Rock)
+	end
+end
+
+-- Airport: runway edge lights, a windsock, fuel tanks by the hangars and two jump ramps on the
+-- open apron (the runway stays clear for chases).
+local function airportLife()
+	for x = -380, 1780, 90 do
+		for _, z in { -2603.5, -2716.5 } do
+			nightGlow(decor(part(folders.Markings, { Size = Vector3.new(1.4, 0.4, 1.4), CFrame = CFrame.new(x, ROAD_Y + 0.2, z), Color = C.offwhite })), C.amber)
+		end
+	end
+	local sock = Vector3.new(1000, 0, -2578)
+	clearRect(sock.X - 8, sock.X + 8, sock.Z - 8, sock.Z + 8)
+	part(folders.Props, { Size = Vector3.new(0.5, 14, 0.5), CFrame = CFrame.new(sock + Vector3.new(0, 7, 0)), Color = C.offwhite })
+	local cone = CFrame.new(sock + Vector3.new(0, 13, 0)) * CFrame.Angles(0, math.rad(200), 0) * CFrame.Angles(math.rad(-8), 0, 0)
+	decor(part(folders.Props, { Size = Vector3.new(2.4, 2.4, 4), CFrame = cone * CFrame.new(0, 0, -2), Color = Color3.fromHex("F26B2A") }))
+	decor(part(folders.Props, { Size = Vector3.new(1.8, 1.8, 4), CFrame = cone * CFrame.new(0, -0.1, -6), Color = C.offwhite }))
+	for i = 0, 1 do
+		local spot = freeSpot(Vector3.new(-720, 0, -2235 + i * 30), Vector3.new(-1, 0, 0), 9, 9)
+		if spot then
+			part(folders.Buildings, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(14, 16, 16), CFrame = CFrame.new(spot + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = C.offwhite })
+			decor(part(folders.Buildings, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 16.4, 16.4), CFrame = CFrame.new(spot + Vector3.new(0, 11, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = C.amber }))
+			shape("Building", spot, 16, 16)
+		else
+			warn("[MapBuilder] airport fuel tank: no room (left out)")
+		end
+	end
+	-- ramps: WedgePart's slope rises towards its back (+Z), so its front faces the run-up
+	for _, r in { { 360, 1 }, { -360, -1 } } do
+		local at, go = Vector3.new(r[1], ROAD_Y + 2.5, -2470), Vector3.new(r[2], 0, 0)
+		local cf = CFrame.lookAt(at, at - go)
+		part(folders.Props, { ClassName = "WedgePart", Name = "JumpRamp", Size = Vector3.new(16, 5, 26), CFrame = cf, Color = C.concreteDark, Material = Enum.Material.Metal })
+		for _, s in { -1, 1 } do
+			decor(part(folders.Props, { ClassName = "WedgePart", Size = Vector3.new(0.3, 5.2, 26.2), CFrame = cf * CFrame.new(s * 8.1, 0.05, 0), Color = C.amber }))
+		end
+		decor(part(folders.Markings, { Size = Vector3.new(0.6, 0.06, 40), CFrame = CFrame.lookAt(at - go * 33 - Vector3.new(0, 2.47, 0), at - go * 34 - Vector3.new(0, 2.47, 0)), Color = C.amber }))
+	end
+end
+
+-- Belt: a gantry crane over the container yard.
+local function yardCrane()
+	local yard = yardAt
+	local t = template("Container_A")
+	if not (yard and t) then
+		return
+	end
+	local c, out, dir = yard[1], yard[2], yard[3]
+	local depth = t.Hi.Z - t.Lo.Z
+	local reachIn, reachOut = 34 + depth + 7, 34 + 6 -- rows sit at out -34, 0, +34, fronts towards +out
+	local yellow = Color3.fromHex("E8B020")
+	local feet = {}
+	for _, o in { -reachIn, reachOut } do
+		for _, a in { -7, 7 } do
+			table.insert(feet, c + out * o + dir * a)
+		end
+	end
+	for _, f in feet do
+		if not free("yard crane", f.X, f.Z, 1.5, 1.5, 0.5) then
+			return
+		end
+	end
+	for _, f in feet do
+		part(folders.Props, { Size = Vector3.new(2.4, 40, 2.4), CFrame = CFrame.new(f + Vector3.new(0, 20, 0)), Color = yellow, Material = Enum.Material.Metal })
+	end
+	for _, o in { -reachIn, reachOut } do
+		local m = c + out * o
+		part(folders.Props, { Size = Vector3.new(2.4, 2.4, 2.4) + (dir * 14):Abs(), CFrame = CFrame.new(m + Vector3.new(0, 1.2, 0)), Color = yellow, Material = Enum.Material.Metal })
+	end
+	local span = reachIn + reachOut + 8
+	local mid = c + out * ((reachOut - reachIn) / 2)
+	for _, a in { -7, 7 } do
+		decor(part(folders.Props, { Size = Vector3.new(3, 3, 3) + (out * (span - 3)):Abs(), CFrame = CFrame.new(mid + dir * a + Vector3.new(0, 41.5, 0)), Color = yellow, Material = Enum.Material.Metal }))
+	end
+	decor(part(folders.Props, { Size = Vector3.new(16, 5, 16), CFrame = CFrame.new(mid + out * 10 + Vector3.new(0, 38, 0)), Color = C.graphite }))
+	decor(part(folders.Props, { Size = Vector3.new(16.4, 0.8, 16.4), CFrame = CFrame.new(mid + out * 10 + Vector3.new(0, 40.6, 0)), Color = C.amber }))
+	decor(part(folders.Props, { Size = Vector3.new(0.3, 12, 0.3), CFrame = CFrame.new(mid + out * 10 + Vector3.new(0, 29.5, 0)), Color = C.graphite }))
+end
+
+-- Expressway: sign gantries over its two level ends; a pond and two hillocks inside the loop.
+local function expresswayLife()
+	for _, g in { { Vector3.new(1820, 0, 0), "EXPRESSWAY", "CITY · RING ROAD" }, { Vector3.new(1840, 0, -1500), "EXPRESSWAY", "RING ROAD · AIRPORT" } } do
+		local c = g[1]
+		if not (free("gantry", c.X, c.Z - 50, 1.3, 1.3, 0) and free("gantry", c.X, c.Z + 50, 1.3, 1.3, 0)) then
+			continue
+		end
+		for _, s in { -1, 1 } do
+			part(folders.Props, { Size = Vector3.new(2.5, 26, 2.5), CFrame = CFrame.new(c + Vector3.new(0, 13, s * 50)), Color = C.graphite })
+		end
+		decor(part(folders.Props, { Size = Vector3.new(3, 3, 103), CFrame = CFrame.new(c + Vector3.new(0, 25, 0)), Color = C.graphite }))
+		decor(part(folders.Props, { Size = Vector3.new(3.2, 0.5, 103), CFrame = CFrame.new(c + Vector3.new(0, 26.7, 0)), Color = C.amber }))
+		-- right-hand traffic: eastbound in the south half reads the board facing west, westbound the north one
+		for _, b in { { 21, Enum.NormalId.Left, g[2] }, { -21, Enum.NormalId.Right, g[3] } } do
+			local board = decor(part(folders.Props, { Size = Vector3.new(0.6, 8, 34), CFrame = CFrame.new(c + Vector3.new(0, 19.5, b[1])), Color = C.graphite }))
+			sign(board, b[2], b[3], C.offwhite, C.graphite)
+			nightGlow(decor(part(folders.Props, { Size = Vector3.new(1.2, 0.3, 34), CFrame = CFrame.new(c + Vector3.new(0, 15.3, b[1])), Color = C.graphite })), C.lampGlow)
+		end
+	end
+	local pond = Vector3.new(2300, 0, -760)
+	if free("pond", pond.X, pond.Z, 75, 50, 6) then
+		local terrain = Workspace.Terrain
+		terrain:FillBlock(CFrame.new(pond + Vector3.new(0, -4, 0)), Vector3.new(152, 8, 100), Enum.Material.Air)
+		terrain:FillBlock(CFrame.new(pond + Vector3.new(0, -5, 0)), Vector3.new(152, 6, 100), Enum.Material.Water)
+		clearRect(pond.X - 90, pond.X + 90, pond.Z - 65, pond.Z + 65)
+		shape("Water", pond, 152, 100)
+		for k = 0, 5 do
+			local a = k / 6 * 2 * math.pi + 0.4
+			local p = pond + Vector3.new(math.cos(a) * 80, 0, math.sin(a) * 54)
+			local s = rng3:NextNumber(5, 9)
+			part(folders.Props, { Size = Vector3.new(s * 1.6, s, s * 1.2), CFrame = CFrame.new(p + Vector3.new(0, s * 0.3, 0)) * CFrame.Angles(rng3:NextNumber(-0.3, 0.3), rng3:NextNumber(0, 6.3), rng3:NextNumber(-0.3, 0.3)), Color = Color3.fromHex("8A8F94"), Material = Enum.Material.Slate })
+		end
+		part(folders.Props, { Size = Vector3.new(6, 0.6, 22), CFrame = CFrame.new(pond + Vector3.new(30, 0.4, 44)), Color = Color3.fromHex("8B6B4A"), Material = Enum.Material.WoodPlanks })
+	end
+	hill(Vector3.new(2420, -60, -1000), 75, Enum.Material.Grass)
+	hill(Vector3.new(2230, -60, -480), 75, Enum.Material.Grass)
+end
+
+-- Country road: a covered wooden bridge over its straightest piece, chevrons on its bends, and the
+-- farm's gravel yard and driveway out to the ring road, with hay bales on the nearest fields.
+local function countryLife(ids: { string })
+	local half = LANE -- 1 lane each way
+	local best, bestBend = nil, math.huge
+	local function heading(i: number): Vector3
+		local a, b = graphNodes[ids[i]].Pos, graphNodes[ids[i + 1]].Pos
+		return Vector3.new(b.X - a.X, 0, b.Z - a.Z).Unit
+	end
+	for i = 2, #ids - 2 do -- not the first or last piece (trimmed at the ring)
+		local bend = math.max(math.acos(math.clamp(heading(i - 1):Dot(heading(i)), -1, 1)), math.acos(math.clamp(heading(i):Dot(heading(i + 1)), -1, 1)))
+		if bend < bestBend then
+			best, bestBend = i, bend
+		end
+	end
+	for i = 2, #ids - 1 do
+		-- chevrons on the outside of each sharper joint, one board per direction on every post
+		local hin, hout = heading(i - 1), heading(i)
+		local turn = hin.X * hout.Z - hin.Z * hout.X -- > 0: a right turn heading along the ids
+		if math.acos(math.clamp(hin:Dot(hout), -1, 1)) > math.rad(15) then
+			local node = graphNodes[ids[i]].Pos
+			local bis = (hin + hout).Unit
+			local outside = Vector3.new(bis.Z, 0, -bis.X) * (if turn > 0 then 1 else -1) -- left of travel on a right turn
+			for _, a in { -16, 0, 16 } do
+				local p = Vector3.new(node.X, 0, node.Z) + outside * (half + 7) + bis * a
+				decor(part(folders.Props, { Size = Vector3.new(0.4, 4, 0.4), CFrame = CFrame.new(p + Vector3.new(0, 2, 0)), Color = C.graphite }))
+				for _, v in { { -hin, if turn > 0 then "›››" else "‹‹‹" }, { hout, if turn > 0 then "‹‹‹" else "›››" } } do
+					local look = (v[1] :: Vector3) - outside * 0.6 -- turned a little towards the road
+					local at = p + Vector3.new(0, 4.6, 0) + Vector3.new(look.X, 0, look.Z).Unit * 0.25
+					local board = decor(part(folders.Props, { Size = Vector3.new(4.5, 2.2, 0.3), CFrame = CFrame.lookAt(at, at + Vector3.new(look.X, 0, look.Z)), Color = C.graphite }))
+					sign(board, Enum.NormalId.Front, v[2] :: string, C.amber, C.graphite)
+				end
+			end
+		end
+	end
+	if best then
+		local a, b = graphNodes[ids[best]].Pos, graphNodes[ids[best + 1]].Pos
+		local mid = Vector3.new((a.X + b.X) / 2, 0, (a.Z + b.Z) / 2)
+		local frame = CFrame.lookAt(mid, mid + heading(best)) -- local X across the road
+		clearBand(mid - heading(best) * 27, mid + heading(best) * 27, 22)
+		local red = Color3.fromHex("9A3B2E")
+		for _, s in { -1, 1 } do
+			part(folders.Props, { Size = Vector3.new(1.5, 13, 50), CFrame = frame * CFrame.new(s * (half + 2.75), 6.5, 0), Color = red, Material = Enum.Material.WoodPlanks })
+			for _, z in { -14, 0, 14 } do -- window openings, painted
+				decor(part(folders.Props, { Size = Vector3.new(1.7, 3, 6), CFrame = frame * CFrame.new(s * (half + 2.75), 8.5, z), Color = C.graphite }))
+			end
+			part(folders.Props, { Size = Vector3.new(20.5, 1, 54), CFrame = frame * CFrame.new(s * 8.4, 17.5, 0) * CFrame.Angles(0, 0, -s * math.rad(28.3)), Color = C.graphite })
+		end
+		for _, z in { -25.5, 25.5 } do
+			decor(part(folders.Props, { Size = Vector3.new(2 * half + 7, 1.6, 1.2), CFrame = frame * CFrame.new(0, 13.6, z), Color = C.offwhite }))
+		end
+		nightGlow(decor(part(folders.Props, { Size = Vector3.new(1, 0.3, 46), CFrame = frame * CFrame.new(0, 20.6, 0), Color = Color3.fromHex("6B4F3A") })), C.lampGlow)
+	end
+	-- the farm (built at -1830, -560 facing south): yard, driveway east to the ring road's kerb
+	local gravel = Color3.fromHex("B49A6E")
+	decor(part(folders.Blocks, { Size = Vector3.new(170, 0.2, 58), CFrame = CFrame.new(-1785, 0.12, -529), Color = gravel, Material = Enum.Material.Ground }))
+	local ringKerb = -RING - RING_ROAD / 2
+	decor(part(folders.Blocks, { Size = Vector3.new(ringKerb + 1700 + 1, 0.2, 16), CFrame = CFrame.new((-1700 + ringKerb + 1) / 2, 0.12, -522), Color = gravel, Material = Enum.Material.Ground }))
+	clearRect(-1872, ringKerb + 1, -560, -498)
+	local bales = 0
+	for _, f in fieldCells do
+		if f.X < -1500 and (f - Vector3.new(-1830, 0, -560)).Magnitude < 420 and bales < 12 then
+			for _ = 1, 4 do
+				local p = f + Vector3.new(rng3:NextNumber(-70, 70), 0, rng3:NextNumber(-60, 60))
+				part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(4.5, 5, 5), CFrame = CFrame.new(p + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, rng3:NextNumber(0, 3.1), 0), Color = Color3.fromHex("C9A44A") })
+				bales += 1
+			end
+		end
+	end
+end
+
+-- Parks: two paved shortcut paths crossing each park corner to corner (16 wide, drivable; the GPS
+-- and traffic keep to the roads). Off-road on purpose: cut-throughs for chases.
+local function parkShortcuts()
+	for key in PARK_BLOCKS do
+		local bi, bj = string.match(key, "(%d+)_(%d+)")
+		local c = blockCenter(tonumber(bi) :: number, tonumber(bj) :: number)
+		local t = 112 -- the strip's end corners stay inside the block's kerb
+		local y = WALK_Y + 0.3
+		for _, s in { -1, 1 } do
+			local a, b = Vector3.new(c.X - t, y, c.Z - s * t), Vector3.new(c.X + t, y, c.Z + s * t)
+			decor(slab(folders.Blocks, a, b, 16, 0.2, Color3.fromHex("C9C2B4"), 0, Enum.Material.Slate))
+			clearBand(a, b, 12)
+			for _, e in { a, b } do -- amber end bars mark the way in
+				local inward = (Vector3.new(c.X, y, c.Z) - e).Unit
+				local p = e + inward * 4
+				decor(part(folders.Markings, { Size = Vector3.new(12, 0.06, 1), CFrame = CFrame.lookAt(p + Vector3.new(0, 0.03, 0), p + Vector3.new(0, 0.03, 0) + inward), Color = C.amber }))
+			end
+		end
+		-- a paved disc over the crossing (two strips meeting at one height would flicker)
+		decor(part(folders.Blocks, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 32, 32), CFrame = CFrame.new(c.X, y + 0.1, c.Z) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("C9C2B4"), Material = Enum.Material.Slate }))
+		decor(part(folders.Blocks, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 34, 34), CFrame = CFrame.new(c.X, y, c.Z) * CFrame.Angles(0, 0, math.pi / 2), Color = C.amber }))
+	end
+end
+
+-- Roundabouts: a dashed lane line round each ring.
+local function roundaboutLanes()
+	for _, c in { Vector3.new(RING, ROAD_Y, 0), Vector3.new(0, ROAD_Y, RING), Vector3.new(-RING, ROAD_Y, 0) } do
+		local r = (RB_OUTER + RB_ISLAND) / 2
+		for k = 0, 31 do
+			local a = k / 32 * 2 * math.pi
+			local p = c + Vector3.new(math.cos(a) * r, 0.06, math.sin(a) * r)
+			local tangent = Vector3.new(-math.sin(a), 0, math.cos(a))
+			decor(part(folders.Markings, { Size = Vector3.new(0.35, 0.06, 7), CFrame = CFrame.lookAt(p, p + tangent), Color = C.lane, CastShadow = false }))
+		end
+	end
+end
+
+-- Hub plaza: four planters with trees either side of the spawn.
+local function hubPlanters()
+	local c = blockCenter(HUB_BLOCK[1], HUB_BLOCK[2])
+	for _, o in { Vector3.new(-95, 0, -20), Vector3.new(95, 0, -20), Vector3.new(-95, 0, 25), Vector3.new(95, 0, 25) } do
+		local p = c + o
+		if free("hub planter", p.X, p.Z, 6, 6, 0) then
+			part(folders.Hub, { Size = Vector3.new(12, 1.4, 12), CFrame = CFrame.new(p + Vector3.new(0, 0.7, 0)), Color = C.concrete, Material = Enum.Material.Concrete })
+			decor(part(folders.Hub, { Size = Vector3.new(11, 0.2, 11), CFrame = CFrame.new(p + Vector3.new(0, 1.45, 0)), Color = C.green, Material = Enum.Material.Grass }))
+			decor(part(folders.Hub, { Size = Vector3.new(12.2, 0.3, 12.2), CFrame = CFrame.new(p + Vector3.new(0, 1.25, 0)), Color = C.amber }))
+			tree(p + Vector3.new(0, 1.4, 0), rng3)
+		end
+	end
+end
+
+-- Open ground: patches of meadow, dry grass and olive so the countryside is not one flat green.
+local function meadows()
+	local tones = { Color3.fromHex("A9B35E"), Color3.fromHex("7D8F4C"), Color3.fromHex("B9B07A"), Color3.fromHex("4E7F3E") }
+	local placed = 0
+	for _ = 1, 120 do
+		if placed >= 22 then
+			break
+		end
+		local x, z = rng3:NextNumber(-2900, 2900), rng3:NextNumber(-2900, SEA_Z - 140)
+		local hx, hz = rng3:NextNumber(45, 85), rng3:NextNumber(35, 65)
+		if (math.abs(x) < GRID_EDGE + hx and math.abs(z) < GRID_EDGE + hz) or blocked(x, z, hx, hz, 4) then
+			continue
+		end
+		placed += 1
+		decor(part(folders.Blocks, { Size = Vector3.new(hx * 2, 0.2, hz * 2), CFrame = CFrame.new(x, 0.02, z), Color = tones[rng3:NextInteger(1, #tones)], Material = Enum.Material.Grass, CastShadow = false }))
+	end
+end
+
+-- Terrain foothills: lower, wider hills in front of each mountain range, closing the gaps between
+-- the peaks at ground level.
+local function foothills()
+	for z = -2900, 1500, 340 do
+		for _, s in { -1, 1 } do
+			hill(Vector3.new(s * 3080 + rng3:NextNumber(-40, 40), -150, z + rng3:NextNumber(-60, 60)), rng3:NextNumber(185, 215), Enum.Material.Grass)
+		end
+	end
+	for x = -2900, 2900, 340 do
+		hill(Vector3.new(x + rng3:NextNumber(-60, 60), -150, -3080 + rng3:NextNumber(-40, 40)), rng3:NextNumber(185, 215), Enum.Material.Grass)
+	end
+end
+
+local function buildLively(countryIds: { string })
+	foothills()
+	skytrainTerminals()
+	canalPortals()
+	skylineSite()
+	neonMarket()
+	canalLife()
+	coastLife()
+	airportLife()
+	yardCrane()
+	expresswayLife()
+	countryLife(countryIds)
+	parkShortcuts()
+	roundaboutLanes()
+	hubPlanters()
+	meadows()
+	clearProps()
 end
 
 -- District anchors (Shared/Districts): one invisible part per entry of ANCHORS.
@@ -2022,12 +2763,13 @@ function MapBuilder.Build()
 	buildRing()
 	buildExpressway()
 	buildCoast()
-	buildOutskirts()
+	local countryIds = buildOutskirts()
 	buildAirport()
 	buildCanal()
 	buildSkytrain()
 	buildBelt()
 	buildCountry()
+	buildLively(countryIds)
 	for id in RB do
 		roundaboutGraph(id)
 	end
