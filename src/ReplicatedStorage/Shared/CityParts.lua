@@ -30,39 +30,48 @@ local BASE: Palette = {
 	Plant = hex({ "4E7A45" }),
 }
 
--- District looks: flat, dark-premium; only the roles that differ from BASE.
+-- District looks: flat colours, each district its own family; only the roles that differ from BASE.
 CityParts.Palettes = {
-	downtown = { Wall = hex({ "D9D6D0", "C9CCD1", "B9BEC6", "E4E1DB" }), Trim = hex({ "3A3F47", "2F343B" }), Accent = hex({ "8E98A4" }) },
+	-- light towers with tinted facades (sky, sage, sand, terracotta, slate blue) and coloured fins
+	downtown = {
+		Wall = hex({ "E4E1DB", "A9CBE3", "B9D4B0", "E8C890", "DDA085", "8FB0D4", "C9CCD1", "E8D2B8" }),
+		Trim = hex({ "3A3F47", "2F343B", "34485C" }),
+		Accent = hex({ "2EC4B6", "FF6F61", "F2B33D", "4F7CAC", "8E98A4" }),
+		Paint = hex({ "4F7CAC", "2E8A7E", "C8553D", "5A6B7A" }),
+	},
+	-- deep saturated walls (plum, wine, petrol, indigo) so the neon reads by day as well
 	neon_market = {
-		Wall = hex({ "2E323A", "3A3540", "343B45", "40383A" }),
-		Trim = hex({ "1C1F24" }),
+		Wall = hex({ "3B2B4A", "4A2A3A", "1F3B47", "2B3155", "3A3540", "45303F", "24404A" }),
+		Trim = hex({ "1C1F24", "2A1F33" }),
 		Dark = hex({ "141619" }),
-		Accent = hex({ "FF4FA3", "3FD6E8", "9B6BFF", "FFB347" }),
+		Accent = hex({ "FF4FA3", "3FD6E8", "9B6BFF", "FFB347", "FF6F61", "2EC4B6" }),
+		Paint = hex({ "6B2E5A", "2E5A6B", "5A3E8C" }),
 	},
 	old_town = {
-		Brick = hex({ "8C4B3B", "9A5B4A", "7A4436", "A0674F", "6E4A3E" }),
-		Paint = hex({ "2E4A6B", "2F5D50", "B98A4B", "6B2E2E", "D8CFC0", "3E4A52" }),
-		Wall = hex({ "E4DCCF", "D8CFC0" }),
+		Brick = hex({ "8C4B3B", "9A5B4A", "7A4436", "A0674F", "6E4A3E", "B0603F" }),
+		Paint = hex({ "2E4A6B", "2F5D50", "D9A441", "8E3B3B", "E8DCC4", "3E6E8E", "C46A4A", "6E8B5A" }),
+		Wall = hex({ "E4DCCF", "D8CFC0", "EFD9B4", "E7C6B5", "CFDCCB" }),
 		Trim = hex({ "3B3A3A" }),
 		Dark = hex({ "2A2726" }),
-		Accent = hex({ "2F5D50", "6B2E2E", "2E4A6B" }),
+		Accent = hex({ "2F5D50", "8E3B3B", "2E4A6B", "D9A441" }),
 	},
+	-- seaside pastels (shell pink, butter, sea foam, sky) under terracotta and slate roofs
 	coast = {
-		Wall = hex({ "F2EFEA", "EAE4D8", "E8E2D6" }),
-		Roof = hex({ "B5654A", "3A4B5C", "A35A43" }),
-		Trim = hex({ "5E6670" }),
+		Wall = hex({ "F2EFEA", "F6D6CC", "F7E6B5", "CDE8DF", "D2E3F2", "F3DCC2", "E8E2D6" }),
+		Roof = hex({ "B5654A", "3A4B5C", "A35A43", "2F7F8A", "C77B4F" }),
+		Trim = hex({ "5E6670", "FFFFFF", "3E6E8E" }),
 		Dark = hex({ "2B2E33" }),
-		Accent = hex({ "C9A56A" }),
+		Accent = hex({ "C9A56A", "2EC4B6", "FF6F61", "3E6E8E" }),
 		Plant = hex({ "5E9A4A" }),
 	},
 	airport = { Wall = hex({ "C9CCD1", "D9D6D0" }), Trim = hex({ "5A616B" }), Dark = hex({ "2B2E33" }), Accent = hex({ "F2C230" }) },
 	-- the belt between the city and the ring road
 	suburbs = {
-		Wall = hex({ "F2EFEA", "E8E0D2", "DCE3E6", "E9DCCB", "D8DDD2" }),
-		Roof = hex({ "8E4B3A", "4A535C", "6E5A4A", "3E4F5E", "9A6A4F" }),
-		Trim = hex({ "4A4F57", "5E6670" }),
+		Wall = hex({ "F2EFEA", "E8E0D2", "DCE3E6", "E9DCCB", "D8DDD2", "F3D9C9", "F2E5B8", "D5E6D8", "D6DFEE", "EBD3DC" }),
+		Roof = hex({ "8E4B3A", "4A535C", "6E5A4A", "3E4F5E", "9A6A4F", "2F6A73", "7A3E3E" }),
+		Trim = hex({ "4A4F57", "5E6670", "FFFFFF" }),
 		Dark = hex({ "2B2E33" }),
-		Accent = hex({ "C9A56A", "7A8C6E", "A86A4F" }),
+		Accent = hex({ "C9A56A", "7A8C6E", "A86A4F", "3E6E8E", "C8553D", "2E8A7E" }),
 		Plant = hex({ "5E9A4A", "4E7A45" }),
 	},
 	industry = {
