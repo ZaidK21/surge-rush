@@ -113,6 +113,24 @@ there); the exported and uploaded cars are the ones from commit 420c40d. Distric
 Highlands, Harbor, Skyline, Summit) are `ComingSoon` in `DistrictConfig`: no orders and no surge events there (surge
 events could pick the Garden District once a rank 4 player was in the server).
 
+Pre-launch safety review (Dec 18, two reviewers, all fixes tested: 588 pass on TEST v20):
+- Car spawn: the new car is placed from the old car (or the character), and the old car is removed only after the
+  new one is built. A ride faster than `GameConfig.Trip.MinTripSpeedFactor` x top speed in a straight line is
+  cancelled without pay (`TripMath.TooFast`): this closes "respawn the car next to the drop-off".
+- Data: Studio uses its own DataStores (`_Studio` / `studio_` names); a save from a newer version is refused, not
+  downgraded; a same-server rejoin waits for the old session's save; the leaderboard read is one fetch at a time.
+- Purchases: no prompt for things already owned, Driver Pass Premium / tiers between seasons (Season 1 starts
+  2027-01-15) or past the top tier, or a Streak Saver with no streak to save (`MonetizationService.OnCanBuy`).
+  Receipts with an unknown grant key, or whose grant fails on a dry run, are retried rather than half granted.
+  The Streak Saver now restores a streak lost that same day. NaN tier claims and pending payouts added while
+  leaderboard payouts run are handled.
+- Boot waits at most 15 s for models (was 60 s; they load in about 1 s).
+- Not changed, check in the real play-test: police cars move many anchored parts every frame (`PoliceService`); if
+  the server lags with several chases, that is the first place to look.
+- Publishing: models load with `InsertService.LoadAsset`, which only works for assets owned by the experience's
+  owner. If the live experience is owned by a group, upload the models to that group (or the game shows the box
+  placeholders).
+
 ### The starter car: status (Dec 9)
 
 Interior audit passes: `INTERIOR_AUDIT leaks=0.91 crumbs=0.01` (limit 1.0 / 0.5; was 1.92 / 0.05). Three generic

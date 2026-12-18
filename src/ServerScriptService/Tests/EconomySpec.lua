@@ -10,6 +10,7 @@ local TuningConfig = require(ReplicatedStorage.Config.TuningConfig)
 local CarLook = require(ReplicatedStorage.Shared.CarLook)
 local CosmeticsConfig = require(ReplicatedStorage.Config.CosmeticsConfig)
 local DataService = require(script.Parent.Parent.Services.DataService)
+local MonetizationService = require(script.Parent.Parent.Services.MonetizationService)
 
 local function fresh()
 	return DataService._defaultProfile()
@@ -122,12 +123,31 @@ return function(t)
 		t.eq(d2, 2)
 		local s3, d3 = Economy.StreakStep(s2, 103) -- missed one day: grace keeps it
 		t.eq(d3, 3)
-		local _, d4 = Economy.StreakStep(s3, 106) -- missed two: reset
+		local s4, d4 = Economy.StreakStep(s3, 106) -- missed two: reset
 		t.eq(d4, 1)
+		t.eq(s4.Broken, 3) -- remembered for the Streak Saver, that day only
+		t.eq(s4.BrokenDay, 106)
 		local w = { LastDay = 0, Count = 6, Weeks = 0 }
 		local w2, d7 = Economy.StreakStep(w, 1)
 		t.eq(d7, 7)
 		t.eq(w2.Weeks, 1)
+	end)
+
+	t.test("purchases: owned items and hook refusals block the prompt", function()
+		local p = fresh()
+		local nobody: any = nil -- whyNot only hands the player to hooks
+		p.Cosmetics.glow_amber = true
+		p.Owned.starter_sedan = true
+		t.ok(MonetizationService._whyNot(nobody, p, { Cosmetic = "glow_amber" }) ~= nil)
+		t.ok(MonetizationService._whyNot(nobody, p, { Vehicle = "starter_sedan" }) ~= nil)
+		t.eq(MonetizationService._whyNot(nobody, p, { Cosmetic = "glow_ice" }), nil)
+		t.eq(MonetizationService._whyNot(nobody, p, { Cash = 5000 }), nil)
+		MonetizationService.OnCanBuy("_TestKey", function(_, _, v)
+			return if v then "no" else nil
+		end)
+		t.eq(MonetizationService._whyNot(nobody, p, { _TestKey = true }), "no")
+		t.eq(MonetizationService._whyNot(nobody, p, { _TestKey = false }), nil)
+		MonetizationService.OnCanBuy("_TestKey", nil :: any)
 	end)
 
 	t.test("ISO week keys", function()

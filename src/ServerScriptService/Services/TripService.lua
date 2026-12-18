@@ -569,6 +569,12 @@ local function stepDropoff(player: Player, st, trip, now: number)
 	then
 		trip.HoldStart = trip.HoldStart or now
 		if now - trip.HoldStart >= T.DropoffHoldSeconds then
+			local straight = MathUtil.FlatDistance(trip.Pickup.Stop, trip.Dropoff.Stop)
+			if TripMath.TooFast(straight, trip.HoldStart - trip.BoardedAt, car:GetAttribute("TopSpeed") or 100, T.MinTripSpeedFactor) then
+				warn(`[TripService] {player.UserId}: ride too fast to be real ({straight} studs in {trip.HoldStart - trip.BoardedAt}s)`)
+				cancelRide(player, st, "That ride was impossibly fast, so it wasn't paid.")
+				return
+			end
 			trip.Phase = "Completing" -- the loop leaves it alone from here
 			task.spawn(function()
 				local ok, err = pcall(finish, player, st, trip, car)

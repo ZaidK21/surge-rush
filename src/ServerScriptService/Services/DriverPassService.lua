@@ -69,7 +69,7 @@ end
 
 local function claim(player: Player, track: any, tier: any)
 	local profile = DataService.Get(player)
-	if not profile or (track ~= "Free" and track ~= "Premium") or type(tier) ~= "number" then
+	if not profile or (track ~= "Free" and track ~= "Premium") or type(tier) ~= "number" or tier ~= tier then -- tier ~= tier: NaN slips past < and >
 		return
 	end
 	tier = math.floor(tier)
@@ -102,6 +102,19 @@ function DriverPassService.Start()
 	MonetizationService.OnGrant("PassTiers", function(_player, profile, n)
 		syncSeason(profile)
 		profile.Pass.Xp = math.min(profile.Pass.Xp + n * DriverPassConfig.XpPerTier, DriverPassConfig.Tiers * DriverPassConfig.XpPerTier)
+	end)
+	-- a Premium or tier bought between seasons would be wiped by syncSeason when the next one starts
+	MonetizationService.OnCanBuy("PassPremium", function(_player, profile)
+		if not syncSeason(profile) then
+			return "The Driver Pass returns next season."
+		end
+		return if profile.Pass.Premium then "You already have Driver Pass Premium." else nil
+	end)
+	MonetizationService.OnCanBuy("PassTiers", function(_player, profile)
+		if not syncSeason(profile) then
+			return "The Driver Pass returns next season."
+		end
+		return if DriverPassConfig.TierFor(profile.Pass.Xp) >= DriverPassConfig.Tiers then "You're already at the top tier." else nil
 	end)
 	DataService.Loaded:Connect(function(_player, profile)
 		syncSeason(profile)

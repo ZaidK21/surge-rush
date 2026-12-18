@@ -7,6 +7,7 @@
 -- so every client's minimap/HUD reads the same thing without extra remotes.
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local DataStoreService = game:GetService("DataStoreService")
@@ -156,11 +157,22 @@ local function claimStreak(player: Player)
 	DataService.Changed(player)
 end
 
--- Streak Saver product: treat yesterday as claimed so the streak continues.
+-- Streak Saver product. Its prompt is refused unless there is something to save (canRepair), so a purchase never
+-- does nothing: either today's join popup already reset the streak (give the lost days back), or the gap is still
+-- open (treat yesterday as claimed so the next claim continues the streak).
+local function canRepair(profile): boolean
+	local s, today = profile.Streak, Economy.UtcDay(os.time())
+	return (s.Broken or 0) > 0 and s.BrokenDay == today
+		or s.Count > 0 and today - s.LastDay > 1 + LiveOpsConfig.Streak.GraceDays
+end
+
 local function repairStreak(_player, profile)
-	local today = Economy.UtcDay(os.time())
-	if today - profile.Streak.LastDay > 1 + LiveOpsConfig.Streak.GraceDays then
-		profile.Streak.LastDay = today - 1
+	local s, today = profile.Streak, Economy.UtcDay(os.time())
+	if (s.Broken or 0) > 0 and s.BrokenDay == today then
+		s.Count += s.Broken
+		s.Broken, s.BrokenDay = nil, nil
+	elseif today - s.LastDay > 1 + LiveOpsConfig.Streak.GraceDays then
+		s.LastDay = today - 1
 	end
 end
 
@@ -168,7 +180,7 @@ end
 local boards = {}
 
 local function boardStore(id: string, weekKey: string)
-	local name = `lb_{id}_{weekKey}`
+	local name = (if RunService:IsStudio() then "studio_" else "") .. `lb_{id}_{weekKey}` -- Studio never touches live boards
 	if not boards[name] then
 		boards[name] = DataStoreService:GetOrderedDataStore(name)
 	end
@@ -220,7 +232,8 @@ end
 -- Pays leaderboard places for finished weeks (rank lookup is best-effort: top 100 only).
 local function payPending(player: Player, profile)
 	local keep = {}
-	for _, r in profile.PendingRewards do
+	local snapshot = table.clone(profile.PendingRewards)
+	for _, r in snapshot do
 		if r.Kind == "Leaderboard" then
 			local best = math.huge
 			for _, b in LiveOpsConfig.Leaderboards do
@@ -253,7 +266,13 @@ local function payPending(player: Player, profile)
 			end
 		end
 	end
-	profile.PendingRewards = keep
+	-- remove only what this pass handled: rollWeek can add an entry while GetSortedAsync yields
+	for i = #profile.PendingRewards, 1, -1 do
+		local r = profile.PendingRewards[i]
+		if table.find(snapshot, r) and not table.find(keep, r) then
+			table.remove(profile.PendingRewards, i)
+		end
+	end
 end
 
 function LiveOpsService.GetLeaderboards(): any
@@ -348,14 +367,26 @@ function LiveOpsService.Start()
 
 	Remotes.Get("ClaimStreak").OnServerEvent:Connect(claimStreak)
 	Remotes.Get("BuyEventCar").OnServerEvent:Connect(buyEventCar)
-	local lbCache, lbAt = nil, 0
+	-- one fetch at a time, shared by every caller: per-call fetches let a spammer use up the leaderboard read budget
+	local lbCache, lbAt, lbBusy = nil, -math.huge, false
 	Remotes.Get("GetLeaderboards").OnServerInvoke = function()
-		if not lbCache or os.clock() - lbAt > 60 then
-			lbCache, lbAt = LiveOpsService.GetLeaderboards(), os.clock()
+		if not lbBusy and (not lbCache or os.clock() - lbAt > 60) then
+			lbBusy, lbAt = true, os.clock()
+			local ok, result = pcall(LiveOpsService.GetLeaderboards)
+			if ok then
+				lbCache = result
+			end
+			lbBusy = false
+		end
+		while lbBusy do
+			task.wait(0.2)
 		end
 		return lbCache
 	end
 	MonetizationService.OnGrant("StreakRepair", repairStreak)
+	MonetizationService.OnCanBuy("StreakRepair", function(_player, profile)
+		return if canRepair(profile) then nil else "Your streak doesn't need saving."
+	end)
 
 	DataService.Loaded:Connect(function(player, profile)
 		rollWeek(profile)

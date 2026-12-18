@@ -143,4 +143,10 @@ function TripMath.PickPassenger(rank: number, bias: { [string]: number }?, vipWe
 	return pool[#pool].Type
 end
 
+-- True when a ride was faster than physically possible: the straight line from pickup to drop-off at
+-- speedFactor x the car's top speed (studs/s) takes longer than the ride did.
+function TripMath.TooFast(straightStuds: number, rideSeconds: number, topSpeed: number, speedFactor: number): boolean
+	return rideSeconds < straightStuds / (math.max(topSpeed, 1) * speedFactor)
+end
+
 return TripMath

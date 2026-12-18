@@ -192,7 +192,7 @@ function ModelLibrary.Start()
 		end
 	end
 	local t0 = os.clock()
-	while pending > 0 and os.clock() - t0 < 60 do
+	while pending > 0 and os.clock() - t0 < 15 do -- players wait on this; a slow asset falls back to its placeholder
 		task.wait(0.1)
 	end
 	print(string.format("[ModelLibrary] %d cars, %d bodies, %d city models in %.1f s", #vehicles:GetChildren(),

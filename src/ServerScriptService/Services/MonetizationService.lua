@@ -20,10 +20,35 @@ local MAX_RECEIPTS = 100
 
 local passCache: { [Player]: { [string]: boolean } } = {}
 local grantHandlers: { [string]: (Player, any, any) -> () } = {} -- set by other services
+local canBuyHooks: { [string]: (Player, any, any) -> string? } = {} -- return a message to refuse the prompt
+local BUILT_IN = { Cash = true, Cosmetic = true, Vehicle = true }
 
 -- Other services register how to apply a grant key (e.g. DriverPassService: "PassPremium").
 function MonetizationService.OnGrant(key: string, fn: (Player, any, any) -> ())
 	grantHandlers[key] = fn
+end
+
+-- Other services say when a grant key can't be bought right now (e.g. no Driver Pass season).
+function MonetizationService.OnCanBuy(key: string, fn: (Player, any, any) -> string?)
+	canBuyHooks[key] = fn
+end
+
+-- nil when the grant may be bought, else the reason shown to the player.
+local function whyNot(player: Player, profile, grant): string?
+	if grant.Cosmetic and profile.Cosmetics[grant.Cosmetic] then
+		return "You already own this."
+	end
+	if grant.Vehicle and profile.Owned[grant.Vehicle] then
+		return "You already own this car."
+	end
+	for key, value in grant do
+		local hook = canBuyHooks[key]
+		local why = hook and hook(player, profile, value)
+		if why then
+			return why
+		end
+	end
+	return nil
 end
 
 function MonetizationService.OwnsPass(player: Player, passKey: string): boolean
@@ -37,7 +62,7 @@ function MonetizationService.OwnsPass(player: Player, passKey: string): boolean
 	end
 	local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, pass.Id)
 	owns = ok and owns == true
-	if ok then
+	if ok and player.Parent then -- the call yields: a player who left meanwhile must not be cached again
 		passCache[player] = passCache[player] or {}
 		passCache[player][passKey] = owns
 		player:SetAttribute("Pass_" .. passKey, owns) -- the client UI reads this; the server never trusts it
@@ -50,6 +75,17 @@ function MonetizationService.PassChecker(player: Player): (string) -> boolean
 	return function(key)
 		return MonetizationService.OwnsPass(player, key)
 	end
+end
+
+local function deepCopy(t)
+	if type(t) ~= "table" then
+		return t
+	end
+	local out = {}
+	for k, v in t do
+		out[k] = deepCopy(v)
+	end
+	return out
 end
 
 local function applyGrant(player: Player, profile, grant)
@@ -87,6 +123,18 @@ local function processReceipt(receipt)
 			warn(`[Monetization] unknown product {receipt.ProductId}`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
+		for k in product.Grant do
+			if not BUILT_IN[k] and not grantHandlers[k] then
+				warn(`[Monetization] no handler for grant key {k}`)
+				return Enum.ProductPurchaseDecision.NotProcessedYet
+			end
+		end
+		-- dry run on a copy first: a handler that errors halfway must not leave a partial grant to repeat on retry
+		local dry = pcall(applyGrant, player, deepCopy(profile), product.Grant)
+		if not dry then
+			warn(`[Monetization] grant {key} failed; Roblox will retry`)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
 		applyGrant(player, profile, product.Grant)
 		table.insert(profile.Receipts, id)
 		while #profile.Receipts > MAX_RECEIPTS do
@@ -108,16 +156,26 @@ local function promptProduct(player: Player, productKey: string)
 		return
 	end
 	local p = MonetizationConfig.Products[productKey] or MonetizationConfig.EventCarProducts[productKey]
-	if p and p.Id ~= 0 then
-		MarketplaceService:PromptProductPurchase(player, p.Id)
-	else
+	if not p or p.Id == 0 then
 		Remotes.Get("Notify"):FireClient(player, "Error", "This item isn't on sale yet.")
+		return
 	end
+	local profile = DataService.Get(player)
+	local why = if profile then whyNot(player, profile, p.Grant) else "Your save is still loading."
+	if why then
+		Remotes.Get("Notify"):FireClient(player, "Error", why)
+		return
+	end
+	MarketplaceService:PromptProductPurchase(player, p.Id)
 end
 
 local function promptPass(player: Player, passKey: string)
 	local pass = type(passKey) == "string" and MonetizationConfig.GamePasses[passKey]
 	if pass and pass.Id ~= 0 then
+		if MonetizationService.OwnsPass(player, passKey) then
+			Remotes.Get("Notify"):FireClient(player, "Error", "You already own this pass.")
+			return
+		end
 		MarketplaceService:PromptGamePassPurchase(player, pass.Id)
 	else
 		Remotes.Get("Notify"):FireClient(player, "Error", "This pass isn't on sale yet.")
@@ -155,5 +213,7 @@ function MonetizationService.Start()
 		passCache[player] = nil
 	end)
 end
+
+MonetizationService._whyNot = whyNot -- for Tests/EconomySpec
 
 return MonetizationService

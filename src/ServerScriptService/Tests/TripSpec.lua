@@ -106,6 +106,14 @@ return function(t)
 		t.eq(Districts.At(Vector3.new(5, 0, 5), {}), Districts.Fallback, "no anchors")
 	end)
 
+	t.test("anti-cheat: a ride faster than the straight line at top speed is too fast", function()
+		local f = GameConfig.Trip.MinTripSpeedFactor
+		t.ok(TripMath.TooFast(1000, 5, 92, f), "1000 studs in 5 s at top 92")
+		t.ok(not TripMath.TooFast(1000, 20, 92, f), "1000 studs in 20 s is fine")
+		t.ok(not TripMath.TooFast(0, 0, 92, f), "pickup at the drop-off")
+		t.ok(TripMath.TooFast(500, 1, 0, f), "no top speed never divides by zero")
+	end)
+
 	t.test("districts: coming-soon ones never unlock; the map has an anchor for every other one", function()
 		local DistrictConfig = require(ReplicatedStorage.Config.DistrictConfig)
 		for _, d in DistrictConfig.Unlocked(10) do

@@ -95,6 +95,10 @@ end
 
 local function migrate(data)
 	data.version = data.version or 1
+	if data.version > CURRENT_VERSION then
+		-- saved by a newer server: this older code must not load it and write it back (the player is kicked to rejoin)
+		error(`data version {data.version} is newer than this server's {CURRENT_VERSION}`)
+	end
 	while data.version < CURRENT_VERSION do
 		local step = MIGRATIONS[data.version]
 		if not step then
@@ -144,6 +148,16 @@ local function claim(player: Player): (any, string?)
 			if lock and lock.JobId ~= JOB_ID and now - (lock.Time or 0) < LOCK_STALE then
 				lockedBy = lock.JobId
 				return nil -- abort the write; someone else owns it
+			end
+			if lock and lock.JobId == JOB_ID then
+				-- our own lock: only ours to take once the last visit's final save is done (a quick rejoin to the
+				-- same server loaded the data from before that save, then overwrote it)
+				for p in profiles do
+					if p ~= player and p.UserId == player.UserId then
+						lockedBy = JOB_ID
+						return nil
+					end
+				end
 			end
 			data = migrate(data)
 			reconcile(data, defaultProfile())
@@ -284,7 +298,8 @@ end
 
 function DataService.Start()
 	local ok, result = pcall(function()
-		return DataStoreService:GetDataStore(CFG.Name)
+		-- Studio gets its own store: test keys and fake trips must never reach a real profile or the leaderboards
+		return DataStoreService:GetDataStore(CFG.Name .. (if RunService:IsStudio() then "_Studio" else ""))
 	end)
 	if ok then
 		store = result

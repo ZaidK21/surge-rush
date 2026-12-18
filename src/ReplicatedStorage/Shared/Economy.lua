@@ -299,6 +299,9 @@ function Economy.StreakStep(streak: any, today: number): (any, number?)
 	local gap = today - streak.LastDay
 	local count = if gap <= 1 + LiveOpsConfig.Streak.GraceDays then streak.Count + 1 else 1
 	local new = { LastDay = today, Count = count, Weeks = streak.Weeks, SignGiven = streak.SignGiven }
+	if count == 1 and streak.Count > 0 then -- broken today: the Streak Saver can give these days back (today only)
+		new.Broken, new.BrokenDay = streak.Count, today
+	end
 	local dayIndex = (count - 1) % #LiveOpsConfig.Streak.Days + 1
 	if dayIndex == #LiveOpsConfig.Streak.Days then
 		new.Weeks += 1

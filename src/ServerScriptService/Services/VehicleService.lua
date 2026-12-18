@@ -57,10 +57,13 @@ function VehicleService.Despawn(player: Player)
 	end
 end
 
--- Nearest road (within 500 studs) in the right-hand lane, else the Hub pad.
+-- Nearest road (within 500 studs) in the right-hand lane, else the Hub pad. Measured from the player's current car
+-- when they have one: the character's position is the client's word, and calling the car to it let an exploiter skip
+-- the drive to a pickup or drop-off.
 local function findSpawnCFrame(player: Player): CFrame
+	local old = cars[player]
 	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local root = (old and old.PrimaryPart) or (char and char:FindFirstChild("HumanoidRootPart"))
 	if root and graph then
 		local node = graph:Nearest(root.Position)
 		if node and MathUtil.FlatDistance(node.Position, root.Position) < 500 and #node.Links > 0 then
@@ -120,11 +123,13 @@ function VehicleService.Spawn(player: Player, vehicleId: string, at: CFrame?)
 	end
 
 	local cf = at or findSpawnCFrame(player)
-	VehicleService.Despawn(player)
-	local car = VehicleFactory.Build(vehicleId, player)
-	if not car then
+	-- build first: a model that fails to build (a missing marker asserts) must not leave the player without a car
+	local ok, car = pcall(VehicleFactory.Build, vehicleId, player)
+	if not ok or not car then
+		warn(`[VehicleService] could not build {vehicleId}: {car}`)
 		return
 	end
+	VehicleService.Despawn(player)
 	applyStyle(player, car)
 	car:PivotTo(cf)
 	car.Parent = vehiclesFolder
