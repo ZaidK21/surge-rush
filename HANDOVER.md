@@ -106,6 +106,16 @@ except the Lithe S, crumbs 0.10 -> 0.11 (one ray in 140,000; run-to-run noise si
 seat forward (`seat_y` -1.4) and its side window tucked under the top's panel, leaks 0.01 / crumbs 0 / QA 367
 (was 0.24 / 0.58 / 489).
 
+A-pillar lining fix: UNVERIFIED, work in progress on branch `claude/trim-fin` only, not on main. Several interiors
+show crumpled liner spikes at the A-pillar foot (worst on the Apex R; also Bastion X, Falke GT, Kaze). The fix in
+`greenhouse_trim.py` (straight sill cut, liner dropped wherever the pillar sheet is whole behind it, lips that reach
+the glass; lesson 67) passed on the Apex R, Lumo and Sprite test runs, but the full all-car re-run was stopped before
+it finished, so no review sheets or uploads use it. The exported and uploaded cars are the ones from commit 420c40d.
+To finish it: re-run every car against the previous numbers (none may get worse), review sheets, upload, merge.
+The A-pillar window-edge sawtooth (Apex R) is still open.
+
+First-person (cockpit camera) driving is postponed to a later update: interiors are not yet at launch quality.
+
 ### The starter car: status (Dec 9)
 
 Interior audit passes: `INTERIOR_AUDIT leaks=0.91 crumbs=0.01` (limit 1.0 / 0.5; was 1.92 / 0.05). Three generic
