@@ -126,9 +126,17 @@
       "assetId": 119492425390930,
       "sha256": "694c95ade818d2c4970af9d21e5e21cd87b0f94fd84d874deb1be0556e24e491"
     },
+    "Carousel": {
+      "assetId": 114687564732788,
+      "sha256": "cf3520197c3259d455189c5e57a8ea696bdc9c02cd2d35f3e4ddb37015ae1684"
+    },
     "Chimney": {
       "assetId": 102154208578154,
       "sha256": "ec84b4db3e1db490ffd16bea39350a90d03fb3134a21aba3c25f0f4601fc7441"
+    },
+    "CircusTent": {
+      "assetId": 94237434872891,
+      "sha256": "a311245322f4f80aa23bb9cd893d3a781bf45ec38892cbc50048f4de812712b4"
     },
     "ClockTower": {
       "assetId": 140601055458007,
@@ -227,16 +235,16 @@
       "sha256": "ad1e8746bb5c1c2e63fb304aa9bef6b41985aa229fd5a1b2ba4932228f168e44"
     },
     "FerrisBase": {
-      "assetId": 84385993625626,
-      "sha256": "290eb9dc4eae6dafd8834d321480f92a8d16955dd1f92fae4c5daeb7aa328bcf"
+      "assetId": 111739628494736,
+      "sha256": "f3364ab6928711797bb49c76b97b42fac3e06501c510033a586582e2f8686ca9"
     },
     "FerrisWheel": {
-      "assetId": 117302626926974,
-      "sha256": "f8a507439b0beed47c4e49201b09198ac6797559015bb192c2e13b8e1c6083d8"
+      "assetId": 108168120660805,
+      "sha256": "db8e2f664fdefc1c031e64094c127c6d93569452f42b90170dc40d7384b2b5ab"
     },
     "FireStation": {
-      "assetId": 87404275470142,
-      "sha256": "aa00f67609cffe93fc837f32f6a5b448b735f0ddf29fd3f0da80414f72bf6753"
+      "assetId": 80854586987019,
+      "sha256": "125e376b4aeadc69c4456dd84e198d1ce7c6557447f0cbabfba1577c95aef787"
     },
     "Hangar_I": {
       "assetId": 86208995338841,
@@ -247,8 +255,8 @@
       "sha256": "6f82ffdbf44f745e84912c6596f7a241d136358314f60e45e1cdc99bccee63db"
     },
     "Hospital": {
-      "assetId": 94930365113877,
-      "sha256": "f73465b0c6ebf7c40217d3121d7b4b223016fe6a813c719e24de7e9f3dbf4214"
+      "assetId": 135197391561515,
+      "sha256": "52d4345495001a9d2aa9c5a97db5dd5941a64d48ff564740d794863a6ea9ead3"
     },
     "Leafy_A": {
       "assetId": 83814085041590,
@@ -290,17 +298,29 @@
       "assetId": 96431135159408,
       "sha256": "6f8ea15963dda50f7466e044a24fb265e9e4c7a6853b1b0d4f9a7dfee8f11bb8"
     },
-    "Palm": {
-      "assetId": 115882968951106,
-      "sha256": "e54cf65c3bd7c5d3cee68a6b3acf217cb6bdb5391f84d0313b143df2945e4d05"
+    "Palm_A": {
+      "assetId": 114096720345479,
+      "sha256": "eac37f347fd3ca2b93baee9bbe9f5671e13cce1e76e225263ef8875b5fa1043e"
+    },
+    "Palm_B": {
+      "assetId": 100138096226358,
+      "sha256": "fdab0852593a85e0267f27971a5abe2d78b15a2e8d833073e8e1a5edf40f4365"
+    },
+    "Palm_C": {
+      "assetId": 129803711710401,
+      "sha256": "5d30c6ec6ef68da8c6f74e6725c871fd15ae5515110ecdebe5ca7c0ad0fcae51"
+    },
+    "Palm_D": {
+      "assetId": 129608495071054,
+      "sha256": "de799d0eb6dba9b8f3dcef9a74b9bd55ad4a4ff8d9cad189471e6b89d0507a7d"
     },
     "Pier": {
       "assetId": 123858367537598,
       "sha256": "ba2e15b04ce2a2e90d47402f23d0e2ee73e99e04ccc8a8467d72c5e78fc255b8"
     },
     "PoliceStation": {
-      "assetId": 126915793364355,
-      "sha256": "a7d71ba2897be4128f9f9e4fdd83ee822a02540187e290e9277af016bcc06bf5"
+      "assetId": 121539161557612,
+      "sha256": "9ab2d790f554cdc5bd32b4bf441092400ee131a345681e394cc18fd83bf4751a"
     },
     "Row_A": {
       "assetId": 75564627953167,
@@ -391,8 +411,8 @@
       "sha256": "50b5ceb10ddfa714c3d4e70bf951b99014402fa33bf165f33c11b1cba6260f21"
     },
     "Stadium": {
-      "assetId": 79194291416416,
-      "sha256": "93eaa4fbbb0c68b6840b4e0b49bb91f9b48d47497da03eddc68574fd83cea119"
+      "assetId": 104800863345676,
+      "sha256": "1e8406eec430026747ee187f7ccf54dd6d2cbcce79bb0737524f0f88a8687bdb"
     },
     "Terminal": {
       "assetId": 74213759478037,

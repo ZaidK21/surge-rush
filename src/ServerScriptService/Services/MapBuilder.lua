@@ -520,6 +520,7 @@ local LEAFY = { "Leafy_A", "Leafy_B", "Leafy_C", "Leafy_E" }
 local CONIFER = { "Conifer_A", "Conifer_B", "Conifer_C", "Conifer_D" }
 local SHRUB = { "Shrub_A", "Shrub_A", "Shrub_B" } -- the flowering one a third of the time
 local BOULDER = { "Boulder_A", "Boulder_B", "Boulder_C" }
+local PALM = { "Palm_A", "Palm_B", "Palm_C", "Palm_D" } -- "Palm Trees" by yadrogames (CC BY, CREDITS.md)
 
 local function pick(set: { string }, gen: Random): string
 	return set[gen:NextInteger(1, #set)]
@@ -693,9 +694,9 @@ local SETBACK = 16
 -- Mall and its plaza fill block 4_2. Old Town's canal runs east-west through the middle of row 4.
 local ROW_LANDMARKS: { [string]: { Model: string, Palette: string?, Sign: string, Place: string } } = {
 	["3_3"] = { Model = "Bank", Sign = "SURGE CITY BANK", Place = "Surge City Bank" },
-	["5_2"] = { Model = "Hospital", Palette = "hospital", Sign = "CITY HOSPITAL", Place = "City Hospital" },
-	["3_4"] = { Model = "PoliceStation", Palette = "police", Sign = "POLICE", Place = "Police Station" },
-	["1_3"] = { Model = "FireStation", Palette = "fire", Sign = "FIRE STATION", Place = "Fire Station" },
+	["5_2"] = { Model = "Hospital", Sign = "CITY HOSPITAL", Place = "City Hospital" },
+	["3_4"] = { Model = "PoliceStation", Sign = "POLICE", Place = "Police Station" },
+	["1_3"] = { Model = "FireStation", Sign = "FIRE STATION", Place = "Fire Station" },
 	["1_5"] = { Model = "School", Palette = "school", Sign = "SURGE CITY SCHOOL", Place = "Surge City School" },
 }
 local MALL_BLOCK = "4_2"
@@ -1005,7 +1006,7 @@ local function openBlock(c: Vector3, kind: string)
 		local t = template("Stadium")
 		local depth = if t then t.Hi.Z - t.Lo.Z else 0
 		local front = Vector3.new(c.X, top + 0.2, c.Z - (BLOCK / 2 - SETBACK) + depth) -- back at the usual setback
-		local m = placeModel("Stadium", "stadium", front, Vector3.new(0, 0, 1))
+		local m = placeModel("Stadium", "nature", front, Vector3.new(0, 0, 1))
 		if m then
 			signBand(m, "SURGE STADIUM")
 			landmarkAnchor(Vector3.new(c.X, top, c.Z + h), "Surge Stadium")
@@ -1460,7 +1461,7 @@ local function buildCoastside(ids: { string })
 		for _, t in { 0.2, 0.6 } do
 			local p = a:Lerp(b, t) - land * (roadHalf + 12)
 			if math.abs(p.X - PIER_X) > 30 then
-				placeProp("Palm", "nature", Vector3.new(p.X, 0, p.Z), rng:NextNumber(0.9, 1.15))
+				placeProp(pick(PALM, rng), "nature", Vector3.new(p.X, 0, p.Z), rng:NextNumber(0.9, 1.15))
 			end
 		end
 	end
@@ -1909,7 +1910,7 @@ local function dressRoundabouts()
 			part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(9, 5, 5), CFrame = CFrame.new(base + Vector3.new(0, 4.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = C.offwhite })
 			for k = 0, 2 do
 				local a = k * 2 * math.pi / 3
-				placeProp("Palm", "nature", base + Vector3.new(math.cos(a), 0, math.sin(a)) * 34, 1, rng2)
+				placeProp(pick(PALM, rng2), "nature", base + Vector3.new(math.cos(a), 0, math.sin(a)) * 34, 1, rng2)
 			end
 		elseif rb[1] == "r_W" then -- the countryside: a wind turbine and trees
 			local t = template("Turbine")
@@ -2437,8 +2438,8 @@ local function free(what: string, cx: number, cz: number, hx: number, hz: number
 	end
 	return true
 end
-local CLEARABLE = { Palm = true, Umbrella = true }
-for _, set in { LEAFY, CONIFER, SHRUB, BOULDER } do
+local CLEARABLE = { Umbrella = true }
+for _, set in { LEAFY, CONIFER, SHRUB, BOULDER, PALM } do
 	for _, name in set do
 		CLEARABLE[name] = true
 	end
@@ -2704,17 +2705,17 @@ local function coastLife()
 	end
 	-- the Ferris wheel on the sand east of the pier, facing the coast road; each client turns its
 	-- copy of the wheel (AmbientController, tag SR_Spin)
+	local FERRIS_AXLE = 54.45 -- the hub's height over FerrisBase's pivot (convert_textured.py: 1.21 source units x scale 45)
 	local fx, fz = PIER_X + 140, SEA_Z - 35 -- the beach strip is kept clear for the sand's own things (no blocked() check)
 	do
 		clearRect(fx - 45, fx + 45, SEA_Z - 62, SEA_Z)
-		local base = placeModel("FerrisBase", "ferris", Vector3.new(fx, 0, fz - 12), Vector3.new(0, 0, -1), folders.Props)
+		local base = placeModel("FerrisBase", "nature", Vector3.new(fx, 0, fz - 12), Vector3.new(0, 0, -1), folders.Props)
 		local t = template("FerrisWheel")
 		if base and t then
-			signBand(base, "TICKETS")
 			local wheel = t.Model:Clone()
-			local axle = base:GetPivot() * CFrame.new(0, 40, 0) -- FerrisBase's axle height
+			local axle = base:GetPivot() * CFrame.new(0, FERRIS_AXLE, 0)
 			wheel:PivotTo(axle)
-			CityParts.Apply(wheel, "ferris", rng3)
+			CityParts.Apply(wheel, "nature", rng3)
 			for _, d in wheel:GetDescendants() do
 				if d:IsA("BasePart") then
 					decor(d)
@@ -2726,6 +2727,12 @@ local function coastLife()
 			CollectionService:AddTag(wheel, "SR_Spin")
 			wheel.Parent = folders.Props
 			landmarkAnchor(Vector3.new(fx, 0, fz), "Ferris Wheel")
+		end
+		-- the fun park beside it: a carousel and a circus tent on the sand, entrances to the coast road
+		for i, name in { "Carousel", "CircusTent" } do
+			local x = fx + 40 + i * 50
+			clearRect(x - 26, x + 26, SEA_Z - 62, SEA_Z)
+			placeModel(name, "nature", Vector3.new(x, 0, SEA_Z - 56), Vector3.new(0, 0, -1), folders.Props)
 		end
 	end
 	for _, s in { -1, 1 } do

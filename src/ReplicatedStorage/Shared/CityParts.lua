@@ -82,13 +82,8 @@ CityParts.Palettes = {
 	},
 	nature = { Plant = hex({ "4E7A45", "5E9A4A", "567F3F" }), Accent = hex({ "6B4F3A" }), Dark = hex({ "5A4636" }) },
 	-- landmarks (build_landmarks.py): Paint is each one's signature colour, Accent its sign band
-	hospital = { Wall = hex({ "F4F6F8" }), Trim = hex({ "2E8A7E" }), Paint = hex({ "D63A3A" }), Accent = hex({ "F4F6F8" }), Roof = hex({ "C9CCD1" }), Dark = hex({ "3A3F47" }) },
-	police = { Wall = hex({ "E4E1DB" }), Trim = hex({ "34485C" }), Paint = hex({ "2F5DA8" }), Accent = hex({ "2F5DA8" }) },
-	fire = { Wall = hex({ "E8DCC4" }), Trim = hex({ "3B3A3A" }), Paint = hex({ "C8302F" }), Accent = hex({ "C8302F" }) },
 	school = { Brick = hex({ "9A5B4A" }), Wall = hex({ "E4DCCF" }), Trim = hex({ "F2EFEA" }), Paint = hex({ "2F5D50" }), Accent = hex({ "2F5D50" }), Dark = hex({ "2A2726" }) },
 	clock = { Brick = hex({ "8C4B3B" }), Wall = hex({ "D8CFC0" }), Trim = hex({ "F2EFEA" }), Dark = hex({ "2A2726" }) },
-	stadium = { Wall = hex({ "E4E1DB" }), Trim = hex({ "F4F6F8" }), Paint = hex({ "2EC4B6" }), Plant = hex({ "5E9A4A" }), Roof = hex({ "3A4B5C" }), Dark = hex({ "3A3F47" }), Accent = hex({ "F2B33D" }) },
-	ferris = { Wall = hex({ "D8CFC0" }), Trim = hex({ "F4F6F8" }), Paint = hex({ "FF6F61" }), Dark = hex({ "3A3F47" }), Accent = hex({ "F2B33D" }) },
 } :: { [string]: Palette }
 
 -- Surface textures: Roblox materials are tinted by the part colour, so the palettes still decide the look.
@@ -99,7 +94,6 @@ local WALL_MATERIAL: { [string]: Enum.Material } = {
 	suburbs = Enum.Material.Plaster,
 	industry = Enum.Material.Concrete,
 	airport = Enum.Material.Concrete,
-	stadium = Enum.Material.Concrete,
 }
 
 local GLASS = Color3.fromHex("2B3A48")
@@ -109,7 +103,8 @@ local LIT_NIGHT = Color3.fromHex("FFE2A8")
 -- Neon Market accents light up at night in their own colour
 local GLOWING_ACCENTS = { neon_market = true }
 
-local TEXTURED = { Bark = true, Leaves = true, Flowers = true, Rock = true }
+-- downloaded models keep their own textures (convert_textured.py): nature parts, "Tex" and the Ferris wheel's "Pod"s
+local TEXTURED = { Bark = true, Leaves = true, Flowers = true, Rock = true, Tex = true, Pod = true }
 
 -- Role of a part name: "Wall", "Wall_2" (a mesh split at the triangle limit) -> "Wall".
 function CityParts.Role(name: string): string
@@ -137,7 +132,12 @@ function CityParts.Apply(model: Instance, district: string, rng: Random)
 			continue
 		end
 		local role = CityParts.Role(d.Name)
-		if TEXTURED[role] then -- nature models keep their own textures (convert_nature.py)
+		if TEXTURED[role] then
+			continue
+		end
+		local hex = string.match(role, "^Col(%x%x%x%x%x%x)$") -- a downloaded model's plain colour, in its name
+		if hex then
+			d.Color, d.Material = Color3.fromHex(hex), Enum.Material.SmoothPlastic
 			continue
 		end
 		if d:IsA("MeshPart") then

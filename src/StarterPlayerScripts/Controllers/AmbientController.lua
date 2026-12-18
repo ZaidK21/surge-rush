@@ -3,7 +3,7 @@
 -- Moves this client's copies of the airport's flying airliner (tag "SR_Flight", path in
 -- Shared/FlightPath) and the coast's sailboats (tag "SR_Boat": circles about their Centre
 -- attribute) and turns the coast's Ferris wheel (tag "SR_Spin": about its Axle attribute, one
--- turn every Period seconds), timed on the server's clock so every player sees them in the same place. Also
+-- turn every Period seconds; its "Pod" gondolas keep hanging upright), timed on the server's clock so every player sees them in the same place. Also
 -- plays the city's background sounds (Config/AmbienceConfig): a quiet city bed everywhere and
 -- surf from the nearest point of the shoreline, both scaled by the "City sounds" setting.
 
@@ -19,11 +19,33 @@ local SettingsController = require(script.Parent.SettingsController)
 local AmbientController = {}
 
 local movers: { [Model]: string } = {}
+-- Ferris gondolas: each pod's hinge (its top centre) in the axle's frame, and the pod relative to its hinge.
+-- Read from the server's pose (wheel at angle 0), which a Persistent model shows when it first arrives.
+type Pod = { Part: BasePart, Hinge: Vector3, Rel: CFrame }
+local pods: { [Model]: { Pod } } = {}
+
+local function readPods(m: Model)
+	local axle = m:GetAttribute("Axle")
+	if typeof(axle) ~= "CFrame" then
+		return
+	end
+	local list = {}
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") and string.match(p.Name, "^Pod") then
+			local hinge = p.Position + Vector3.new(0, p.Size.Y / 2, 0)
+			table.insert(list, { Part = p, Hinge = axle:PointToObjectSpace(hinge), Rel = CFrame.new(hinge):ToObjectSpace(p.CFrame) })
+		end
+	end
+	pods[m] = list
+end
 
 local function watch(tag: string)
 	local function add(m: Instance)
 		if m:IsA("Model") then
 			movers[m] = tag
+			if tag == "SR_Spin" then
+				readPods(m)
+			end
 		end
 	end
 	for _, m in CollectionService:GetTagged(tag) do
@@ -32,6 +54,7 @@ local function watch(tag: string)
 	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(m)
 		movers[m :: Model] = nil
+		pods[m :: Model] = nil
 	end)
 end
 
@@ -105,6 +128,7 @@ function AmbientController.Start()
 		for m, tag in movers do
 			if not m.Parent then
 				movers[m] = nil
+				pods[m] = nil
 				continue
 			end
 			if tag == "SR_Flight" then
@@ -116,6 +140,12 @@ function AmbientController.Start()
 				local cf = if tag == "SR_Spin" then spinAt(m, now) else boatAt(m, now)
 				if cf then
 					m:PivotTo(cf)
+					local hanging = pods[m]
+					if hanging then -- hang upright from the turning hinge
+						for _, pod in hanging do
+							pod.Part.CFrame = CFrame.new(cf * pod.Hinge) * pod.Rel
+						end
+					end
 				end
 			end
 		end

@@ -70,6 +70,15 @@ def city_credits():
             by.append({**entry, "author": author, "licence": "CC BY 3.0", "url": m.get("url", "")})
         else:
             cc0.append({**entry, "author": m.get("author", pack["title"].split(" by ")[-1])})
+    # downloaded textured models (blender/scripts/convert_textured.py, listed in textured.json)
+    textured = json.loads(read(os.path.join(ROOT, "blender", "scripts", "textured.json")))["models"]
+    for spec in textured.values():
+        c = spec["credit"]
+        name = CAR_LICENCES.get(c["licence"])
+        if not name:
+            sys.exit(f"{c['name']}: licence '{c['licence']}' is not one the game may use")
+        by.append({"model": c["name"], "author": c["author"], "licence": name, "url": c["url"],
+                   "pack": "Sketchfab", "changes": "rescaled, split for the game", "use": "city"})
     # one credit per model, even if the city uses it under several names
     seen, uniq = set(), []
     for c in by:
@@ -78,8 +87,8 @@ def city_credits():
             seen.add(key)
             uniq.append(c)
     cc0_seen = {(c["model"], c["author"], c["pack"]) for c in cc0}
-    # textured nature props (blender/scripts/convert_nature.py): kit file names from its NATURE table
-    nature = read(os.path.join(ROOT, "blender", "scripts", "convert_nature.py"))
+    # textured nature props (blender/scripts/convert_textured.py): kit file names from its NATURE table
+    nature = read(os.path.join(ROOT, "blender", "scripts", "convert_textured.py"))
     for kit_file in re.findall(r'"\w+": \("(\w+)", \d+\)', nature):
         cc0_seen.add((kit_file, "Quaternius", "Stylized Nature MegaKit by Quaternius"))
     cc0_seen = sorted(cc0_seen)
@@ -99,7 +108,7 @@ def render(cars, city, cc0, lic, missing):
           "", "## In the game: CC BY models (shown on the Credits screen)", "", "### Cars", ""]
     md += [f"- {line(c)}. {c['use'].capitalize()}." + (f" <{c['url']}>" if c["url"] else "") for c in cars] or ["- none"]
     md += ["", "### City", ""]
-    md += [f"- {line(c)}. From {c['pack']}." for c in city] or ["- none yet"]
+    md += [f"- {line(c)}. From {c['pack']}." + (f" <{c['url']}>" if c.get("url") else "") for c in city] or ["- none yet"]
     md += ["", "Real car names are trademarks of their makers. In the game every car is debadged and renamed; the credits",
            "name the model files only.", "", "## In the game: CC0 models (no credit needed, thank you)", ""]
     md += [f"- \"{m}\" ({p})" for m, a, p in cc0] or ["- none yet"]

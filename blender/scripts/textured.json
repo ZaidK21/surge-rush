@@ -1,0 +1,149 @@
+{
+ "_about": "Downloaded (Sketchfab, CC BY) models for blender/scripts/convert_textured.py. Per model: source folder under assets_src/city/sketchfab, front turn (degrees about up, so the street side faces +Y), size (width along the street, height, or scale), optional keep (regex of source objects), hub (Ferris wheel: the stand or the wheel islands), pods (regex of objects kept as separate Pod parts); credit copied from the download's LICENCE.json (tools/make_credits.py reads it).",
+ "models": {
+  "PoliceStation": {
+   "dir": "police-station",
+   "turn": 180,
+   "width": 66,
+   "credit": {
+    "name": "City Police Station",
+    "author": "katarzynaszemla",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/city-police-station-f6ba27f0426c4eefabce32d17e87fd35"
+   }
+  },
+  "Hospital": {
+   "dir": "hospital",
+   "turn": 90,
+   "width": 88,
+   "credit": {
+    "name": "Stylized modern hospital",
+    "author": "kartr",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/stylized-modern-hospital-c596ca61a5d84d20a7c0c93800d03aea"
+   }
+  },
+  "FireStation": {
+   "dir": "fire-station",
+   "turn": 180,
+   "width": 84,
+   "credit": {
+    "name": "Fire Station No. 1",
+    "author": "commonspence",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/fire-station-no-1-87edf04deb28434993274d9f05070865"
+   }
+  },
+  "Stadium": {
+   "dir": "stadium",
+   "turn": 0,
+   "width": 140,
+   "credit": {
+    "name": "Low Poly Football Stadium",
+    "author": "Awbmecreations",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-football-stadium-2ef76246010e435eafb316539cd9c260"
+   },
+   "note": "140 wide: 176 deep, inside the block"
+  },
+  "Carousel": {
+   "dir": "carousel",
+   "turn": 0,
+   "width": 44,
+   "credit": {
+    "name": "Carousel",
+    "author": "rasamot",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/carousel-892f9fd08d3b4c6ab350dfc9ae658dbe"
+   }
+  },
+  "CircusTent": {
+   "dir": "circus-tent",
+   "turn": 0,
+   "width": 60,
+   "credit": {
+    "name": "Circus Tent",
+    "author": "periklis",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/circus-tent-4998d155bd654544a577dec078ef5aea"
+   }
+  },
+  "FerrisBase": {
+   "dir": "ferris-wheel",
+   "turn": 90,
+   "scale": 45,
+   "keep": "^pCube74",
+   "hub": "stand",
+   "credit": {
+    "name": "Ferris wheel",
+    "author": "n0stardust",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/ferris-wheel-09cc7c3403f9487ca0af0978f4e1274e"
+   },
+   "note": "the stand (frame islands reaching past the rim)"
+  },
+  "FerrisWheel": {
+   "dir": "ferris-wheel",
+   "turn": 90,
+   "scale": 45,
+   "keep": "^(pCube74|pCube6|pCube7|polySurface)",
+   "hub": "wheel",
+   "pods": "_paal_",
+   "credit": {
+    "name": "Ferris wheel",
+    "author": "n0stardust",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/ferris-wheel-09cc7c3403f9487ca0af0978f4e1274e"
+   },
+   "note": "the wheel, pivot on the hub; the gondolas stay separate Pod parts the game keeps upright"
+  },
+  "Palm_A": {
+   "dir": "palm-trees",
+   "turn": 0,
+   "height": 30,
+   "keep": "^(Bark|Leaf)_1_",
+   "credit": {
+    "name": "Palm Trees",
+    "author": "yadrogames",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6"
+   }
+  },
+  "Palm_B": {
+   "dir": "palm-trees",
+   "turn": 0,
+   "height": 30,
+   "keep": "^(Bark|Leaf)_2_",
+   "credit": {
+    "name": "Palm Trees",
+    "author": "yadrogames",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6"
+   }
+  },
+  "Palm_C": {
+   "dir": "palm-trees",
+   "turn": 0,
+   "height": 30,
+   "keep": "^(Bark|Leaf)_3_",
+   "credit": {
+    "name": "Palm Trees",
+    "author": "yadrogames",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6"
+   }
+  },
+  "Palm_D": {
+   "dir": "palm-trees",
+   "turn": 0,
+   "height": 32,
+   "keep": "^(Bark|Leaf)_4_",
+   "credit": {
+    "name": "Palm Trees",
+    "author": "yadrogames",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6"
+   }
+  }
+ }
+}

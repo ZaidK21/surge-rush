@@ -38,7 +38,14 @@ screen (`src/ReplicatedStorage/Config/CreditsConfig.lua`) together. `--check` fa
 
 ### City
 
-- none yet
+- "City Police Station" by katarzynaszemla, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/city-police-station-f6ba27f0426c4eefabce32d17e87fd35>
+- "Stylized modern hospital" by kartr, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/stylized-modern-hospital-c596ca61a5d84d20a7c0c93800d03aea>
+- "Fire Station No. 1" by commonspence, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/fire-station-no-1-87edf04deb28434993274d9f05070865>
+- "Low Poly Football Stadium" by Awbmecreations, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-football-stadium-2ef76246010e435eafb316539cd9c260>
+- "Carousel" by rasamot, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/carousel-892f9fd08d3b4c6ab350dfc9ae658dbe>
+- "Circus Tent" by periklis, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/circus-tent-4998d155bd654544a577dec078ef5aea>
+- "Ferris wheel" by n0stardust, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/ferris-wheel-09cc7c3403f9487ca0af0978f4e1274e>
+- "Palm Trees" by yadrogames, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6>
 
 Real car names are trademarks of their makers. In the game every car is debadged and renamed; the credits
 name the model files only.

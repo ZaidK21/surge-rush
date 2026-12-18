@@ -33,5 +33,13 @@ return {
 		"\"Fairheaven LT '80 - Low poly model\" by DanielZhabotinsky, CC BY 4.0, modified (repainted, debadged, interior removed)",
 	},
 	City = {
+		"\"City Police Station\" by katarzynaszemla, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Stylized modern hospital\" by kartr, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Fire Station No. 1\" by commonspence, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Low Poly Football Stadium\" by Awbmecreations, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Carousel\" by rasamot, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Circus Tent\" by periklis, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Ferris wheel\" by n0stardust, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Palm Trees\" by yadrogames, CC BY 4.0, modified (rescaled, split for the game)",
 	},
 }
