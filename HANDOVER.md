@@ -188,5 +188,7 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    Street life (README "City map": street life, PedestrianController): benches, bins, bus shelters and hydrants
    on the grid's pavements; walking, sitting and shopping people on each client (ghosts: cars pass through);
    ~33k parts. Kerb parking left out: the AI traffic drives in the kerb lanes, so parked cars would block it.
+   Building detail (README "City map": building detail): rooftop kit, billboards and blade signs placed from
+   spots measured on the meshes (Config/CityRoofs, `roof_spots.py`); ~34k parts.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

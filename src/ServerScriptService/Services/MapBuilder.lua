@@ -31,6 +31,7 @@ local CityParts = require(ReplicatedStorage.Shared.CityParts)
 local Districts = require(ReplicatedStorage.Shared.Districts)
 local BoxCar = require(ReplicatedStorage.Shared.BoxCar)
 local TrafficConfig = require(ReplicatedStorage.Config.TrafficConfig)
+local CityRoofs = require(ReplicatedStorage.Config.CityRoofs)
 
 local MapBuilder = {}
 
@@ -3017,6 +3018,66 @@ local function streetLife()
 	end
 end
 
+-- Building detail, from its own generator: rooftop kit on about a third of the shops, rows, offices
+-- and towers (an AC unit, a water tank, an antenna mast or a roof garden on the level spots
+-- Config/CityRoofs measured from the meshes), a billboard with a made-up advert on a few low
+-- roofs, and a blade sign hanging off about a third of the shop and row fronts. All ghost parts.
+local rng5 = Random.new(20261221)
+local ADVERTS = { "VOLT ENERGY", "NOODLE KING", "SURGE RUSH", "FRESHMART", "SKYLINE FM 101.3", "PIXEL PHONES", "CITY BANK", "HARBOUR TOURS" }
+local SHOPS = { "CAFE", "BAKERY", "BOOKS", "NOODLES", "FLOWERS", "PHARMACY", "BARBER", "PIZZA", "GROCER", "DINER", "SUSHI", "TOYS", "SHOES", "TEA" }
+local SIGN_COLOURS = { Color3.fromHex("2F5D50"), Color3.fromHex("8E3B3B"), Color3.fromHex("2E4A6B"), Color3.fromHex("C8553D"), Color3.fromHex("5A3E8C"), C.graphite }
+local function roofKit(cf: CFrame)
+	local kind = rng5:NextInteger(1, 4)
+	if kind == 1 then -- AC unit with a fan grille
+		decor(part(folders.Props, { Size = Vector3.new(4, 2.2, 3), CFrame = cf * CFrame.new(0, 1.1, 0), Color = Color3.fromHex("C9CCD1") }))
+		decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, 2.2, 2.2), CFrame = cf * CFrame.new(0, 2.25, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = C.graphite }))
+	elseif kind == 2 then -- water tank on a plinth
+		decor(part(folders.Props, { Size = Vector3.new(4.4, 1, 4.4), CFrame = cf * CFrame.new(0, 0.5, 0), Color = C.graphite }))
+		decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(5, 4, 4), CFrame = cf * CFrame.new(0, 3.5, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("8B6B4A"), Material = Enum.Material.WoodPlanks }))
+	elseif kind == 3 then -- antenna mast
+		decor(part(folders.Props, { Size = Vector3.new(0.3, 10, 0.3), CFrame = cf * CFrame.new(0, 5, 0), Color = C.graphite }))
+		decor(part(folders.Props, { Size = Vector3.new(4, 0.2, 0.2), CFrame = cf * CFrame.new(0, 8.5, 0), Color = C.graphite }))
+	else -- roof garden: a lawn and a bush
+		decor(part(folders.Props, { Size = Vector3.new(6.6, 0.4, 6.6), CFrame = cf * CFrame.new(0, 0.2, 0), Color = C.green, Material = Enum.Material.Grass }))
+		placeProp("Bush", "bush", (cf * CFrame.new(0, 0.4, 0)).Position, 0.7, rng5)
+	end
+end
+local function buildingDetail()
+	local billboards = 0
+	for _, m in folders.Buildings:GetChildren() do
+		local spec = m:IsA("Model") and CityRoofs[m.Name]
+		if not spec then
+			continue
+		end
+		local pivot = (m :: Model):GetPivot()
+		local low = string.sub(m.Name, 1, 4) == "Row_" or string.sub(m.Name, 1, 5) == "Shop_"
+		if spec.Wide and low and billboards < 14 and rng5:NextNumber() < 0.05 then
+			billboards += 1
+			local at = pivot * CFrame.new(spec.Wide)
+			for _, x in { -5.5, 5.5 } do
+				decor(part(folders.Props, { Size = Vector3.new(0.6, 6, 0.6), CFrame = at * CFrame.new(x, 3, 0), Color = C.graphite }))
+			end
+			local panel = decor(part(folders.Props, { Size = Vector3.new(15, 6, 0.4), CFrame = at * CFrame.new(0, 8, 0), Color = C.offwhite }))
+			sign(panel, Enum.NormalId.Front, ADVERTS[rng5:NextInteger(1, #ADVERTS)], C.graphite, if rng5:NextNumber() < 0.5 then C.amber else C.offwhite)
+		elseif rng5:NextNumber() < 0.33 then
+			for _, spot in spec.Spots do
+				if rng5:NextNumber() < 0.6 then
+					roofKit(pivot * CFrame.new(spot) * CFrame.Angles(0, rng5:NextInteger(0, 3) * math.pi / 2, 0))
+				end
+			end
+		end
+		if spec.Sign and rng5:NextNumber() < 0.33 then -- blade sign: a bracket out from the front, a board under it, text both sides
+			local at = pivot * CFrame.new(spec.Sign)
+			local col = SIGN_COLOURS[rng5:NextInteger(1, #SIGN_COLOURS)]
+			decor(part(folders.Props, { Size = Vector3.new(0.3, 0.3, 3), CFrame = at * CFrame.new(0, 0.6, -1.5), Color = C.graphite }))
+			local board = decor(part(folders.Props, { Size = Vector3.new(0.3, 2.4, 3.2), CFrame = at * CFrame.new(0, -0.8, -1.9), Color = col }))
+			local name = SHOPS[rng5:NextInteger(1, #SHOPS)]
+			sign(board, Enum.NormalId.Left, name, C.offwhite, col)
+			sign(board, Enum.NormalId.Right, name, C.offwhite, col)
+		end
+	end
+end
+
 local function buildLively(countryIds: { string })
 	foothills()
 	skytrainTerminals()
@@ -3034,6 +3095,7 @@ local function buildLively(countryIds: { string })
 	hubPlanters()
 	meadows()
 	streetLife()
+	buildingDetail()
 	clearProps()
 end
 
