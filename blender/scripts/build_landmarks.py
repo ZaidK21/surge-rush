@@ -316,8 +316,212 @@ def skytrain():
     finish("Skytrain")
 
 
+def front_windows(y, x0, x1, zs, w=4.0, h=5.0, pitch=8.0, skip=None):
+    """Glass panes on the front face at depth y (just proud of it), floors at heights zs."""
+    for z in zs:
+        x = x0
+        while x + w <= x1 + 1e-6:
+            if not (skip and skip[0] < x + w / 2 < skip[1] and z < skip[2]):
+                box("Glass", (x, y, z), (x + w, y + 0.3, z + h))
+            x += pitch
+
+
+def hospital():
+    """City hospital: a white slab, an entrance canopy with the sign, a red cross, a roof helipad."""
+    W, D, H = 90, 46, 40
+    y1 = D / 2
+    box("Wall", (-W / 2, -D / 2, 0), (W / 2, y1, H))
+    box("Trim", (-W / 2 - 0.5, y1 - 0.5, 10), (W / 2 + 0.5, y1 + 0.5, 11))  # floor band over the ground floor
+    front_windows(y1, -W / 2 + 4, W / 2 - 4, (13, 21))
+    front_windows(y1, -W / 2 + 4, W / 2 - 4, (29,), skip=(-7, 7, 100))  # none behind the cross
+    front_windows(y1, -W / 2 + 4, -18, (2,))
+    front_windows(y1, 18, W / 2 - 4, (2,))
+    box("Glass", (-9, y1, 0.5), (9, y1 + 0.3, 8.5))  # doors
+    box("Trim", (-16, y1, 9), (16, y1 + 12, 10.4))  # canopy
+    for x in (-15, 15):
+        box("Trim", (x - 0.6, y1 + 10.6, 0), (x + 0.6, y1 + 11.8, 9))
+    box("Accent", (-15, y1 + 11.9, 10.4), (15, y1 + 12.3, 13.4))  # sign band
+    box("Paint", (-1.4, y1, 30), (1.4, y1 + 0.5, 39))  # red cross, top of the front
+    for x0, x1 in ((-4.5, -1.4), (1.4, 4.5)):  # its arms, not overlapping the upright (no coplanar faces)
+        box("Paint", (x0, y1, 33.1), (x1, y1 + 0.5, 35.9))
+    box("Roof", (-W / 2 - 0.5, -D / 2 - 0.5, H), (W / 2 + 0.5, y1 + 0.5, H + 1))
+    box("Dark", (-14, -18, H + 1), (14, 8, H + 1.6))  # helipad
+    for lo, hi in (((-5, -11), (-3, 1)), ((3, -11), (5, 1)), ((-3, -6), (3, -4))):
+        box("Trim", (lo[0], lo[1], H + 1.6), (hi[0], hi[1], H + 1.7))
+    box("Dark", (24, -16, H + 1), (38, -4, H + 6))  # plant room
+    finish("Hospital")
+
+
+def police_station():
+    """Police station: a two-storey block with a blue band, a sign over steps, blue lamps, a flagpole."""
+    W, D, H = 60, 40, 24
+    y1 = D / 2
+    box("Wall", (-W / 2, -D / 2, 0), (W / 2, y1, H))
+    box("Paint", (-W / 2 - 0.3, y1, 11), (W / 2 + 0.3, y1 + 0.4, 13))  # blue band
+    front_windows(y1, -W / 2 + 4, W / 2 - 4, (15,), skip=(-10, 10, 100))
+    front_windows(y1, -W / 2 + 4, -12, (3,))
+    front_windows(y1, 12, W / 2 - 4, (3,))
+    box("Glass", (-5, y1, 1.5), (5, y1 + 0.3, 9))
+    for i, z in enumerate((0, 0.5, 1.0)):  # steps
+        box("Trim", (-9 + i, y1, z), (9 - i, y1 + 4 - i, z + 0.5))
+    box("Accent", (-12, y1 + 0.3, 16), (12, y1 + 0.7, 21))  # sign band
+    for x in (-7.5, 7.5):  # blue lamps either side of the door
+        box("Dark", (x - 0.3, y1, 6), (x + 0.3, y1 + 1.2, 6.6))
+        box("Paint", (x - 0.8, y1 + 0.8, 6.6), (x + 0.8, y1 + 2.4, 8.2))
+    box("Roof", (-W / 2 - 0.5, -D / 2 - 0.5, H), (W / 2 + 0.5, y1 + 0.5, H + 1))
+    cyl("Trim", (W / 2 - 4, y1 - 4, H + 1), 0.3, 0.2, 14, 6)  # flagpole
+    box("Paint", (W / 2 - 3.8, y1 - 4.1, H + 10), (W / 2 + 2.5, y1 - 3.9, H + 14))
+    box("Dark", (-W / 2 + 6, -D / 2 - 0.3, 0), (-W / 2 + 22, -D / 2, 10))  # garage at the back
+    finish("PoliceStation")
+
+
+def fire_station():
+    """Fire station: three tall engine doors under the sign, a hose tower at the back corner."""
+    W, D, H = 70, 40, 24
+    y1 = D / 2
+    box("Wall", (-W / 2, -D / 2, 0), (W / 2, y1, H))
+    for x in (-22, 0, 22):  # engine doors in red frames
+        box("Paint", (x - 9, y1, 0), (x + 9, y1 + 0.5, 17))
+        box("Glass", (x - 8, y1 + 0.3, 0), (x + 8, y1 + 0.7, 16))
+        for z in (4, 8, 12):
+            box("Trim", (x - 8, y1 + 0.6, z), (x + 8, y1 + 0.9, z + 0.4))
+    box("Accent", (-20, y1 + 0.3, 18.5), (20, y1 + 0.7, 22.5))  # sign band
+    box("Roof", (-W / 2 - 0.5, -D / 2 - 0.5, H), (W / 2 + 0.5, y1 + 0.5, H + 1))
+    # hose tower, standing 1 proud of the hall's side and back so no faces lie on each other
+    box("Wall", (W / 2 - 11, -D / 2 - 1, 0), (W / 2 + 1, -D / 2 + 11, 42))
+    box("Roof", (W / 2 - 11.5, -D / 2 - 1.5, 42), (W / 2 + 1.5, -D / 2 + 11.5, 43))
+    for z in (28, 34):
+        box("Glass", (W / 2 - 8, -D / 2 + 11, z), (W / 2 - 2, -D / 2 + 11.3, z + 3))
+    cyl("Paint", (-W / 2 + 6, y1 - 6, H + 1), 1.2, 1.2, 3, 10)  # roof siren
+    finish("FireStation")
+
+
+def school():
+    """Old Town school: a brick hall with a white cornice, tall windows, a bell turret and its sign."""
+    W, D, H = 96, 44, 26
+    y1 = D / 2
+    box("Brick", (-W / 2, -D / 2, 0), (W / 2, y1, H))
+    box("Trim", (-W / 2 - 0.5, -D / 2 - 0.5, H - 2), (W / 2 + 0.5, y1 + 0.8, H))  # cornice
+    box("Trim", (-W / 2 - 0.3, y1, 11.5), (W / 2 + 0.3, y1 + 0.5, 12.5))
+    front_windows(y1, -W / 2 + 5, W / 2 - 5, (2.5,), w=4.5, h=7, pitch=9, skip=(-12, 12, 100))  # not behind the door
+    front_windows(y1, -W / 2 + 5, W / 2 - 5, (14.5,), w=4.5, h=7, pitch=9, skip=(-18, 18, 100))  # nor the sign
+    box("Paint", (-7, y1, 0), (7, y1 + 0.6, 10))  # door surround
+    box("Glass", (-5, y1 + 0.4, 0.5), (5, y1 + 0.8, 9))
+    box("Accent", (-16, y1 + 0.5, 14.5), (16, y1 + 0.9, 19.5))  # sign band
+    box("Roof", (-W / 2, -D / 2, H), (W / 2, y1, H + 1))
+    box("Wall", (-6, -6, H + 1), (6, 6, H + 12))  # bell turret
+    box("Dark", (-4, 5.9, H + 5), (4, 6.2, H + 10))
+    prism("Roof", [(-7, H + 12), (7, H + 12), (0, H + 20)], "y", -7, 7)
+    finish("School")
+
+
+def clock_tower():
+    """Old Town clock tower for the garden square: stone shaft, a clock on each side, belfry, spire."""
+    S, H = 14, 58
+    box("Wall", (-S / 2 - 2, -S / 2 - 2, 0), (S / 2 + 2, S / 2 + 2, 4))  # plinth
+    box("Brick", (-S / 2, -S / 2, 4), (S / 2, S / 2, H))
+    for z in (16, 30):
+        box("Trim", (-S / 2 - 0.4, -S / 2 - 0.4, z), (S / 2 + 0.4, S / 2 + 0.4, z + 1))
+    z0 = 41
+    for axis, sgn in (("y", 1), ("y", -1), ("x", 1), ("x", -1)):  # clock faces with hands at ten past two
+        # cyl grows from its base along the tilted z: point it out of the wall, never into it
+        tilt = Matrix.Rotation(-sgn * math.pi / 2, 4, "X") if axis == "y" else Matrix.Rotation(sgn * math.pi / 2, 4, "Y")
+        c = (0, sgn * S / 2, z0) if axis == "y" else (sgn * S / 2, 0, z0)
+        cyl("Trim", c, 5, 5, 0.4, 20, tilt)
+        out = 0.45
+        if axis == "y":
+            box("Dark", (-0.25, sgn * (S / 2 + out) - 0.1, z0), (0.25, sgn * (S / 2 + out) + 0.1, z0 + 3.8))
+            box("Dark", (0, sgn * (S / 2 + out) - 0.1, z0 - 0.25), (2.8, sgn * (S / 2 + out) + 0.1, z0 + 0.25))
+        else:
+            box("Dark", (sgn * (S / 2 + out) - 0.1, -0.25, z0), (sgn * (S / 2 + out) + 0.1, 0.25, z0 + 3.8))
+            box("Dark", (sgn * (S / 2 + out) - 0.1, 0, z0 - 0.25), (sgn * (S / 2 + out) + 0.1, 2.8, z0 + 0.25))
+    box("Trim", (-S / 2 - 1, -S / 2 - 1, H), (S / 2 + 1, S / 2 + 1, H + 1.5))
+    for x in (-S / 2, S / 2 - 2.5):  # belfry posts
+        for y in (-S / 2, S / 2 - 2.5):
+            box("Wall", (x, y, H + 1.5), (x + 2.5, y + 2.5, H + 9))
+    box("Dark", (-S / 2 + 2.5, -S / 2 + 2.5, H + 1.5), (S / 2 - 2.5, S / 2 - 2.5, H + 8))
+    box("Trim", (-S / 2 - 1, -S / 2 - 1, H + 9), (S / 2 + 1, S / 2 + 1, H + 10.5))
+    cyl("Roof", (0, 0, H + 10.5), S * 0.72, 0.4, 16, 4, Matrix.Rotation(math.pi / 4, 4, "Z"))  # spire
+    finish("ClockTower")
+
+
+def stadium():
+    """City stadium for a block: a pitch, four sloped stands, a roof over the main stand, floodlights."""
+    PX, PY = 110, 72  # pitch
+    box("Plant", (-PX / 2 - 6, -PY / 2 - 6, 0), (PX / 2 + 6, PY / 2 + 6, 0.3))
+    lines = [((-PX / 2, -PY / 2), (PX / 2, -PY / 2 + 0.6)), ((-PX / 2, PY / 2 - 0.6), (PX / 2, PY / 2)),
+             ((-PX / 2, -PY / 2), (-PX / 2 + 0.6, PY / 2)), ((PX / 2 - 0.6, -PY / 2), (PX / 2, PY / 2)),
+             ((-0.3, -PY / 2), (0.3, PY / 2))]
+    for (x0, y0), (x1, y1) in lines:
+        box("Trim", (x0, y0, 0.3), (x1, y1, 0.36))
+    cyl("Trim", (0, 0, 0.3), 9, 9, 0.05, 24)
+    cyl("Plant", (0, 0, 0.3), 8.4, 8.4, 0.07, 24)
+    g, depth, top = 6, 26, 20  # gap to the pitch, stand depth, height at the back
+    for sgn in (1, -1):  # long stands (along x), raked up away from the pitch
+        y0 = sgn * (PY / 2 + g)
+        y1 = sgn * (PY / 2 + g + depth)
+        prism("Wall", [(y0, 0), (y0, 2), (y1, top), (y1, 0)] if sgn > 0 else [(y0, 0), (y1, 0), (y1, top), (y0, 2)], "x", -PX / 2 - g, PX / 2 + g)
+        for k in range(1, 5):  # seat rows
+            yy, zz = y0 + (y1 - y0) * k / 5, 2 + (top - 2) * k / 5
+            box("Paint", (-PX / 2 - g, min(yy, yy + sgn * 1.2), zz), (PX / 2 + g, max(yy, yy + sgn * 1.2), zz + 0.4))
+    for sgn in (1, -1):  # end stands (along y)
+        x0 = sgn * (PX / 2 + g)
+        x1 = sgn * (PX / 2 + g + depth)
+        prism("Wall", [(x0, 0), (x0, 2), (x1, top), (x1, 0)] if sgn > 0 else [(x0, 0), (x1, 0), (x1, top), (x0, 2)], "y", -PY / 2 - g - depth, PY / 2 + g + depth)
+    yb = PY / 2 + g + depth  # main stand roof (street side +Y) on posts
+    box("Roof", (-PX / 2 - g, PY / 2 + g - 2, top + 9), (PX / 2 + g, yb + 1, top + 10.5))
+    for x in range(-60, 61, 30):
+        box("Trim", (x - 0.6, yb - 1.2, top), (x + 0.6, yb, top + 9))
+    box("Accent", (-30, yb, 4), (30, yb + 0.4, 10))  # sign band on the back of the main stand
+    for sx in (-1, 1):  # floodlight masts at the corners
+        for sy in (-1, 1):
+            x, y = sx * (PX / 2 + g + depth - 2), sy * (PY / 2 + g + depth - 2)
+            box("Dark", (x - 0.8, y - 0.8, 0), (x + 0.8, y + 0.8, 44))
+            box("Trim", (x - 4, y - 0.8, 44), (x + 4, y + 0.8, 49))
+    finish("Stadium")
+
+
+def ferris_base():
+    """Ferris wheel stand on the beach: two A-frames either side of the wheel (axle at z 40), a deck."""
+    AX = 40
+    box("Wall", (-16, -9, 0), (16, 9, 1.2))  # deck
+    box("Dark", (-6, 8, 0), (6, 12, 3))  # ticket booth step
+    box("Accent", (-5, 9, 3), (5, 11.5, 9))  # ticket booth (MapBuilder signs its front)
+    for y in (-5.5, 5.5):
+        for sx in (-1, 1):
+            a, b = Vector((sx * 14, y, 1.2)), Vector((0, y, AX))
+            d = b - a
+            tilt = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            cyl("Trim", a, 0.9, 0.7, d.length, 8, tilt)
+    cyl("Dark", (0, -6.5, AX), 1.6, 1.6, 13, 12, Matrix.Rotation(-math.pi / 2, 4, "X"))  # axle housing
+    finish("FerrisBase")
+
+
+def ferris_wheel():
+    """The turning part, centred on its axle (origin) in the x-z plane: rim, spokes, 12 round pods."""
+    R, n = 32, 12
+    pts = [Vector((R * math.cos(2 * math.pi * k / 48), 0, R * math.sin(2 * math.pi * k / 48))) for k in range(48)]
+    for k in range(48):  # rim as short tubes
+        a, b = pts[k], pts[(k + 1) % 48]
+        d = b - a
+        tilt = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        for y in (-2.5, 2.5):
+            cyl("Trim", a + Vector((0, y, 0)), 0.45, 0.45, d.length + 0.1, 6, tilt)
+    for k in range(n):  # spokes
+        ang = 2 * math.pi * k / n
+        d = Vector((math.cos(ang), 0, math.sin(ang)))
+        tilt = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        for y in (-2.5, 2.5):
+            cyl("Trim", (0, y, 0), 0.3, 0.3, R, 6, tilt)
+        ico("Paint", d * (R + 2.8), 2.6)  # pod (round, so it looks right at any angle)
+    cyl("Dark", (0, -4, 0), 2.4, 2.4, 8, 12, Matrix.Rotation(-math.pi / 2, 4, "X"))  # hub
+    finish("FerrisWheel")
+
+
 BUILDERS = {"Terminal": terminal, "ControlTower": control_tower, "Pier": pier, "Palm": palm, "Tree": tree, "Pine": pine, "Birch": birch, "Bush": bush,
-            "Airliner": airliner, "Bank": bank, "Mall": mall, "Skytrain": skytrain}
+            "Airliner": airliner, "Bank": bank, "Mall": mall, "Skytrain": skytrain,
+            "Hospital": hospital, "PoliceStation": police_station, "FireStation": fire_station, "School": school,
+            "ClockTower": clock_tower, "Stadium": stadium, "FerrisBase": ferris_base, "FerrisWheel": ferris_wheel}
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]

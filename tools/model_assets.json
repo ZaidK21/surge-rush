@@ -126,6 +126,10 @@
       "assetId": 102154208578154,
       "sha256": "ec84b4db3e1db490ffd16bea39350a90d03fb3134a21aba3c25f0f4601fc7441"
     },
+    "ClockTower": {
+      "assetId": 140601055458007,
+      "sha256": "403950051ef400319864e0873dc6322a8fe5d4647a9de823847ee99ff59cc7b6"
+    },
     "Container_A": {
       "assetId": 99213427778689,
       "sha256": "ab9c15f462f645d60e776e84ae3382cdd8d3fbb5ebc1d9d983ff5c033121ea49"
@@ -202,6 +206,18 @@
       "assetId": 114095530112991,
       "sha256": "ad1e8746bb5c1c2e63fb304aa9bef6b41985aa229fd5a1b2ba4932228f168e44"
     },
+    "FerrisBase": {
+      "assetId": 84385993625626,
+      "sha256": "290eb9dc4eae6dafd8834d321480f92a8d16955dd1f92fae4c5daeb7aa328bcf"
+    },
+    "FerrisWheel": {
+      "assetId": 117302626926974,
+      "sha256": "f8a507439b0beed47c4e49201b09198ac6797559015bb192c2e13b8e1c6083d8"
+    },
+    "FireStation": {
+      "assetId": 87404275470142,
+      "sha256": "aa00f67609cffe93fc837f32f6a5b448b735f0ddf29fd3f0da80414f72bf6753"
+    },
     "Hangar_I": {
       "assetId": 86208995338841,
       "sha256": "0ceadc7eced48e2c9042141db3a08804a07bfdb5143e078b9da371031c639049"
@@ -209,6 +225,10 @@
     "Hangar_J": {
       "assetId": 105681602356096,
       "sha256": "6f82ffdbf44f745e84912c6596f7a241d136358314f60e45e1cdc99bccee63db"
+    },
+    "Hospital": {
+      "assetId": 94930365113877,
+      "sha256": "f73465b0c6ebf7c40217d3121d7b4b223016fe6a813c719e24de7e9f3dbf4214"
     },
     "Mall": {
       "assetId": 111847338675652,
@@ -246,6 +266,10 @@
       "assetId": 108676887917828,
       "sha256": "e3b61a76f6f2d1703a6d8a89ff86cc47d67a64a38097f37ac54ec99919da135c"
     },
+    "PoliceStation": {
+      "assetId": 126915793364355,
+      "sha256": "a7d71ba2897be4128f9f9e4fdd83ee822a02540187e290e9277af016bcc06bf5"
+    },
     "Row_A": {
       "assetId": 75564627953167,
       "sha256": "43cd01bc0d20cb8a3f34d3d958527d68f78c70f0ebcfa52b5b61f834e4c375f1"
@@ -277,6 +301,10 @@
     "Row_H": {
       "assetId": 140038310981338,
       "sha256": "50d2aa9fa8edfe50eb84d763015c0fe678ff841720c1d8cdfa1216cccbb72a45"
+    },
+    "School": {
+      "assetId": 74751503489885,
+      "sha256": "2da923bc10e6e61e6229012fe0718ce265c9b9b3f387e79d4942b8ab203b9cd5"
     },
     "Shop_A": {
       "assetId": 72507761167723,
@@ -321,6 +349,10 @@
     "Solar": {
       "assetId": 132929173457718,
       "sha256": "50b5ceb10ddfa714c3d4e70bf951b99014402fa33bf165f33c11b1cba6260f21"
+    },
+    "Stadium": {
+      "assetId": 79194291416416,
+      "sha256": "93eaa4fbbb0c68b6840b4e0b49bb91f9b48d47497da03eddc68574fd83cea119"
     },
     "Terminal": {
       "assetId": 74213759478037,

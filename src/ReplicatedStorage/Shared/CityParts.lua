@@ -84,6 +84,14 @@ CityParts.Palettes = {
 	pine = { Plant = hex({ "2F5E3C", "36693F", "2B5638" }), Accent = hex({ "5A4334" }) },
 	birch = { Plant = hex({ "8DBA58", "9CC566", "7FAF50", "D9A441" }), Accent = hex({ "E8E4D8" }), Dark = hex({ "3B3B3B" }) },
 	bush = { Plant = hex({ "4F8A43", "5C9A4C", "467A3E" }), Accent = hex({ "E8556D", "F2C14E", "F4F1EA", "C06BB5" }) },
+	-- landmarks (build_landmarks.py): Paint is each one's signature colour, Accent its sign band
+	hospital = { Wall = hex({ "F4F6F8" }), Trim = hex({ "2E8A7E" }), Paint = hex({ "D63A3A" }), Accent = hex({ "F4F6F8" }), Roof = hex({ "C9CCD1" }), Dark = hex({ "3A3F47" }) },
+	police = { Wall = hex({ "E4E1DB" }), Trim = hex({ "34485C" }), Paint = hex({ "2F5DA8" }), Accent = hex({ "2F5DA8" }) },
+	fire = { Wall = hex({ "E8DCC4" }), Trim = hex({ "3B3A3A" }), Paint = hex({ "C8302F" }), Accent = hex({ "C8302F" }) },
+	school = { Brick = hex({ "9A5B4A" }), Wall = hex({ "E4DCCF" }), Trim = hex({ "F2EFEA" }), Paint = hex({ "2F5D50" }), Accent = hex({ "2F5D50" }), Dark = hex({ "2A2726" }) },
+	clock = { Brick = hex({ "8C4B3B" }), Wall = hex({ "D8CFC0" }), Trim = hex({ "F2EFEA" }), Dark = hex({ "2A2726" }) },
+	stadium = { Wall = hex({ "E4E1DB" }), Trim = hex({ "F4F6F8" }), Paint = hex({ "2EC4B6" }), Plant = hex({ "5E9A4A" }), Roof = hex({ "3A4B5C" }), Dark = hex({ "3A3F47" }), Accent = hex({ "F2B33D" }) },
+	ferris = { Wall = hex({ "D8CFC0" }), Trim = hex({ "F4F6F8" }), Paint = hex({ "FF6F61" }), Dark = hex({ "3A3F47" }), Accent = hex({ "F2B33D" }) },
 } :: { [string]: Palette }
 
 -- Surface textures: Roblox materials are tinted by the part colour, so the palettes still decide the look.
@@ -94,6 +102,7 @@ local WALL_MATERIAL: { [string]: Enum.Material } = {
 	suburbs = Enum.Material.Plaster,
 	industry = Enum.Material.Concrete,
 	airport = Enum.Material.Concrete,
+	stadium = Enum.Material.Concrete,
 }
 
 local GLASS = Color3.fromHex("2B3A48")

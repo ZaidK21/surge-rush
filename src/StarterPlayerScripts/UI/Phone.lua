@@ -113,6 +113,9 @@ function Phone:ShowOffer(offer, _keys, onAccept: () -> (), onDecline: () -> ())
 		FontFace = Theme.Medium, TextColor3 = Theme.Sub, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 	Kit.label(Kit.money(offer.EstFare), 42, { Parent = body, LayoutOrder = 2, FontFace = Theme.Display, Size = UDim2.new(1, 0, 0, 50), TextWrapped = false })
 	local details = `{riders(offer.Riders)} · {MathUtil.FormatDistance(offer.Km * GameConfig.STUDS_PER_KM, SettingsController.Get("Units"))} trip`
+	if type(offer.DropoffDistrict) == "string" then
+		details ..= ` to {offer.DropoffDistrict}`
+	end
 	if offer.Surge then
 		details ..= ` · {SURGE_TEXT}`
 	end

@@ -2,7 +2,8 @@
 -- AmbientController (ModuleScript) — StarterPlayerScripts/Controllers
 -- Moves this client's copies of the airport's flying airliner (tag "SR_Flight", path in
 -- Shared/FlightPath) and the coast's sailboats (tag "SR_Boat": circles about their Centre
--- attribute), timed on the server's clock so every player sees them in the same place. Also
+-- attribute) and turns the coast's Ferris wheel (tag "SR_Spin": about its Axle attribute, one
+-- turn every Period seconds), timed on the server's clock so every player sees them in the same place. Also
 -- plays the city's background sounds (Config/AmbienceConfig): a quiet city bed everywhere and
 -- surf from the nearest point of the shoreline, both scaled by the "City sounds" setting.
 
@@ -46,6 +47,14 @@ local function boatAt(m: Model, now: number): CFrame?
 	return CFrame.lookAt(pos, pos + heading) * CFrame.new(0, 0.25 * math.sin(swell), 0) * CFrame.Angles(0, 0, 0.04 * math.sin(swell * 0.7))
 end
 
+local function spinAt(m: Model, now: number): CFrame?
+	local axle, period = m:GetAttribute("Axle"), m:GetAttribute("Period")
+	if typeof(axle) ~= "CFrame" or type(period) ~= "number" then
+		return nil
+	end
+	return axle * CFrame.Angles(0, 0, 2 * math.pi * ((now / period) % 1)) -- the axle is the model's Z
+end
+
 local function startSounds(): BasePart
 	local city = Instance.new("Sound")
 	city.Name = "CityAmbience"
@@ -84,6 +93,7 @@ end
 function AmbientController.Start()
 	watch("SR_Flight")
 	watch("SR_Boat")
+	watch("SR_Spin")
 	local shore = startSounds()
 	RunService.Heartbeat:Connect(function()
 		local now = Workspace:GetServerTimeNow()
@@ -103,7 +113,7 @@ function AmbientController.Start()
 					m:PivotTo(CFrame.new(0, y, z) * FlightPath.Plane(now))
 				end
 			else
-				local cf = boatAt(m, now)
+				local cf = if tag == "SR_Spin" then spinAt(m, now) else boatAt(m, now)
 				if cf then
 					m:PivotTo(cf)
 				end

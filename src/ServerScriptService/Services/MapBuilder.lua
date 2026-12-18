@@ -78,7 +78,7 @@ local RB_ISLAND = 64 -- centre island radius
 local RB_NODES = 16 -- 22.5° apart: the GPS reads that as "straight" (it calls turns over 30°)
 local PARK_BLOCKS = { ["1_1"] = true, ["4_4"] = true }
 -- Blocks left open (no full rows): a night market, a garden square, a car park, a pocket plaza.
-local OPEN_BLOCKS = { ["0_2"] = "market", ["2_5"] = "garden", ["5_1"] = "carpark", ["5_4"] = "plaza" }
+local OPEN_BLOCKS = { ["0_2"] = "market", ["2_5"] = "garden", ["5_1"] = "stadium", ["5_4"] = "plaza" }
 -- The belt loop: a two-lane street round the city halfway out to the ring road, crossing the four
 -- connectors, so the band between the grid and the ring is neighbourhood streets, not open grass.
 local LOOP_V = 1110
@@ -678,20 +678,46 @@ end
 -- kerb to building front: clears street trees (5 in), lamp arms and riders walking off (TripService
 -- KERB_OUT 4.5 + Riders.Leave 10)
 local SETBACK = 16
--- Landmarks: the Bank on the north row of block 3_3 (across the avenue from the Hub); the Mall and
--- its plaza fill block 4_2. Old Town's canal runs east-west through the middle of row 4.
-local BANK_BLOCK, MALL_BLOCK = "3_3", "4_2"
+-- Landmarks: each centred on its block's north row (the Bank across the avenue from the Hub); the
+-- Mall and its plaza fill block 4_2. Old Town's canal runs east-west through the middle of row 4.
+local ROW_LANDMARKS: { [string]: { Model: string, Palette: string?, Sign: string, Place: string } } = {
+	["3_3"] = { Model = "Bank", Sign = "SURGE CITY BANK", Place = "Surge City Bank" },
+	["5_2"] = { Model = "Hospital", Palette = "hospital", Sign = "CITY HOSPITAL", Place = "City Hospital" },
+	["3_4"] = { Model = "PoliceStation", Palette = "police", Sign = "POLICE", Place = "Police Station" },
+	["1_3"] = { Model = "FireStation", Palette = "fire", Sign = "FIRE STATION", Place = "Fire Station" },
+	["1_5"] = { Model = "School", Palette = "school", Sign = "SURGE CITY SCHOOL", Place = "Surge City School" },
+}
+local MALL_BLOCK = "4_2"
 local CANAL_Z, CANAL_W, CANAL_X0, CANAL_X1 = -HALF + 4 * PITCH + PITCH / 2, 40, -1000, -40
 local function inCanal(p: Vector3): boolean
 	return math.abs(p.Z - CANAL_Z) < CANAL_W / 2 + 4 and p.X > CANAL_X0 - 4 and p.X < CANAL_X1 + 4
 end
 
--- A row with an optional landmark centred on it, the rest filled from `set` on both sides.
-local function fillSide(a: Vector3, b: Vector3, facing: Vector3, set: { string }, palette: string, gap0: number, gap1: number, landmark: string?): number
+-- A trip destination (TripService): riders are dropped at the kerb of the road nearest `pos`.
+local function landmarkAnchor(pos: Vector3, place: string)
+	local a = decor(part(folders.Props, { Name = "LandmarkAnchor", Size = Vector3.one, CFrame = CFrame.new(pos), Transparency = 1, CastShadow = false }))
+	a:SetAttribute("Place", place)
+	CollectionService:AddTag(a, "SR_Landmark")
+end
+
+-- The model's sign band (its Accent part) gets `text` on its front.
+local function signBand(m: Model, text: string)
+	local band = m:FindFirstChild("Accent")
+	if band and band:IsA("BasePart") then
+		sign(band, Enum.NormalId.Front, text, C.graphite, C.offwhite)
+	end
+end
+
+-- A row with an optional landmark (ROW_LANDMARKS) centred on it, the rest filled from `set` on both sides.
+local function fillSide(a: Vector3, b: Vector3, facing: Vector3, set: { string }, palette: string, gap0: number, gap1: number, landmark: typeof(ROW_LANDMARKS[""])?): number
 	local mid, dir = (a + b) / 2, (b - a).Unit
 	local m, w, d = nil, 0, 0
 	if landmark then
-		m, w, d = placeModel(landmark, palette, mid, facing)
+		m, w, d = placeModel(landmark.Model, landmark.Palette or palette, mid, facing)
+		if m then
+			signBand(m, landmark.Sign)
+			landmarkAnchor(mid, landmark.Place)
+		end
 	end
 	if not m then
 		return fillRow(a, b, facing, set, palette, gap0, gap1)
@@ -710,11 +736,9 @@ local function buildMallPlaza(c: Vector3)
 	if not mall then
 		return false
 	end
-	local band = mall:FindFirstChild("Accent")
-	if band and band:IsA("BasePart") then
-		sign(band, Enum.NormalId.Front, "CENTRAL MALL", C.graphite, C.offwhite)
-	end
+	signBand(mall, "CENTRAL MALL")
 	local z0, z1 = c.Z - h + depth + 2, c.Z + BLOCK / 2 - 12
+	landmarkAnchor(Vector3.new(c.X, WALK_Y, z1), "Central Mall")
 	local pz = (z0 + z1) / 2
 	decor(part(folders.Blocks, { Size = Vector3.new(BLOCK - 24, 0.2, z1 - z0), CFrame = CFrame.new(c.X, WALK_Y + 0.1, pz), Color = C.offwhite, Material = Enum.Material.Slate }))
 	part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 34, 34), CFrame = CFrame.new(c.X, WALK_Y + 1.2, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
@@ -895,15 +919,7 @@ local function fillBlock(c: Vector3, key: string)
 	local function at(x: number, z: number): Vector3
 		return Vector3.new(c.X + x, WALK_Y, c.Z + z)
 	end
-	local dN = fillSide(at(-h, -h), at(h, -h), Vector3.new(0, 0, -1), set, district, gap0, gap1, if key == BANK_BLOCK then "Bank" else nil)
-	if key == BANK_BLOCK then
-		for _, m in folders.Buildings:GetChildren() do
-			local band = m.Name == "Bank" and m:FindFirstChild("Accent")
-			if band and band:IsA("BasePart") and not band:FindFirstChildWhichIsA("SurfaceGui") then
-				sign(band, Enum.NormalId.Front, "SURGE CITY BANK", C.graphite, C.offwhite)
-			end
-		end
-	end
+	local dN = fillSide(at(-h, -h), at(h, -h), Vector3.new(0, 0, -1), set, district, gap0, gap1, ROW_LANDMARKS[key])
 	local dS = fillRow(at(-h, h), at(h, h), Vector3.new(0, 0, 1), set, district, gap0, gap1)
 	local z0, z1 = -h + dN + 4, h - dS - 4
 	local spans = { { z0, z1 } }
@@ -950,15 +966,16 @@ local function openBlock(c: Vector3, kind: string)
 				tree(c + Vector3.new(x, 0.2, z))
 			end
 		end
-	elseif kind == "garden" then -- Old Town's garden square: lawns, paths, flower beds, a fountain
+	elseif kind == "garden" then -- Old Town's garden square: lawns, paths, flower beds, the clock tower
 		decor(part(folders.Blocks, { Size = Vector3.new(h * 2, 0.2, h * 2), CFrame = at(0, 0, 0.1), Color = C.green, Material = Enum.Material.Grass }))
 		for _, s in { Vector3.new(h * 2, 0.3, 14), Vector3.new(14, 0.3, h * 2) } do
 			decor(part(folders.Blocks, { Size = s, CFrame = at(0, 0, 0.15), Color = Color3.fromHex("D8CFC0"), Material = Enum.Material.Slate }))
 		end
 		decor(part(folders.Blocks, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.32, 60, 60), CFrame = at(0, 0, 0.16) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("D8CFC0"), Material = Enum.Material.Slate }))
-		part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 30, 30), CFrame = at(0, 0, 1.2) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
-		decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 26, 26), CFrame = at(0, 0, 2.3) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("3F7FA8"), Material = Enum.Material.Glass, Transparency = 0.15 }))
-		part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 5, 5), CFrame = at(0, 0, 3.5) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+		local tower = template("ClockTower")
+		if tower and placeModel("ClockTower", "clock", Vector3.new(c.X, top + 0.32, c.Z + (tower.Hi.Z - tower.Lo.Z) / 2), Vector3.new(0, 0, 1)) then
+			landmarkAnchor(Vector3.new(c.X, top, c.Z - h), "Clock Tower")
+		end
 		local blooms = { Color3.fromHex("E8556D"), Color3.fromHex("F2C14E"), Color3.fromHex("C06BB5"), Color3.fromHex("F28C4B") }
 		for _, q in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
 			local qx, qz = q[1], q[2]
@@ -972,17 +989,20 @@ local function openBlock(c: Vector3, kind: string)
 			part(folders.Props, { Size = Vector3.new(8, 1.4, 2.4), CFrame = at(qx * 42, qz * 42, 0.7), Color = C.trunk })
 		end
 		shape("Park", c, h * 2, h * 2)
-	elseif kind == "carpark" then -- an open car park with a tree border
+	elseif kind == "stadium" then -- the stadium on the block's north side, its car park in front
 		decor(part(folders.Blocks, { Size = Vector3.new(h * 2, 0.2, h * 2), CFrame = at(0, 0, 0.1), Color = C.concreteDark, Material = Enum.Material.Concrete }))
-		for _, z in { -52, 52 } do
-			parkingStrip(Vector3.new(c.X, 0, c.Z + z), Vector3.new(1, 0, 0), 190, top + 0.25, 9, rng)
+		local t = template("Stadium")
+		local depth = if t then t.Hi.Z - t.Lo.Z else 0
+		local front = Vector3.new(c.X, top + 0.2, c.Z - (BLOCK / 2 - SETBACK) + depth) -- back at the usual setback
+		local m = placeModel("Stadium", "stadium", front, Vector3.new(0, 0, 1))
+		if m then
+			signBand(m, "SURGE STADIUM")
+			landmarkAnchor(Vector3.new(c.X, top, c.Z + h), "Surge Stadium")
 		end
-		for k = -4, 4 do
-			tree(c + Vector3.new(k * 24, 0.2, 0))
+		local room = h - (front.Z - c.Z) -- front to the block's south edge
+		if room >= 74 then
+			parkingStrip(Vector3.new(c.X, 0, front.Z + room / 2), Vector3.new(1, 0, 0), 190, top + 0.25, 9, rng)
 		end
-		local board = part(folders.Props, { Size = Vector3.new(8, 8, 0.6), CFrame = at(-h + 6, -h + 6, 10), Color = Color3.fromHex("2F6A9A") })
-		sign(board, Enum.NormalId.Front, "P", C.offwhite, Color3.fromHex("2F6A9A"))
-		decor(part(folders.Props, { Size = Vector3.new(0.6, 6, 0.6), CFrame = at(-h + 6, -h + 6, 3), Color = C.graphite }))
 	else -- "plaza": a row of offices on the north side, a paved plaza with planted trees and a sculpture
 		local hh = BLOCK / 2 - SETBACK
 		local d = fillRow(Vector3.new(c.X - hh, top, c.Z - hh), Vector3.new(c.X + hh, top, c.Z - hh), Vector3.new(0, 0, -1), SETS.office, "downtown", 4, 10)
@@ -2660,6 +2680,32 @@ local function coastLife()
 		boat.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 		CollectionService:AddTag(boat, "SR_Boat")
 		boat.Parent = folders.Props
+	end
+	-- the Ferris wheel on the sand east of the pier, facing the coast road; each client turns its
+	-- copy of the wheel (AmbientController, tag SR_Spin)
+	local fx, fz = PIER_X + 140, SEA_Z - 35 -- the beach strip is kept clear for the sand's own things (no blocked() check)
+	do
+		clearRect(fx - 45, fx + 45, SEA_Z - 62, SEA_Z)
+		local base = placeModel("FerrisBase", "ferris", Vector3.new(fx, 0, fz - 12), Vector3.new(0, 0, -1), folders.Props)
+		local t = template("FerrisWheel")
+		if base and t then
+			signBand(base, "TICKETS")
+			local wheel = t.Model:Clone()
+			local axle = base:GetPivot() * CFrame.new(0, 40, 0) -- FerrisBase's axle height
+			wheel:PivotTo(axle)
+			CityParts.Apply(wheel, "ferris", rng3)
+			for _, d in wheel:GetDescendants() do
+				if d:IsA("BasePart") then
+					decor(d)
+				end
+			end
+			wheel:SetAttribute("Axle", axle)
+			wheel:SetAttribute("Period", 90)
+			wheel.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+			CollectionService:AddTag(wheel, "SR_Spin")
+			wheel.Parent = folders.Props
+			landmarkAnchor(Vector3.new(fx, 0, fz), "Ferris Wheel")
+		end
 	end
 	for _, s in { -1, 1 } do
 		hill(Vector3.new(s * 3080, -50, SEA_Z + 10), 150, Enum.Material.Rock)

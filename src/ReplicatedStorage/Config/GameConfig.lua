@@ -29,6 +29,7 @@ GameConfig.Dispatch = {
 	TripMinStuds = 700,
 	TripMaxStuds = 2000,
 	SpotSamples = 48, -- random kerb spots tried per pickup / drop-off search
+	LandmarkChance = 0.3, -- odds a pickup or drop-off is at a landmark (hospital, stadium...) when one is in range
 	RiderWeights = { 60, 28, 12 }, -- odds of 1, 2 or 3 riders (capped by the car's seats)
 }
 

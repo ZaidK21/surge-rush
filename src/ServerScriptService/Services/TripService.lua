@@ -83,6 +83,11 @@ local function districtName(id: string): string
 	return if d then d.DisplayName else id
 end
 
+-- What the player is told a spot is: the landmark's name, else its district's.
+local function spotName(spot): string
+	return spot.Place or districtName(spot.District)
+end
+
 local function unlocked(id: string, rank: number): boolean
 	local d = DistrictConfig.Get(id)
 	return d ~= nil and d.UnlockRank <= rank
@@ -140,7 +145,7 @@ end
 
 -- ── Kerb spots ───────────────────────────────────────────────────────────────
 -- spot = { Stop = where the car stops (kerb lane), Kerb = pavement point, Out = unit vector
---          from the road to the pavement, District = district id }
+--          from the road to the pavement, District = district id, Place = landmark name or nil }
 local function makeSpot(edge, t: number, side: number)
 	local a, b = edge.A.Position, edge.B.Position
 	local dir = MathUtil.FlatUnit(b - a)
@@ -154,6 +159,53 @@ end
 local function randomSpot()
 	local e = edges[rng:NextInteger(1, #edges)]
 	return makeSpot(e, rng:NextNumber(0.3, 0.7), if rng:NextNumber() < 0.5 then -1 else 1)
+end
+
+-- Landmark spots (MapBuilder tags an anchor "SR_Landmark" with a Place name in front of each):
+-- the kerb of the nearest kerbside road on the landmark's side, worked out once per anchor.
+local LANDMARK_REACH = 200 -- anchors further than this from any kerbside road get no spot
+local landmarkSpots: { [Instance]: any } = {}
+local function landmarkSpot(anchor: BasePart)
+	local cached = landmarkSpots[anchor]
+	if cached ~= nil then
+		return cached or nil
+	end
+	local p = anchor.Position
+	local best, bestT, bestD = nil, 0, LANDMARK_REACH
+	for _, e in edges do
+		local a, b = e.A.Position, e.B.Position
+		local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+		local t = math.clamp(Vector3.new(p.X - a.X, 0, p.Z - a.Z):Dot(ab) / ab:Dot(ab), 0.15, 0.85)
+		local d = MathUtil.FlatDistance(a:Lerp(b, t), p)
+		if d < bestD then
+			best, bestT, bestD = e, t, d
+		end
+	end
+	local spot = false
+	if best then
+		local a, b = best.A.Position, best.B.Position
+		local dir = MathUtil.FlatUnit(b - a)
+		local side = if Vector3.new(-dir.Z, 0, dir.X):Dot(p - a:Lerp(b, bestT)) >= 0 then 1 else -1
+		spot = makeSpot(best, bestT, side)
+		spot.Place = anchor:GetAttribute("Place")
+	end
+	landmarkSpots[anchor] = spot
+	return spot or nil
+end
+
+-- A landmark spot between minStuds and maxStuds from `from` in an unlocked district, or nil.
+local function findLandmark(from: Vector3, rank: number, minStuds: number, maxStuds: number)
+	local list = {}
+	for _, anchor in CollectionService:GetTagged("SR_Landmark") do
+		local s = anchor:IsA("BasePart") and type(anchor:GetAttribute("Place")) == "string" and landmarkSpot(anchor)
+		if s and unlocked(s.District, rank) then
+			local d = MathUtil.FlatDistance(from, s.Stop)
+			if d >= minStuds and d <= maxStuds then
+				table.insert(list, s)
+			end
+		end
+	end
+	return if #list > 0 then list[rng:NextInteger(1, #list)] else nil
 end
 
 -- Where riders stand: on the pavement, facing the road.
@@ -194,6 +246,12 @@ end
 -- A pickup near the car, in a district the rank has unlocked. Surging districts are
 -- OfferRateMultiplier times as likely.
 local function findPickup(from: Vector3, rank: number, maxStuds: number)
+	if rng:NextNumber() < D.LandmarkChance then
+		local s = findLandmark(from, rank, D.PickupMinStuds, maxStuds)
+		if s then
+			return s
+		end
+	end
 	local good, fallback, fallbackD = {}, nil, math.huge
 	for _ = 1, D.SpotSamples do
 		local s = randomSpot()
@@ -215,6 +273,12 @@ local function findPickup(from: Vector3, rank: number, maxStuds: number)
 end
 
 local function findDropoff(from: Vector3, rank: number, minStuds: number, maxStuds: number)
+	if rng:NextNumber() < D.LandmarkChance then
+		local s = findLandmark(from, rank, minStuds, maxStuds)
+		if s then
+			return s
+		end
+	end
 	local good, fallback, fallbackD = {}, nil, 0
 	for _ = 1, D.SpotSamples do
 		local s = randomSpot()
@@ -432,8 +496,8 @@ local function makeOffer(player: Player, st, now: number): boolean
 		Color = ptype.PhoneColor,
 		Riders = riders,
 		Pickup = pickup.Stop,
-		PickupDistrict = districtName(pickup.District),
-		DropoffDistrict = districtName(dropoff.District),
+		PickupDistrict = spotName(pickup),
+		DropoffDistrict = spotName(dropoff),
 		Km = km,
 		EstFare = estimateFare(player, profile, vehicleId, ptype, km, surge),
 		Surge = surge,
@@ -488,7 +552,7 @@ local function acceptOffer(player: Player, st)
 
 	remote("TripStateChanged"):FireClient(player, "ToPickup", clientTrip(trip, {
 		Target = offer.Pickup.Stop,
-		District = districtName(offer.Pickup.District),
+		District = spotName(offer.Pickup),
 		Deadline = serverNow() + wait,
 	}))
 end
@@ -507,7 +571,7 @@ local function board(player: Player, st, trip, car: Model)
 	callBehavior(trip, "OnPickup", player, trip)
 	remote("TripStateChanged"):FireClient(player, "ToDropoff", clientTrip(trip, {
 		Target = trip.Dropoff.Stop,
-		District = districtName(trip.Dropoff.District),
+		District = spotName(trip.Dropoff),
 		EtaSeconds = trip.EtaSeconds,
 		OnTimeSeconds = trip.EtaSeconds * T.EtaGraceFactor,
 		StartedAt = serverNow(),

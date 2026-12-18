@@ -190,5 +190,9 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    ~33k parts. Kerb parking left out: the AI traffic drives in the kerb lanes, so parked cars would block it.
    Building detail (README "City map": building detail): rooftop kit, billboards and blade signs placed from
    spots measured on the meshes (Config/CityRoofs, `roof_spots.py`); ~34k parts.
+   Landmarks (README "City map": landmarks): hospital, police and fire stations, school, stadium (in place of the
+   block 5_1 car park), Old Town clock tower (in place of the garden fountain) and a turning Ferris wheel on the
+   beach, all original `build_landmarks.py` models; 30% of orders start or end at one, by name; ~34k parts.
+   Still to see in Studio: the wheel's turning speed (`Period` 90 s).
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.
