@@ -14,6 +14,7 @@ for _, name in {
 	"TrafficController",
 	"SignalController",
 	"SkytrainController",
+	"AmbientController",
 	"SurgeBeamController",
 	"TripController",
 	"TutorialController",

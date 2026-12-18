@@ -23,19 +23,20 @@ local LightingConfig = {}
 
 LightingConfig.Presets = {
 	Day = {
-		ClockTime = 13.5, Brightness = 3.2, ExposureCompensation = 0.15,
-		Ambient = rgb(70, 74, 84), OutdoorAmbient = rgb(140, 146, 160),
-		Atmosphere = { Density = 0.28, Haze = 1.2, Glare = 0.3, Color = rgb(208, 228, 243), Decay = rgb(110, 130, 160) },
-		ColorCorrection = { Saturation = 0.12, Contrast = 0.08, Brightness = 0.02, TintColor = rgb(255, 253, 248) },
-		Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
-		SunRays = { Intensity = 0.05, Spread = 0.6 },
+		-- bright stylised: warm clear light, soft blue haze far off, colours a touch richer
+		ClockTime = 13.5, Brightness = 3.4, ExposureCompensation = 0.2,
+		Ambient = rgb(78, 80, 90), OutdoorAmbient = rgb(152, 154, 166),
+		Atmosphere = { Density = 0.26, Haze = 1.0, Glare = 0.35, Color = rgb(214, 232, 246), Decay = rgb(120, 146, 178) },
+		ColorCorrection = { Saturation = 0.2, Contrast = 0.07, Brightness = 0.03, TintColor = rgb(255, 250, 240) },
+		Bloom = { Intensity = 0.7, Size = 24, Threshold = 1.5 },
+		SunRays = { Intensity = 0.08, Spread = 0.6 },
 		StreetLightsOn = false,
 	},
 	GoldenHour = {
 		ClockTime = 17.6, Brightness = 2.6, ExposureCompensation = 0.25,
 		Ambient = rgb(80, 66, 70), OutdoorAmbient = rgb(150, 120, 110),
 		Atmosphere = { Density = 0.34, Haze = 2.0, Glare = 1.2, Color = rgb(255, 196, 150), Decay = rgb(160, 100, 120) },
-		ColorCorrection = { Saturation = 0.18, Contrast = 0.10, Brightness = 0.02, TintColor = rgb(255, 236, 214) },
+		ColorCorrection = { Saturation = 0.22, Contrast = 0.10, Brightness = 0.03, TintColor = rgb(255, 236, 214) },
 		Bloom = { Intensity = 0.9, Size = 30, Threshold = 1.4 },
 		SunRays = { Intensity = 0.12, Spread = 0.8 },
 		StreetLightsOn = false,

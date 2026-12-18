@@ -81,7 +81,20 @@ CityParts.Palettes = {
 		Accent = hex({ "B5452F", "2F6A9A", "D08A2E", "3F7F6A", "8C8F94" }), -- also the shipping containers
 	},
 	nature = { Plant = hex({ "4E7A45", "5E9A4A", "567F3F" }), Accent = hex({ "6B4F3A" }), Dark = hex({ "5A4636" }) },
+	pine = { Plant = hex({ "2F5E3C", "36693F", "2B5638" }), Accent = hex({ "5A4334" }) },
+	birch = { Plant = hex({ "8DBA58", "9CC566", "7FAF50", "D9A441" }), Accent = hex({ "E8E4D8" }), Dark = hex({ "3B3B3B" }) },
+	bush = { Plant = hex({ "4F8A43", "5C9A4C", "467A3E" }), Accent = hex({ "E8556D", "F2C14E", "F4F1EA", "C06BB5" }) },
 } :: { [string]: Palette }
+
+-- Surface textures: Roblox materials are tinted by the part colour, so the palettes still decide the look.
+local ROLE_MATERIAL: { [string]: Enum.Material } = { Brick = Enum.Material.Brick, Roof = Enum.Material.Slate }
+local WALL_MATERIAL: { [string]: Enum.Material } = {
+	old_town = Enum.Material.Plaster,
+	coast = Enum.Material.Plaster,
+	suburbs = Enum.Material.Plaster,
+	industry = Enum.Material.Concrete,
+	airport = Enum.Material.Concrete,
+}
 
 local GLASS = Color3.fromHex("2B3A48")
 local BACKING = Color3.fromHex("121417")
@@ -136,7 +149,8 @@ function CityParts.Apply(model: Instance, district: string, rng: Random)
 		else
 			local c = colour(role)
 			if c then
-				d.Color, d.Material = c, Enum.Material.SmoothPlastic
+				d.Color = c
+				d.Material = ROLE_MATERIAL[role] or (role == "Wall" and WALL_MATERIAL[district]) or Enum.Material.SmoothPlastic
 				if role == "Accent" and GLOWING_ACCENTS[district] then
 					d:SetAttribute("DayColor", c)
 					d:SetAttribute("GlowColor", c)

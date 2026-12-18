@@ -114,6 +114,14 @@
       "assetId": 93674138239417,
       "sha256": "97409a733ac7edb1b1e39f680fdf7e4605110e1d9fcd737d60126efe0f862e66"
     },
+    "Birch": {
+      "assetId": 138434130398602,
+      "sha256": "ec4db190c2a779832ddd0907eeecd10fdd99cf819ed13d67076a17192a52dbab"
+    },
+    "Bush": {
+      "assetId": 103793191834262,
+      "sha256": "7297d4535243f34c19aeb61f6742f808d80b6680c61264c1c5d4b1f163c167be"
+    },
     "Chimney": {
       "assetId": 102154208578154,
       "sha256": "ec84b4db3e1db490ffd16bea39350a90d03fb3134a21aba3c25f0f4601fc7441"
@@ -233,6 +241,10 @@
     "Pier": {
       "assetId": 123858367537598,
       "sha256": "ba2e15b04ce2a2e90d47402f23d0e2ee73e99e04ccc8a8467d72c5e78fc255b8"
+    },
+    "Pine": {
+      "assetId": 108676887917828,
+      "sha256": "e3b61a76f6f2d1703a6d8a89ff86cc47d67a64a38097f37ac54ec99919da135c"
     },
     "Row_A": {
       "assetId": 75564627953167,

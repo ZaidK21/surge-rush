@@ -88,6 +88,11 @@ function SettingsController.MenuVolume(): number
 	return current.MenuSounds or 0.7
 end
 
+-- 0..1 volume for the city's background sounds (AmbientController reads it)
+function SettingsController.CityVolume(): number
+	return current.CitySounds or 0.7
+end
+
 local function adopt(profile)
 	if type(profile) ~= "table" then
 		return

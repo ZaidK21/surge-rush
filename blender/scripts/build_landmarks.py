@@ -179,6 +179,33 @@ def tree():
     finish("Tree")
 
 
+def pine():
+    """Conifer for the woods and hills: a tall trunk under four stacked faceted cones."""
+    cyl("Accent", (0, 0, 0), 0.8, 0.5, 8, 8)
+    for z, r, h in ((5, 6.4, 8.5), (9.5, 5.2, 7.5), (13.5, 3.9, 6.5), (17, 2.5, 5.5)):
+        cyl("Plant", (0, 0, z), r, 0, h, 8)
+    finish("Pine")
+
+
+def birch():
+    """Slim pale tree for streets and squares: a thin trunk, a narrow crown of three clumps."""
+    cyl("Accent", (0, 0, 0), 0.6, 0.45, 12, 8)
+    for c, r in (((0, 0, 14.5), 4.0), ((1.4, 0.8, 11.5), 3.3), ((-1.2, -0.7, 17.5), 3.0)):
+        ico("Plant", c, r, 1.25)
+    for z in (3.5, 7.2):  # dark bark bands
+        cyl("Dark", (0, 0, z), 0.62, 0.6, 0.5, 8)
+    finish("Birch")
+
+
+def bush():
+    """Low shrub of five clumps with a few flower dots, for gardens, parks and verges."""
+    for c, r in (((0, 0, 2.2), 2.8), ((2.2, 0.6, 1.7), 2.0), ((-2.1, -0.4, 1.8), 2.2), ((0.4, 2.0, 1.6), 1.8), ((-0.3, -2.1, 1.6), 1.9)):
+        ico("Plant", c, r, 0.8)
+    for x, y, z in ((1.6, 1.8, 3.0), (-1.9, 1.1, 3.0), (0.3, -2.4, 2.6), (2.9, -0.9, 2.2), (-0.6, 0.4, 4.4)):
+        ico("Accent", (x, y, z), 0.45)
+    finish("Bush")
+
+
 def prism(role, pts, axis, a0, a1):
     """A polygon `pts` (2D, in the plane across `axis`) extruded from a0 to a1 along that axis."""
     bm = bm_for(role)
@@ -289,7 +316,7 @@ def skytrain():
     finish("Skytrain")
 
 
-BUILDERS = {"Terminal": terminal, "ControlTower": control_tower, "Pier": pier, "Palm": palm, "Tree": tree,
+BUILDERS = {"Terminal": terminal, "ControlTower": control_tower, "Pier": pier, "Palm": palm, "Tree": tree, "Pine": pine, "Birch": birch, "Bush": bush,
             "Airliner": airliner, "Bank": bank, "Mall": mall, "Skytrain": skytrain}
 
 if __name__ == "__main__":

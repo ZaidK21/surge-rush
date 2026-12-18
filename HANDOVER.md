@@ -181,5 +181,9 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    Even city pass (README "City map": even city): a belt loop street with neighbourhood rows, nature past it
    (ponds, allotments, grouped woods), four open blocks in the core and a graded Downtown skyline; ~31k parts
    (budget 35k for phones).
+   Atmosphere pass (README "City map": atmosphere, AmbientController): brighter stylised daylight, pine, birch
+   and bush models, district wall textures, an airliner that lands and takes off, sailing boats, and original
+   background sounds (tools/make_ambience.py; "City sounds" setting); ~32k parts. Still to hear and see in
+   Studio: the sound levels and the plane's turn on the runway.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

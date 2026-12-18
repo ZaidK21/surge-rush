@@ -514,8 +514,17 @@ local function fillRow(a: Vector3, b: Vector3, facing: Vector3, set: { string },
 	return depth
 end
 
+-- Kinds by place: pines take over past the city edge, slim birches mix into the streets.
 local function tree(pos: Vector3, r: Random?)
-	if placeProp("Tree", "nature", pos, (r or rng):NextNumber(0.85, 1.2), r) then
+	local gen: Random = r or rng
+	local far, u = math.max(math.abs(pos.X), math.abs(pos.Z)) > 940, gen:NextNumber()
+	local name, pal = "Tree", "nature"
+	if far and u < 0.45 then
+		name, pal = "Pine", "pine"
+	elseif u < (if far then 0.6 else 0.3) then
+		name, pal = "Birch", "birch"
+	end
+	if placeProp(name, pal, pos, gen:NextNumber(0.85, 1.2), r) or placeProp("Tree", "nature", pos, gen:NextNumber(0.85, 1.2), r) then
 		return
 	end
 	local h = rng:NextNumber(7, 10)
@@ -528,6 +537,10 @@ local function tree(pos: Vector3, r: Random?)
 		Color = if rng:NextNumber() < 0.3 then C.autumn else C.green,
 		Material = Enum.Material.Grass,
 	}))
+end
+
+local function bush(pos: Vector3, r: Random?)
+	placeProp("Bush", "bush", pos, (r or rng):NextNumber(0.8, 1.25), r)
 end
 
 local function building(center: Vector3, sx: number, sz: number, h: number, style: string)
@@ -953,6 +966,8 @@ local function openBlock(c: Vector3, kind: string)
 			for _, d in { 60, 95 } do
 				tree(c + Vector3.new(qx * d, 0.2, qz * (155 - d)))
 			end
+			bush(c + Vector3.new(qx * 76, 0.2, qz * 24))
+			bush(c + Vector3.new(qx * 24, 0.2, qz * 76))
 			part(folders.Props, { Size = Vector3.new(8, 1.4, 2.4), CFrame = at(qx * 42, qz * 42, 0.7), Color = C.trunk })
 		end
 		shape("Park", c, h * 2, h * 2)
@@ -1097,6 +1112,9 @@ local function buildGrid()
 				}))
 				for _ = 1, 16 do
 					tree(c + Vector3.new(rng:NextNumber(-100, 100), 0, rng:NextNumber(-100, 100)))
+				end
+				for _ = 1, 10 do
+					bush(c + Vector3.new(rng:NextNumber(-104, 104), 0, rng:NextNumber(-104, 104)))
 				end
 				shape("Park", c, BLOCK - 16, BLOCK - 16)
 			elseif OPEN_BLOCKS[bi .. "_" .. bj] and template(SETS.row[1]) then
@@ -2382,9 +2400,10 @@ local function free(what: string, cx: number, cz: number, hx: number, hz: number
 	end
 	return true
 end
+local CLEARABLE = { Tree = true, Pine = true, Birch = true, Bush = true, Palm = true, Umbrella = true }
 local function clearProps()
 	for _, m in folders.Props:GetChildren() do
-		if m.Name == "Tree" or m.Name == "Palm" or m.Name == "Umbrella" then
+		if CLEARABLE[m.Name] then
 			local p = if m:IsA("Model") then m:GetPivot().Position elseif m:IsA("BasePart") then m.Position else nil
 			if p then
 				for _, hit in clearers do
@@ -2623,12 +2642,23 @@ local function coastLife()
 		local board = decor(part(folders.Props, { Size = Vector3.new(10, 2, 0.3), CFrame = CFrame.new(p + Vector3.new(0, 7.6, -5.2)), Color = C.graphite }))
 		sign(board, Enum.NormalId.Front, "SURF · SNACKS", C.amber, C.graphite)
 	end
-	for _, b in { { -900, 2330 }, { -260, 2420 }, { 1100, 2360 } } do
+	-- sailboats: each client sails its copy round a circle about here (AmbientController)
+	for i, b in { { -900, 2330 }, { -260, 2420 }, { 1100, 2360 } } do
 		local frame = CFrame.new(b[1], 0, b[2]) * CFrame.Angles(0, rng3:NextNumber(0, 2 * math.pi), 0)
-		decor(part(folders.Props, { Size = Vector3.new(6, 2.2, 18), CFrame = frame * CFrame.new(0, 0.6, 0), Color = C.offwhite }))
-		decor(part(folders.Props, { Size = Vector3.new(4, 1.6, 6), CFrame = frame * CFrame.new(0, 2.4, 3), Color = Color3.fromHex("3F7FA8") }))
-		decor(part(folders.Props, { Size = Vector3.new(0.5, 16, 0.5), CFrame = frame * CFrame.new(0, 9.5, -2), Color = C.graphite }))
-		decor(part(folders.Props, { ClassName = "WedgePart", Size = Vector3.new(0.3, 13, 8), CFrame = frame * CFrame.new(0, 9, -6.4), Color = C.offwhite }))
+		local boat = Instance.new("Model")
+		boat.Name = "Sailboat"
+		decor(part(boat, { Size = Vector3.new(6, 2.2, 18), CFrame = frame * CFrame.new(0, 0.6, 0), Color = C.offwhite }))
+		decor(part(boat, { Size = Vector3.new(4, 1.6, 6), CFrame = frame * CFrame.new(0, 2.4, 3), Color = Color3.fromHex("3F7FA8") }))
+		decor(part(boat, { Size = Vector3.new(0.5, 16, 0.5), CFrame = frame * CFrame.new(0, 9.5, -2), Color = C.graphite }))
+		decor(part(boat, { ClassName = "WedgePart", Size = Vector3.new(0.3, 13, 8), CFrame = frame * CFrame.new(0, 9, -6.4), Color = C.offwhite }))
+		boat.WorldPivot = frame
+		boat:SetAttribute("Centre", Vector3.new(b[1], 0, b[2]))
+		boat:SetAttribute("Radius", 100 + 15 * i)
+		boat:SetAttribute("Period", 150 + 30 * i)
+		boat:SetAttribute("Phase", i / 3)
+		boat.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		CollectionService:AddTag(boat, "SR_Boat")
+		boat.Parent = folders.Props
 	end
 	for _, s in { -1, 1 } do
 		hill(Vector3.new(s * 3080, -50, SEA_Z + 10), 150, Enum.Material.Rock)
@@ -2639,6 +2669,25 @@ end
 -- Airport: runway edge lights, a windsock, fuel tanks by the hangars and two jump ramps on the
 -- open apron (the runway stays clear for chases).
 local function airportLife()
+	-- the airliner that lands and takes off: parked out of sight here; each client flies its own
+	-- copy (AmbientController, Shared/FlightPath). Ghost parts: nothing on the runway to hit.
+	local jet = template("Airliner")
+	if jet then
+		local m = jet.Model:Clone()
+		m.Name = "FlyingAirliner"
+		CityParts.Apply(m, "airport", rng3)
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				decor(d)
+			end
+		end
+		m:SetAttribute("RunwayZ", -2660)
+		m:SetAttribute("GroundY", ROAD_Y)
+		m:PivotTo(CFrame.new(0, -2000, -2660))
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- seen from anywhere in the sky
+		CollectionService:AddTag(m, "SR_Flight")
+		m.Parent = folders.Props
+	end
 	for x = -380, 1780, 90 do
 		for _, z in { -2603.5, -2716.5 } do
 			nightGlow(decor(part(folders.Markings, { Size = Vector3.new(1.4, 0.4, 1.4), CFrame = CFrame.new(x, ROAD_Y + 0.2, z), Color = C.offwhite })), C.amber)
