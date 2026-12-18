@@ -18,6 +18,7 @@ KINDS = {"car": "cars", "city": "city"}
 # Roblox's model importer rejects FBX files without smoothing data ("Unknown Error"), reads FBX units as
 # centimetres and puts Blender's +Y front at +Z, so the export adds smoothing, scales 0.01 and turns the
 # model half round: the asset then faces -Z with its wheels (or ground floor) on Y = 0, in studs.
+# Packed textures (nature props) go inside the FBX; the importer makes a SurfaceAppearance from each.
 EXPORT = r'''
 import bpy, math, mathutils, sys
 src, out = sys.argv[sys.argv.index("--") + 1:]
@@ -29,7 +30,7 @@ for o in bpy.context.scene.objects:
         o.matrix_world = turn @ o.matrix_world
 bpy.ops.export_scene.fbx(filepath=out, use_selection=True, object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
     apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", global_scale=0.01, mesh_smooth_type="FACE",
-    add_leaf_bones=False, bake_anim=False)
+    add_leaf_bones=False, bake_anim=False, path_mode="COPY", embed_textures=True)
 '''
 
 

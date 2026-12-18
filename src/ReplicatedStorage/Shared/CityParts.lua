@@ -81,9 +81,6 @@ CityParts.Palettes = {
 		Accent = hex({ "B5452F", "2F6A9A", "D08A2E", "3F7F6A", "8C8F94" }), -- also the shipping containers
 	},
 	nature = { Plant = hex({ "4E7A45", "5E9A4A", "567F3F" }), Accent = hex({ "6B4F3A" }), Dark = hex({ "5A4636" }) },
-	pine = { Plant = hex({ "2F5E3C", "36693F", "2B5638" }), Accent = hex({ "5A4334" }) },
-	birch = { Plant = hex({ "8DBA58", "9CC566", "7FAF50", "D9A441" }), Accent = hex({ "E8E4D8" }), Dark = hex({ "3B3B3B" }) },
-	bush = { Plant = hex({ "4F8A43", "5C9A4C", "467A3E" }), Accent = hex({ "E8556D", "F2C14E", "F4F1EA", "C06BB5" }) },
 	-- landmarks (build_landmarks.py): Paint is each one's signature colour, Accent its sign band
 	hospital = { Wall = hex({ "F4F6F8" }), Trim = hex({ "2E8A7E" }), Paint = hex({ "D63A3A" }), Accent = hex({ "F4F6F8" }), Roof = hex({ "C9CCD1" }), Dark = hex({ "3A3F47" }) },
 	police = { Wall = hex({ "E4E1DB" }), Trim = hex({ "34485C" }), Paint = hex({ "2F5DA8" }), Accent = hex({ "2F5DA8" }) },
@@ -112,6 +109,8 @@ local LIT_NIGHT = Color3.fromHex("FFE2A8")
 -- Neon Market accents light up at night in their own colour
 local GLOWING_ACCENTS = { neon_market = true }
 
+local TEXTURED = { Bark = true, Leaves = true, Flowers = true, Rock = true }
+
 -- Role of a part name: "Wall", "Wall_2" (a mesh split at the triangle limit) -> "Wall".
 function CityParts.Role(name: string): string
 	return string.match(name, "^(.-)_%d+$") or name
@@ -138,6 +137,9 @@ function CityParts.Apply(model: Instance, district: string, rng: Random)
 			continue
 		end
 		local role = CityParts.Role(d.Name)
+		if TEXTURED[role] then -- nature models keep their own textures (convert_nature.py)
+			continue
+		end
 		if d:IsA("MeshPart") then
 			d.TextureID = ""
 		end

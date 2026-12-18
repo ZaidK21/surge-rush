@@ -77,7 +77,12 @@ def city_credits():
         if key not in seen:
             seen.add(key)
             uniq.append(c)
-    cc0_seen = sorted({(c["model"], c["author"], c["pack"]) for c in cc0})
+    cc0_seen = {(c["model"], c["author"], c["pack"]) for c in cc0}
+    # textured nature props (blender/scripts/convert_nature.py): kit file names from its NATURE table
+    nature = read(os.path.join(ROOT, "blender", "scripts", "convert_nature.py"))
+    for kit_file in re.findall(r'"\w+": \("(\w+)", \d+\)', nature):
+        cc0_seen.add((kit_file, "Quaternius", "Stylized Nature MegaKit by Quaternius"))
+    cc0_seen = sorted(cc0_seen)
     return uniq, cc0_seen, lic
 
 

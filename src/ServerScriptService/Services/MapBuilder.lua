@@ -515,17 +515,22 @@ local function fillRow(a: Vector3, b: Vector3, facing: Vector3, set: { string },
 	return depth
 end
 
--- Kinds by place: pines take over past the city edge, slim birches mix into the streets.
+-- Textured nature models (blender/scripts/convert_nature.py, Quaternius Stylized Nature MegaKit, CC0).
+local LEAFY = { "Leafy_A", "Leafy_B", "Leafy_C", "Leafy_E" }
+local CONIFER = { "Conifer_A", "Conifer_B", "Conifer_C", "Conifer_D" }
+local SHRUB = { "Shrub_A", "Shrub_A", "Shrub_B" } -- the flowering one a third of the time
+local BOULDER = { "Boulder_A", "Boulder_B", "Boulder_C" }
+
+local function pick(set: { string }, gen: Random): string
+	return set[gen:NextInteger(1, #set)]
+end
+
+-- Kinds by place: conifers take over past the city edge, broadleaf trees in the streets and parks.
 local function tree(pos: Vector3, r: Random?)
 	local gen: Random = r or rng
-	local far, u = math.max(math.abs(pos.X), math.abs(pos.Z)) > 940, gen:NextNumber()
-	local name, pal = "Tree", "nature"
-	if far and u < 0.45 then
-		name, pal = "Pine", "pine"
-	elseif u < (if far then 0.6 else 0.3) then
-		name, pal = "Birch", "birch"
-	end
-	if placeProp(name, pal, pos, gen:NextNumber(0.85, 1.2), r) or placeProp("Tree", "nature", pos, gen:NextNumber(0.85, 1.2), r) then
+	local far = math.max(math.abs(pos.X), math.abs(pos.Z)) > 940
+	local set = if far and gen:NextNumber() < 0.55 then CONIFER else LEAFY
+	if placeProp(pick(set, gen), "nature", pos, gen:NextNumber(0.8, 1.1), r) then
 		return
 	end
 	local h = rng:NextNumber(7, 10)
@@ -540,8 +545,14 @@ local function tree(pos: Vector3, r: Random?)
 	}))
 end
 
-local function bush(pos: Vector3, r: Random?)
-	placeProp("Bush", "bush", pos, (r or rng):NextNumber(0.8, 1.25), r)
+local function bush(pos: Vector3, r: Random?, scale: number?)
+	local gen: Random = r or rng
+	placeProp(pick(SHRUB, gen), "nature", pos, scale or gen:NextNumber(1.2, 1.6), r)
+end
+
+local function boulder(pos: Vector3, r: Random?)
+	local gen: Random = r or rng
+	placeProp(pick(BOULDER, gen), "nature", pos, gen:NextNumber(0.6, 1.3), r)
 end
 
 local function building(center: Vector3, sx: number, sz: number, h: number, style: string)
@@ -1136,6 +1147,9 @@ local function buildGrid()
 				end
 				for _ = 1, 10 do
 					bush(c + Vector3.new(rng:NextNumber(-104, 104), 0, rng:NextNumber(-104, 104)))
+				end
+				for _ = 1, 3 do
+					boulder(c + Vector3.new(rng:NextNumber(-100, 100), 0, rng:NextNumber(-100, 100)))
 				end
 				shape("Park", c, BLOCK - 16, BLOCK - 16)
 			elseif OPEN_BLOCKS[bi .. "_" .. bj] and template(SETS.row[1]) then
@@ -1774,6 +1788,8 @@ local function scatter(x0: number, x1: number, z0: number, z1: number, spacing: 
 			local lone = rng2:NextNumber() < 0.035
 			if (n > 0.2 or (lone and n > -0.3)) and not blocked(px, pz, 3, 3, 4) then
 				tree(Vector3.new(px, 0, pz), rng2)
+			elseif n > 0 and rng2:NextNumber() < 0.08 and not blocked(px, pz, 6, 6, 4) then -- boulders at the woods' edges
+				boulder(Vector3.new(px, 0, pz), rng2)
 			end
 		end
 	end
@@ -2261,7 +2277,7 @@ local function buildCountry()
 		keepClear(orchard.X - 60, orchard.X + 60, orchard.Z - 50, orchard.Z + 50)
 		for i = -3, 3 do
 			for j = -2, 2 do
-				placeProp("Tree", "nature", orchard + Vector3.new(i * 17, 0, j * 19), 0.75, rng2)
+				placeProp("Leafy_E", "nature", orchard + Vector3.new(i * 17, 0, j * 19), 0.7, rng2)
 			end
 		end
 	end
@@ -2421,7 +2437,12 @@ local function free(what: string, cx: number, cz: number, hx: number, hz: number
 	end
 	return true
 end
-local CLEARABLE = { Tree = true, Pine = true, Birch = true, Bush = true, Palm = true, Umbrella = true }
+local CLEARABLE = { Palm = true, Umbrella = true }
+for _, set in { LEAFY, CONIFER, SHRUB, BOULDER } do
+	for _, name in set do
+		CLEARABLE[name] = true
+	end
+end
 local function clearProps()
 	for _, m in folders.Props:GetChildren() do
 		if CLEARABLE[m.Name] then
@@ -3085,7 +3106,7 @@ local function roofKit(cf: CFrame)
 		decor(part(folders.Props, { Size = Vector3.new(4, 0.2, 0.2), CFrame = cf * CFrame.new(0, 8.5, 0), Color = C.graphite }))
 	else -- roof garden: a lawn and a bush
 		decor(part(folders.Props, { Size = Vector3.new(6.6, 0.4, 6.6), CFrame = cf * CFrame.new(0, 0.2, 0), Color = C.green, Material = Enum.Material.Grass }))
-		placeProp("Bush", "bush", (cf * CFrame.new(0, 0.4, 0)).Position, 0.7, rng5)
+		bush((cf * CFrame.new(0, 0.4, 0)).Position, rng5, 0.9)
 	end
 end
 local function buildingDetail()

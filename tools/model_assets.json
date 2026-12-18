@@ -114,13 +114,17 @@
       "assetId": 93674138239417,
       "sha256": "97409a733ac7edb1b1e39f680fdf7e4605110e1d9fcd737d60126efe0f862e66"
     },
-    "Birch": {
-      "assetId": 138434130398602,
-      "sha256": "ec4db190c2a779832ddd0907eeecd10fdd99cf819ed13d67076a17192a52dbab"
+    "Boulder_A": {
+      "assetId": 108825540558667,
+      "sha256": "27c938fc1ca13f4bc0dbf16df163dc9ae0f014d3fc14cd828437e7c2da50a6cf"
     },
-    "Bush": {
-      "assetId": 103793191834262,
-      "sha256": "7297d4535243f34c19aeb61f6742f808d80b6680c61264c1c5d4b1f163c167be"
+    "Boulder_B": {
+      "assetId": 126931574926193,
+      "sha256": "305e737424466c8bcd54376988d77e14148937123b036b34b55bbbb08f8fa64d"
+    },
+    "Boulder_C": {
+      "assetId": 119492425390930,
+      "sha256": "694c95ade818d2c4970af9d21e5e21cd87b0f94fd84d874deb1be0556e24e491"
     },
     "Chimney": {
       "assetId": 102154208578154,
@@ -129,6 +133,22 @@
     "ClockTower": {
       "assetId": 140601055458007,
       "sha256": "403950051ef400319864e0873dc6322a8fe5d4647a9de823847ee99ff59cc7b6"
+    },
+    "Conifer_A": {
+      "assetId": 86882325164141,
+      "sha256": "9f7d6706ea3b5dd8405293a277064d144cda0ae3bbce622dadc479c2d962a843"
+    },
+    "Conifer_B": {
+      "assetId": 72244195277937,
+      "sha256": "eb695d60ba7c51aa7d0ce2bbe08c335c62e7fcb17fe1f37ddd0dca8665b0e857"
+    },
+    "Conifer_C": {
+      "assetId": 90931856790218,
+      "sha256": "4058862965dd27d2fa2b5c3efe7f081b1674c260279ae43db524c9a292cdb230"
+    },
+    "Conifer_D": {
+      "assetId": 134548203218162,
+      "sha256": "dbb8a0685f5fad040bb27b75b3f46f4f43666e94e3cf8a11026f1525efecd817"
     },
     "Container_A": {
       "assetId": 99213427778689,
@@ -230,6 +250,22 @@
       "assetId": 94930365113877,
       "sha256": "f73465b0c6ebf7c40217d3121d7b4b223016fe6a813c719e24de7e9f3dbf4214"
     },
+    "Leafy_A": {
+      "assetId": 83814085041590,
+      "sha256": "fd80655b5540bb0bf32946a07f975efc33ac7c5a404ece4d70450ab735a49714"
+    },
+    "Leafy_B": {
+      "assetId": 77312863390850,
+      "sha256": "915400d830f7f02905aab03fbed8ad13800c6ee5aedbd7c3c3f957a29ca160b1"
+    },
+    "Leafy_C": {
+      "assetId": 110881392453759,
+      "sha256": "571ce30260208c4aff8c0e059c854b211712fcacf6d32aed7afaa68eda2330d6"
+    },
+    "Leafy_E": {
+      "assetId": 90418075518108,
+      "sha256": "30a1e55b9062db1299998054a40d1504679f329af8e1b2f9807168d4435dd1c7"
+    },
     "Mall": {
       "assetId": 111847338675652,
       "sha256": "c2234616aafac7eaa03eada4f0a92f51997feb93f63b6b94bb35691cf5b24612"
@@ -261,10 +297,6 @@
     "Pier": {
       "assetId": 123858367537598,
       "sha256": "ba2e15b04ce2a2e90d47402f23d0e2ee73e99e04ccc8a8467d72c5e78fc255b8"
-    },
-    "Pine": {
-      "assetId": 108676887917828,
-      "sha256": "e3b61a76f6f2d1703a6d8a89ff86cc47d67a64a38097f37ac54ec99919da135c"
     },
     "PoliceStation": {
       "assetId": 126915793364355,
@@ -342,6 +374,14 @@
       "assetId": 91076287532461,
       "sha256": "eee210425510b38fdf401a58ee6eb358f035bff719d21800088daecd356e757b"
     },
+    "Shrub_A": {
+      "assetId": 114040564939227,
+      "sha256": "1e539d6cf5f08e3c0b8019e7fcc5c6944ef165b02fdef2a0cde1e2dc9dbe7a04"
+    },
+    "Shrub_B": {
+      "assetId": 99961234543428,
+      "sha256": "074e11bbf56b556aa15c51d2a2b74ab0e8e509f76379c575c50b6a24a984b54c"
+    },
     "Skytrain": {
       "assetId": 71453278508672,
       "sha256": "a142448f91ab4d826b638e3d7fbc8d4c815560743031df30952ce12ab4855f7b"
@@ -377,10 +417,6 @@
     "Tower_E": {
       "assetId": 78977599170789,
       "sha256": "aa81a994a6974eb2e16243345788ef4b7c3af11e966af4881288b3324aa7ad96"
-    },
-    "Tree": {
-      "assetId": 120254653755076,
-      "sha256": "866c972f838d295b5c5b6f0361f7bb787db876e5eb4f113e63eb92ec1b4c9d0f"
     },
     "Turbine": {
       "assetId": 121106594015410,
