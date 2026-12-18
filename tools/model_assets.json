@@ -107,8 +107,8 @@
   },
   "city": {
     "Airliner": {
-      "assetId": 128909012241800,
-      "sha256": "1ea9b9ad023f3a6e606d40fdb60550dfcb3155273dc714892fd27a661057425c"
+      "assetId": 106381179680011,
+      "sha256": "f4ede90475edd20053f551af7722239f2ba31f77a79b7364a1f8861cc1939cfa"
     },
     "Bank": {
       "assetId": 130138088785799,
@@ -263,8 +263,8 @@
       "sha256": "c52539d4d58fe66c71b3aa7e88854df6da2e9b8e4c1a5952f40286611fc499ee"
     },
     "ControlTower": {
-      "assetId": 81284836721874,
-      "sha256": "8b32fed12a9b591fb6f1e9ce62e5c46769382dbfcf11c96e16cc85b976275db7"
+      "assetId": 138109262154751,
+      "sha256": "ae629bcb42a7f2f5d57f3050add60ea24f0ea57b3003e1cd34692cb0c90216f2"
     },
     "FarWide_A": {
       "assetId": 118207401958964,
@@ -371,8 +371,8 @@
       "sha256": "30a1e55b9062db1299998054a40d1504679f329af8e1b2f9807168d4435dd1c7"
     },
     "Mall": {
-      "assetId": 111847338675652,
-      "sha256": "c2234616aafac7eaa03eada4f0a92f51997feb93f63b6b94bb35691cf5b24612"
+      "assetId": 87346839025425,
+      "sha256": "e7868d864c305c96041a62d34ba6719dc079e57554bf48ae327ba2476c75a8f2"
     },
     "Office_I": {
       "assetId": 74018352621927,
@@ -451,8 +451,8 @@
       "sha256": "50d2aa9fa8edfe50eb84d763015c0fe678ff841720c1d8cdfa1216cccbb72a45"
     },
     "School": {
-      "assetId": 74751503489885,
-      "sha256": "2da923bc10e6e61e6229012fe0718ce265c9b9b3f387e79d4942b8ab203b9cd5"
+      "assetId": 122144580396964,
+      "sha256": "11e203463de1796605a73e3c421e4c70d662eacd4c7c2b1e881e58ebd3887663"
     },
     "Shop_A": {
       "assetId": 72507761167723,
@@ -510,9 +510,53 @@
       "assetId": 104800863345676,
       "sha256": "1e8406eec430026747ee187f7ccf54dd6d2cbcce79bb0737524f0f88a8687bdb"
     },
+    "Street_Bench": {
+      "assetId": 124076062870882,
+      "sha256": "2ac1ccd6535243ff2db96a5567a2a4d0d52250df7f90cca5371b805ade60f7e8"
+    },
+    "Street_BikeRack": {
+      "assetId": 87509626227929,
+      "sha256": "b24413b552e1f8502d41f8a93fce34dd7e73b06f429f12597937a391e45cc364"
+    },
+    "Street_Bikes": {
+      "assetId": 103740294898368,
+      "sha256": "3b597721d100c0c5ecd23e2f932e28b8500e941581e4e6b960b1f7355f20915a"
+    },
+    "Street_Bin": {
+      "assetId": 100013653390591,
+      "sha256": "fadc1e22d5ee9faf3ced46ffda6a8e66978b9fdb6d84dfa3f87a6caa4f658793"
+    },
+    "Street_BusStop": {
+      "assetId": 72467086689633,
+      "sha256": "d5f6f47e8390bf6967d9bd3c05cea4e3c6e68c0ffee26085f30a77154ffa6351"
+    },
+    "Street_Fountain": {
+      "assetId": 117244480133506,
+      "sha256": "1771edd71ee5d9f2bfc640d10c6320336ba049c0ccf054c47f299b8c32b6ab03"
+    },
+    "Street_HotDog": {
+      "assetId": 137719375063597,
+      "sha256": "d5ea67732383e3de71183798675cc683ea0bceb21bf7a396a81b32fe25752927"
+    },
+    "Street_Hydrant": {
+      "assetId": 108575592074931,
+      "sha256": "090f7bf9c2cc5c30a6197a5dc03fadc98ff894bb7c9ec0cca0b46dde9ff8348c"
+    },
+    "Street_Mailbox": {
+      "assetId": 76430046720418,
+      "sha256": "0942ee52b23fc03eb7950ad5132e2667a280000e1fe3c2cc049658abc939dbb9"
+    },
+    "Street_News": {
+      "assetId": 140214770242583,
+      "sha256": "60fc759864243d7527e4561fda349857926e3de2ea1bade96d00352f502a98e0"
+    },
+    "Street_Planter": {
+      "assetId": 72084953266292,
+      "sha256": "da48cb88eab18d04072eb56957b9a5c267eb4f2468ddf6807ad3474c0c9575ab"
+    },
     "Terminal": {
-      "assetId": 74213759478037,
-      "sha256": "77abdef4a986921b198ebdc4382a2af182f2441c5e9b79ecf6f02dd89b567f12"
+      "assetId": 123229363744435,
+      "sha256": "c54d62e1715b7bbdae25d695d8274a1730cc64cb4729d4f6cdcd5165dd5ec0e5"
     },
     "Tower_A": {
       "assetId": 138524007214680,

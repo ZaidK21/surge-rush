@@ -47,6 +47,15 @@ screen (`src/ReplicatedStorage/Config/CreditsConfig.lua`) together. `--check` fa
 - "Ferris wheel" by n0stardust, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/ferris-wheel-09cc7c3403f9487ca0af0978f4e1274e>
 - "Palm Trees" by yadrogames, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6>
 - "Low Poly City | CartoCity Pack | Cartoonsih City" by DevPoly3D, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6>
+- "Low Poly - City Items Pack" by Dandushik, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-city-items-pack-5ea62cbfa64f4ad498263b571388386c>
+- "Ultra Low Poly Bicycles | set of 3" by kambu_ch, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/ultra-low-poly-bicycles-set-of-3-fca3293dcac3417ebce7625f5261275c>
+- "Bus Stop Shelter" by R3indeer, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/bus-stop-shelter-bca23ba2d6794c4aab20c9a3d6e01b6a>
+- "New York Hot Dog Cart" by outlier_spa, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/new-york-hot-dog-cart-d363905ab6db442789acf06e031e2b21>
+- "Low Poly  School Building" by rikki23, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-school-building-c78ace4136f341e883ba8cdd48375068>
+- "School" by prankscare99, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/school-cb16021b8e3c43029a398a3ce298e8b0>
+- "Air Traffic Control Tower" by abass20, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/air-traffic-control-tower-84f215391662453680e646649d42b264>
+- "Kobe Sannomiya Department store" by Risatory, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/kobe-sannomiya-department-store-106e79855db1479fa23a4c49868e2d6d>
+- "Low Poly Boeing 787 Dreamliner" by maurogsw, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-boeing-787-dreamliner-50baa323fabd49a6b861096cb88e5c25>
 
 Real car names are trademarks of their makers. In the game every car is debadged and renamed; the credits
 name the model files only.

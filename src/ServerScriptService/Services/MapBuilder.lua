@@ -564,6 +564,40 @@ local function boulder(pos: Vector3, r: Random?)
 	placeProp(pick(BOULDER, gen), "nature", pos, gen:NextNumber(0.6, 1.3), r)
 end
 
+-- Street furniture models (convert_textured.py, "Street_*"; CREDITS.md): placed by `cf`, footprint
+-- centred on it, front (-Z) along its look vector. Ghost props like the trees; nil if not uploaded.
+local function streetProp(name: string, cf: CFrame, r: Random?): Model?
+	local t = template(name)
+	if not t then
+		return nil
+	end
+	local m = t.Model:Clone()
+	m:PivotTo(cf * CFrame.new(-(t.Lo.X + t.Hi.X) / 2, 0, -(t.Lo.Z + t.Hi.Z) / 2))
+	CityParts.Apply(m, "nature", r or rng)
+	m.Parent = folders.Props
+	return m
+end
+
+-- The bench model with an invisible seat on its slats (top 2.07) for PedestrianController's sitters.
+local function benchModel(cf: CFrame, r: Random?): boolean
+	if not streetProp("Street_Bench", cf, r) then
+		return false
+	end
+	CollectionService:AddTag(decor(part(folders.Props, { Name = "Seat", Size = Vector3.new(6, 0.4, 2), CFrame = cf * CFrame.new(0, 1.87, 0), Transparency = 1, CastShadow = false })), "SR_Bench")
+	return true
+end
+
+-- What stands at the kerb where street trees used to: a planter with a shrub, or (`extra`) a bike
+-- rack, parked bikes, a mailbox, a newspaper stand or a hot dog cart. `road`: towards the road.
+local KERB_EXTRAS = { "Street_BikeRack", "Street_Bikes", "Street_Mailbox", "Street_News", "Street_BikeRack", "Street_HotDog" }
+local function kerbside(pos: Vector3, road: Vector3, extra: boolean, r: Random?)
+	local gen: Random = r or rng
+	local name = if extra then pick(KERB_EXTRAS, gen) else "Street_Planter"
+	if not streetProp(name, CFrame.lookAt(pos, pos - road), gen) and not extra then -- fronts face the pavement
+		bush(pos, gen)
+	end
+end
+
 local function building(center: Vector3, sx: number, sz: number, h: number, style: string)
 	local color = if style == "tower"
 		then (if rng:NextNumber() < 0.5 then C.glass else C.glassBlue)
@@ -728,6 +762,17 @@ local function signBand(m: Model, text: string)
 	end
 end
 
+-- A name board on two posts standing at `pos`, text both sides (a downloaded landmark has no sign band).
+local function postSign(pos: Vector3, facing: Vector3, text: string, fg: Color3, bg: Color3)
+	local cf = CFrame.lookAt(pos, pos + facing)
+	for _, x in { -11, 11 } do
+		part(folders.Props, { Size = Vector3.new(1, 14, 1), CFrame = cf * CFrame.new(x, 7, 0), Color = C.graphite })
+	end
+	local board = part(folders.Props, { Size = Vector3.new(28, 6, 1), CFrame = cf * CFrame.new(0, 16, 0), Color = bg })
+	sign(board, Enum.NormalId.Front, text, fg, bg)
+	sign(board, Enum.NormalId.Back, text, fg, bg)
+end
+
 -- A row with an optional landmark (ROW_LANDMARKS) centred on it, the rest filled from `set` on both sides.
 local function fillSide(a: Vector3, b: Vector3, facing: Vector3, set: { string }, palette: string, gap0: number, gap1: number, landmark: typeof(ROW_LANDMARKS[""])?): number
 	local mid, dir = (a + b) / 2, (b - a).Unit
@@ -760,12 +805,23 @@ local function buildMallPlaza(c: Vector3)
 	local z0, z1 = c.Z - h + depth + 2, c.Z + BLOCK / 2 - 12
 	landmarkAnchor(Vector3.new(c.X, WALK_Y, z1), "Central Mall")
 	local pz = (z0 + z1) / 2
+	if not mall:FindFirstChild("Accent") then -- the downloaded store: its name on posts beside the entrance
+		postSign(Vector3.new(c.X - 72, WALK_Y, z0 + 8), Vector3.new(0, 0, 1), "CENTRAL MALL", C.offwhite, C.graphite)
+	end
 	decor(part(folders.Blocks, { Size = Vector3.new(BLOCK - 24, 0.2, z1 - z0), CFrame = CFrame.new(c.X, WALK_Y + 0.1, pz), Color = C.offwhite, Material = Enum.Material.Slate }))
-	part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 34, 34), CFrame = CFrame.new(c.X, WALK_Y + 1.2, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
-	decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 30, 30), CFrame = CFrame.new(c.X, WALK_Y + 2.3, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("3F7FA8"), Material = Enum.Material.Glass, Transparency = 0.15 }))
-	part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 6, 6), CFrame = CFrame.new(c.X, WALK_Y + 3.5, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+	local fountain = streetProp("Street_Fountain", CFrame.lookAt(Vector3.new(c.X, WALK_Y, pz), Vector3.new(c.X, WALK_Y, pz + 1)))
+	if fountain then -- the model is ghost like the other street props; a low collider keeps cars out of its basin
+		part(folders.Props, { Name = "FountainCollider", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 30, 30), CFrame = CFrame.new(c.X, WALK_Y + 2, pz) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1, CastShadow = false })
+	else
+		part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 34, 34), CFrame = CFrame.new(c.X, WALK_Y + 1.2, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+		decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 30, 30), CFrame = CFrame.new(c.X, WALK_Y + 2.3, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("3F7FA8"), Material = Enum.Material.Glass, Transparency = 0.15 }))
+		part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 6, 6), CFrame = CFrame.new(c.X, WALK_Y + 3.5, pz) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+	end
 	for _, x in { -60, -30, 30, 60 } do
-		part(folders.Props, { Size = Vector3.new(8, 1.4, 2.4), CFrame = CFrame.new(c.X + x, WALK_Y + 0.7, pz + 26), Color = C.trunk })
+		local seat = CFrame.lookAt(Vector3.new(c.X + x, WALK_Y, pz + 26), Vector3.new(c.X + x, WALK_Y, pz)) -- facing the fountain
+		if not benchModel(seat) then
+			part(folders.Props, { Size = Vector3.new(8, 1.4, 2.4), CFrame = CFrame.new(c.X + x, WALK_Y + 0.7, pz + 26), Color = C.trunk })
+		end
 		tree(Vector3.new(c.X + x, WALK_Y, pz - 26))
 	end
 	return true
@@ -1185,11 +1241,12 @@ local function buildGrid()
 				end
 			end
 			if not (bi == HUB_BLOCK[1] and bj == HUB_BLOCK[2]) and not PARK_BLOCKS[bi .. "_" .. bj] then
-				for k = -2, 2 do -- street trees
+				for k = -2, 2 do -- kerbside planters, bike racks and stalls (no trees on the pavement)
 					local o = k * 48
-					for _, p in { Vector3.new(o, 0, -BLOCK / 2 + 5), Vector3.new(o, 0, BLOCK / 2 - 5), Vector3.new(-BLOCK / 2 + 5, 0, o), Vector3.new(BLOCK / 2 - 5, 0, o) } do
-						if not inCanal(c + p) then
-							tree(c + p)
+					for _, s in { { Vector3.new(o, 0, -BLOCK / 2 + 5), Vector3.new(0, 0, -1) }, { Vector3.new(o, 0, BLOCK / 2 - 5), Vector3.new(0, 0, 1) },
+						{ Vector3.new(-BLOCK / 2 + 5, 0, o), Vector3.new(-1, 0, 0) }, { Vector3.new(BLOCK / 2 - 5, 0, o), Vector3.new(1, 0, 0) } } do
+						if not inCanal(c + s[1]) then
+							kerbside(c + s[1], s[2], math.abs(k) == 2)
 						end
 					end
 				end
@@ -1580,6 +1637,8 @@ local function buildAirport()
 		local band = terminal:FindFirstChild("Accent")
 		if band and band:IsA("BasePart") then
 			sign(band, Enum.NormalId.Front, "SURGE CITY AIRPORT", C.graphite, C.yellow)
+		else -- the downloaded terminal: its name on posts on the forecourt beside it
+			postSign(Vector3.new(-120, WALK_Y, kerb - 14), Vector3.new(0, 0, 1), "SURGE CITY AIRPORT", C.graphite, C.yellow)
 		end
 	end
 	-- on the grass (y 0): the tower by the kerb; hangars and works backing onto the apron's south
@@ -1780,7 +1839,7 @@ local function dressPavement(a: Vector3, b: Vector3, out: Vector3, lamps: boolea
 		elseif lamps and k % 3 == 1 then
 			streetLamp(p + out * 3, -out)
 		else
-			tree(p + out * 5, rng2)
+			kerbside(p + out * 5, -out, k % 3 == 2, rng2)
 		end
 	end
 end
@@ -2141,7 +2200,7 @@ local function buildBelt()
 			for k = -2, 2 do
 				local p = P(-HALF + bi * PITCH + PITCH / 2 + k * 48, GRID_EDGE + 5) + Vector3.new(0, WALK_Y, 0)
 				if not inCanal(p) then
-					tree(p, rng2)
+					kerbside(p, -sd.out, math.abs(k) == 2, rng2)
 				end
 			end
 		end
@@ -2449,8 +2508,8 @@ local function free(what: string, cx: number, cz: number, hx: number, hz: number
 	end
 	return true
 end
-local CLEARABLE = { Umbrella = true }
-for _, set in { LEAFY, CONIFER, SHRUB, BOULDER, PALM } do
+local CLEARABLE = { Umbrella = true, Street_Planter = true }
+for _, set in { LEAFY, CONIFER, SHRUB, BOULDER, PALM, KERB_EXTRAS } do
 	for _, name in set do
 		CLEARABLE[name] = true
 	end
@@ -3045,6 +3104,9 @@ end
 local rng4 = Random.new(20261220)
 local WOOD = Color3.fromHex("8B6B4A")
 local function bench(cf: CFrame)
+	if benchModel(cf, rng4) then
+		return
+	end
 	local seat = decor(part(folders.Props, { Size = Vector3.new(6, 0.4, 2), CFrame = cf * CFrame.new(0, 1.6, 0), Color = WOOD, Material = Enum.Material.WoodPlanks }))
 	CollectionService:AddTag(seat, "SR_Bench")
 	decor(part(folders.Props, { Size = Vector3.new(6, 1.6, 0.3), CFrame = cf * CFrame.new(0, 2.9, 0.9), Color = WOOD, Material = Enum.Material.WoodPlanks }))
@@ -3079,24 +3141,28 @@ local function streetLife()
 				end
 				if inCanal(other.Position) then
 					continue
-				elseif (bi + bj + side) % 4 == 0 then -- bus shelter: roof, glass back, posts, a seat, the stop sign
-					decor(part(folders.Props, { Size = Vector3.new(12, 0.4, 5), CFrame = other * CFrame.new(0, 8, 0.5), Color = C.graphite }))
-					decor(part(folders.Props, { Size = Vector3.new(12, 6, 0.2), CFrame = other * CFrame.new(0, 4.4, 2.8), Color = C.glassBlue, Material = Enum.Material.Glass, Transparency = 0.5 }))
-					for _, x in { -5.8, 5.8 } do
-						decor(part(folders.Props, { Size = Vector3.new(0.4, 8, 0.4), CFrame = other * CFrame.new(x, 4, 2.8), Color = C.graphite }))
+				elseif (bi + bj + side) % 4 == 0 then -- bus shelter: the downloaded one (its own seat, bin and sign), else roof, glass back, posts, a seat, the stop sign
+					if not streetProp("Street_BusStop", other * CFrame.new(0, 0, 1), rng4) then
+						decor(part(folders.Props, { Size = Vector3.new(12, 0.4, 5), CFrame = other * CFrame.new(0, 8, 0.5), Color = C.graphite }))
+						decor(part(folders.Props, { Size = Vector3.new(12, 6, 0.2), CFrame = other * CFrame.new(0, 4.4, 2.8), Color = C.glassBlue, Material = Enum.Material.Glass, Transparency = 0.5 }))
+						for _, x in { -5.8, 5.8 } do
+							decor(part(folders.Props, { Size = Vector3.new(0.4, 8, 0.4), CFrame = other * CFrame.new(x, 4, 2.8), Color = C.graphite }))
+						end
+						bench(other * CFrame.new(0, 0, 1.4))
+						local plate = decor(part(folders.Props, { Size = Vector3.new(2.4, 1.6, 0.2), CFrame = other * CFrame.new(7.4, 7.8, -0.6), Color = C.amber }))
+						sign(plate, Enum.NormalId.Front, "BUS", C.graphite, C.amber)
+						decor(part(folders.Props, { Size = Vector3.new(0.3, 8.6, 0.3), CFrame = other * CFrame.new(7.4, 4.3, -0.6), Color = C.graphite }))
 					end
-					bench(other * CFrame.new(0, 0, 1.4))
-					local plate = decor(part(folders.Props, { Size = Vector3.new(2.4, 1.6, 0.2), CFrame = other * CFrame.new(7.4, 7.8, -0.6), Color = C.amber }))
-					sign(plate, Enum.NormalId.Front, "BUS", C.graphite, C.amber)
-					decor(part(folders.Props, { Size = Vector3.new(0.3, 8.6, 0.3), CFrame = other * CFrame.new(7.4, 4.3, -0.6), Color = C.graphite }))
-				else -- litter bin
+				elseif not streetProp("Street_Bin", other, rng4) then -- litter bin
 					decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.6, 1.8, 1.8), CFrame = other * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("2F5D50") }))
 					decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2, 2), CFrame = other * CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = C.graphite }))
 				end
 				if side % 2 == bi % 2 then -- hydrant at the kerb
 					local hp = spot(30 * flip, 2.5)
-					decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1, 1), CFrame = hp * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("C8372D") }))
-					decor(part(folders.Props, { Size = Vector3.new(1.6, 0.4, 0.4), CFrame = hp * CFrame.new(0, 1.3, 0), Color = Color3.fromHex("C8372D") }))
+					if not streetProp("Street_Hydrant", hp, rng4) then
+						decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1, 1), CFrame = hp * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("C8372D") }))
+						decor(part(folders.Props, { Size = Vector3.new(1.6, 0.4, 0.4), CFrame = hp * CFrame.new(0, 1.3, 0), Color = Color3.fromHex("C8372D") }))
+					end
 				end
 			end
 		end

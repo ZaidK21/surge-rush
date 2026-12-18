@@ -200,5 +200,9 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    a carousel and a circus tent stand by the wheel; ~30k parts, ~5,400 trees at 1.1-2.9k triangles each.
    Still to see in Studio: the leaf cut-outs (TextureID alpha), the gondolas hanging upright, and frame rate on a
    phone with the heavier trees (if low: fewer trees in `scatter`, or a lower budget in `convert_textured.py`).
+   City round 1: pavement trees became planters and kerb props (`kerbside`); benches, bins, hydrants, bus stops
+   and the mall fountain are downloaded `Street_*` models; the school, mall, terminal, control tower and airliner
+   are downloads (CC BY, credited); the pier, skytrain and clock tower stay script-built (no download fit).
+   Still to see in Studio: the post signs' text, and whether bus stops need `SR_Bench` seats.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

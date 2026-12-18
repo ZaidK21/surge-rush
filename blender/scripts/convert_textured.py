@@ -268,6 +268,24 @@ def frame_islands(obj, keep):
     bm.free()
 
 
+def crop(obj, box, floor):
+    """Drops a diorama's ground: faces centred outside box (x0, x1, y0, y1, fractions of the source's
+    extent) or lying wholly under `floor` (a fraction of its height)."""
+    vs = [v.co for v in obj.data.vertices]
+    lo = Vector([min(v[i] for v in vs) for i in range(3)])
+    hi = Vector([max(v[i] for v in vs) for i in range(3)])
+    x0, x1 = lo.x + box[0] * (hi.x - lo.x), lo.x + box[1] * (hi.x - lo.x)
+    y0, y1 = lo.y + box[2] * (hi.y - lo.y), lo.y + box[3] * (hi.y - lo.y)
+    zf = lo.z + floor * (hi.z - lo.z)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    dead = [f for f in bm.faces if not (x0 <= f.calc_center_median().x <= x1 and y0 <= f.calc_center_median().y <= y1)
+            or max(v.co.z for v in f.verts) <= zf]
+    bmesh.ops.delete(bm, geom=dead, context="FACES")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 def convert_download(name, spec):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = os.path.join(SKETCHFAB, spec["dir"])
@@ -304,6 +322,8 @@ def convert_download(name, spec):
     obj = bpy.context.view_layer.objects.active
     if "hub" in spec:
         frame_islands(obj, spec["hub"])
+    if "crop" in spec or "floor" in spec:
+        crop(obj, spec.get("crop", [0, 1, 0, 1]), spec.get("floor", -1))
     turn = Matrix.Rotation(math.radians(spec["turn"]), 4, "Z")
     obj.data.transform(turn)
     for o in pod_objs:
@@ -354,7 +374,8 @@ def convert_download(name, spec):
             plain.diffuse_color = colour
             plain.use_nodes = True
             plain.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = colour
-            role = "Pod" if pod else "Col" + srgb_hex(colour)
+            hexc = spec.get("recolour", {}).get(srgb_hex(colour), srgb_hex(colour))  # a garish source colour toned down
+            role = "Pod" if pod else "Col" + hexc
         o.data.materials.clear()
         o.data.materials.append(plain)
         for piece in halve(o):
