@@ -194,5 +194,11 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    block 5_1 car park), Old Town clock tower (in place of the garden fountain) and a turning Ferris wheel on the
    beach, all original `build_landmarks.py` models; 30% of orders start or end at one, by name; ~34k parts.
    Still to see in Studio: the wheel's turning speed (`Period` 90 s).
+   Replaced models (README "City map", `convert_textured.py`): the script trees, bushes and palms, the bank,
+   hospital, police and fire stations, stadium and Ferris wheel are now downloaded models with their own textures
+   (Quaternius Nature MegaKit, CC0; Sketchfab, CC BY, credited); 24 CartoCity Pack buildings join the street sets,
+   a carousel and a circus tent stand by the wheel; ~30k parts, ~5,400 trees at 1.1-2.9k triangles each.
+   Still to see in Studio: the leaf cut-outs (TextureID alpha), the gondolas hanging upright, and frame rate on a
+   phone with the heavier trees (if low: fewer trees in `scatter`, or a lower budget in `convert_textured.py`).
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

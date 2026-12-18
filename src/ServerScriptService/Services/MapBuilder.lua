@@ -473,10 +473,10 @@ local function placeModel(name: string, palette: string, front: Vector3, facing:
 end
 
 -- A prop model (no collider, no footprint): trees and palms, turned and sized at random.
-local function placeProp(name: string, palette: string, pos: Vector3, scale: number, r: Random?): boolean
+local function placeProp(name: string, palette: string, pos: Vector3, scale: number, r: Random?): Model?
 	local t = template(name)
 	if not t then
-		return false
+		return nil
 	end
 	local m = t.Model:Clone()
 	local gen: Random = r or rng
@@ -484,7 +484,7 @@ local function placeProp(name: string, palette: string, pos: Vector3, scale: num
 	m:ScaleTo(scale)
 	CityParts.Apply(m, palette, gen)
 	m.Parent = folders.Props
-	return true
+	return m
 end
 
 -- Fills the line a->b with models from `set`, fronts on the line, facing `facing`, `gap0..gap1`
@@ -533,12 +533,13 @@ local function pick(set: { string }, gen: Random): string
 end
 
 -- Kinds by place: conifers take over past the city edge, broadleaf trees in the streets and parks.
-local function tree(pos: Vector3, r: Random?)
+local function tree(pos: Vector3, r: Random?): Model?
 	local gen: Random = r or rng
 	local far = math.max(math.abs(pos.X), math.abs(pos.Z)) > 940
 	local set = if far and gen:NextNumber() < 0.55 then CONIFER else LEAFY
-	if placeProp(pick(set, gen), "nature", pos, gen:NextNumber(0.8, 1.1), r) then
-		return
+	local m = placeProp(pick(set, gen), "nature", pos, gen:NextNumber(0.8, 1.1), r)
+	if m then
+		return m
 	end
 	local h = rng:NextNumber(7, 10)
 	decor(part(folders.Props, { Size = Vector3.new(1.2, h, 1.2), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)), Color = C.trunk }))
@@ -550,6 +551,7 @@ local function tree(pos: Vector3, r: Random?)
 		Color = if rng:NextNumber() < 0.3 then C.autumn else C.green,
 		Material = Enum.Material.Grass,
 	}))
+	return nil
 end
 
 local function bush(pos: Vector3, r: Random?, scale: number?)
@@ -1794,7 +1796,10 @@ local function scatter(x0: number, x1: number, z0: number, z1: number, spacing: 
 			local n = math.noise(px / 330, pz / 330, 0.37) + bias
 			local lone = rng2:NextNumber() < 0.035
 			if (n > 0.2 or (lone and n > -0.3)) and not blocked(px, pz, 3, 3, 4) then
-				tree(Vector3.new(px, 0, pz), rng2)
+				local m = tree(Vector3.new(px, 0, pz), rng2)
+				if m then
+					CollectionService:AddTag(m, "SR_Thin") -- phones show every other one (AmbientController)
+				end
 			elseif n > 0 and rng2:NextNumber() < 0.08 and not blocked(px, pz, 6, 6, 4) then -- boulders at the woods' edges
 				boulder(Vector3.new(px, 0, pz), rng2)
 			end

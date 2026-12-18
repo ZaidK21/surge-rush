@@ -5,11 +5,13 @@
 -- attribute) and turns the coast's Ferris wheel (tag "SR_Spin": about its Axle attribute, one
 -- turn every Period seconds; its "Pod" gondolas keep hanging upright), timed on the server's clock so every player sees them in the same place. Also
 -- plays the city's background sounds (Config/AmbienceConfig): a quiet city bed everywhere and
--- surf from the nearest point of the shoreline, both scaled by the "City sounds" setting.
+-- surf from the nearest point of the shoreline, both scaled by the "City sounds" setting. On phones it
+-- thins the outer woods (tag "SR_Thin") to half.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local AmbienceConfig = require(ReplicatedStorage.Config.AmbienceConfig)
@@ -113,7 +115,25 @@ local function startSounds(): BasePart
 	return shore
 end
 
+-- Phones draw half the woods: every other "SR_Thin" tree (by its position, the same on every phone) is removed
+-- from this client's copy, again each time it streams back in.
+local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local function thin(m: Instance)
+	if m:IsA("Model") then
+		local p = m:GetPivot().Position
+		if (math.floor(p.X) + math.floor(p.Z)) % 2 == 0 then
+			m:Destroy()
+		end
+	end
+end
+
 function AmbientController.Start()
+	if PHONE then
+		for _, m in CollectionService:GetTagged("SR_Thin") do
+			thin(m)
+		end
+		CollectionService:GetInstanceAddedSignal("SR_Thin"):Connect(thin)
+	end
 	watch("SR_Flight")
 	watch("SR_Boat")
 	watch("SR_Spin")
