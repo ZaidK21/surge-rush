@@ -22,6 +22,7 @@ from skimage import measure
 
 def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.06, step=0.08, r_min=0.5,
           blackout=0.35, min_area=0.05, keep_sill=0.3, keep_ends=0.5, relax=20, tuck_band=0.5, tuck=0.05, header_fill=0.8,
+          reach_wall=0.3,
           log=print,
           debug=None):
     """tree: BVH of body + glass (world, studs); is_glass[i]: triangle i is glass. Returns (sheet bmesh, faces of
@@ -146,7 +147,12 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     R = R + wgt * np.maximum(wall_s - tuck - R, 0.0)
     F = np.minimum(F, wall - 0.02 - R)              # no sample past its own wall
     F = _clean_outline(F, *samp)                    # and the cuts above straightened too (they left ragged feet)
-    R = np.minimum(R, wall - 0.03)                  # still: straightened, it poked out through a windshield base
+    # still: straightened, it poked out through a windshield base. Clamped to a smooth lower envelope of the wall first:
+    # the raw wall steps once per ray row along a raked windshield, and clamping to it alone sawtoothed the A-pillar's
+    # window edge (Apex R). The raw clamp stays underneath and now rarely bites. Only in the tuck band by the window
+    # outlines, where the sawtooth was: everywhere, it held the sheet off a rear door's window sill (Sprite +1 leak ray).
+    env = ndimage.gaussian_filter(ndimage.minimum_filter(wall, 5), 1.0) - 0.03
+    R = np.minimum(R, np.where(wgt > 0, np.minimum(env, wall - 0.03), wall - 0.03))
     F[np.abs(F) < 1e-6] = 1e-6
     if debug is not None:
         debug.update(R=R, first=first, ys=ys, th=th)
@@ -221,8 +227,11 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         for v, w in ((a, b), (b, a)):
             nbr.setdefault(v, []).append(w)
             if v not in room:
-                hit = tree.ray_cast(v.co, out_dir[v], gap + 0.1)
-                room[v] = gap + 0.08 if hit[0] is None else min(gap + 0.08, hit[3] - 0.015)
+                # reaches what it finds up to `reach_wall` away (the envelope clamp can hold the edge further in
+                # than gap: capped at gap + 0.08 the lip stopped short of the glass, Lumo leaks 0.06 -> 0.07); with
+                # nothing found it stays short, so it never stands in an opening as a fin
+                hit = tree.ray_cast(v.co, out_dir[v], reach_wall)
+                room[v] = gap + 0.08 if hit[0] is None else min(reach_wall, hit[3] - 0.015)
     depth = dict(room)
     for _ in range(6):
         depth = {v: min(room[v], (depth[v] + sum(depth[w] for w in nbr[v])) / (1 + len(nbr[v]))) for v in depth}
@@ -246,23 +255,42 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
 
     removed = 0
     if liner_upper is not None:
-        kill = []
+        sill = belt_z + keep_sill
+
+        def cell(co):           # the ray-grid sample behind a point, or None outside the domain
+            ii = int(round((co.y - ys[0]) / step))
+            jj = int(round((math.atan2(co.x, co.z - belt_z) - th[0]) / (th[1] - th[0])))
+            return (ii, jj) if 0 <= ii < ny and 0 <= jj < nt else None
+
+        def judged(c):          # the liner keeps the window sills (it runs down into the door tops there) and the
+            # domain's ends (the rays from the axis meet an upright tailgate glass edge on: they cannot outline it)
+            return c.z >= sill and y0 + keep_ends <= c.y <= y1 - keep_ends and cell(c) is not None
+
+        # between the sheet and the body: judged on the liner's own faces, as always (that edge is behind the sheet)
+        gone = liner_upper.faces.layers.int.new("gh_gone")
         for f in liner_upper.faces:
             c = f.calc_center_median()
-            # the liner keeps the window sills (it runs down into the door tops there) and the domain's ends (the
-            # rays from the axis meet an upright tailgate glass edge on: they cannot outline it)
-            if not (y0 + keep_ends <= c.y <= y1 - keep_ends):
+            if judged(c):
+                i, j = cell(c)
+                f[gone] = int(math.hypot(c.x, c.z - belt_z) > R[i, j] - 0.15)
+        # in front of the sheet where it is whole behind every corner: there the liner only hid the sheet behind a
+        # crumpled fold, and judged face by face on its 0.16 grid its top edge came out a sawtooth of spikes up the
+        # A-pillars (Apex R). Cut along the sill first so that edge is straight; the cut only splits faces (both
+        # halves keep the verdict above). "In front" is any piece the sheet is whole behind: measured along the
+        # rays from the axis, pieces "behind" the sheet still showed to the eye as spikes.
+        bmesh.ops.bisect_plane(liner_upper, geom=liner_upper.verts[:] + liner_upper.edges[:] + liner_upper.faces[:],
+                               plane_co=(0.0, 0.0, sill), plane_no=(0.0, 0.0, 1.0))
+        kill = []
+        for f in liner_upper.faces:
+            if f[gone]:
+                kill.append(f)
                 continue
-            t = math.atan2(c.x, c.z - belt_z)
-            i = int(round((c.y - ys[0]) / step))
-            j = int(round((t - th[0]) / (th[1] - th[0])))
-            if not (0 <= i < ny and 0 <= j < nt):
-                continue
-            r = math.hypot(c.x, c.z - belt_z)
-            if c.z >= belt_z + keep_sill and r > R[i, j] - 0.15:   # between the sheet and the body
+            if judged(f.calc_center_median()) and all(
+                    (k := cell(v.co)) is not None and F[k] > 0.1 for v in f.verts):
                 kill.append(f)
         bmesh.ops.delete(liner_upper, geom=kill, context="FACES")
         bmesh.ops.delete(liner_upper, geom=[v for v in liner_upper.verts if not v.link_faces], context="VERTS")
+        liner_upper.faces.layers.int.remove(gone)       # after: removing a layer invalidates the faces held
         removed = len(kill)
     return bm, removed
 
