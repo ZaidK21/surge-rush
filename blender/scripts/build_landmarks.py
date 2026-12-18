@@ -1,6 +1,6 @@
 """
 One-off city landmarks, modelled by script (original work, no download): airport terminal, control
-tower, pier, airliner, bank, mall, skytrain, school and clock tower. Same output contract as
+tower, pier, airliner, mall, skytrain, school and clock tower. Same output contract as
 convert_city.py: one .blend per model in blender/exports/city, in studs, front (the street / kerb
 side) towards +Y, ground centre on the origin, parts named by role (Wall, Trim, Dark, Glass, Accent,
 Plant, Roof) so Shared/CityParts colours them; glass gets WindowLit / WindowDark backings.
@@ -170,28 +170,6 @@ def airliner():
     finish("Airliner")
 
 
-def bank():
-    """Classical bank, all stone (Wall): podium and steps, six columns, pediment, a sign band on the entablature."""
-    box("Wall", (-36, -26, 0), (36, 26, 4))  # podium
-    for i, (y1, z1) in enumerate(((34, 1.3), (31.4, 2.6), (28.7, 4.0))):
-        box("Wall", (-28, 26, z1 - 1.3 - 0.01 * i), (28, y1, z1))  # steps
-    box("Wall", (-32, -24, 4), (32, 16, 34))  # hall
-    for x in (-25, -15, -5, 5, 15, 25):
-        cyl("Wall", (x, 21, 5), 1.7, 1.5, 26.5, 14)
-        box("Wall", (x - 2.2, 18.8, 4), (x + 2.2, 23.2, 5))  # base
-        box("Wall", (x - 2.2, 18.8, 31.5), (x + 2.2, 23.2, 32.5))  # capital
-    box("Wall", (-31, 16, 32.5), (31, 24.5, 36))  # entablature
-    box("Accent", (-17, 24.4, 33), (17, 24.8, 35.6))  # sign band (MapBuilder writes on it)
-    prism("Wall", [(-32, 36), (32, 36), (0, 45)], "y", 15, 25)  # pediment (x, z)
-    box("Roof", (-33, -25, 34), (33, 16, 36))
-    box("Glass", (-5, 15.9, 4), (5, 16.2, 17))  # doors
-    box("Dark", (-5.6, 16.0, 17), (5.6, 16.3, 18))
-    for s in (-1, 1):  # tall side windows
-        for y in (-16, -2):
-            box("Glass", (s * 32 - 0.15, y - 4, 10), (s * 32 + 0.15, y + 4, 28))
-    finish("Bank")
-
-
 def mall():
     """Shopping mall facing its plaza: glass atrium, shop fronts, entrance canopy, one sign band."""
     W, D, H = 180, 70, 34
@@ -296,7 +274,7 @@ def clock_tower():
 
 
 BUILDERS = {"Terminal": terminal, "ControlTower": control_tower, "Pier": pier,
-            "Airliner": airliner, "Bank": bank, "Mall": mall, "Skytrain": skytrain,
+            "Airliner": airliner, "Mall": mall, "Skytrain": skytrain,
             "School": school,
             "ClockTower": clock_tower}
 

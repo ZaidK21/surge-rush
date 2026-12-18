@@ -46,6 +46,7 @@ screen (`src/ReplicatedStorage/Config/CreditsConfig.lua`) together. `--check` fa
 - "Circus Tent" by periklis, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/circus-tent-4998d155bd654544a577dec078ef5aea>
 - "Ferris wheel" by n0stardust, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/ferris-wheel-09cc7c3403f9487ca0af0978f4e1274e>
 - "Palm Trees" by yadrogames, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6>
+- "Low Poly City | CartoCity Pack | Cartoonsih City" by DevPoly3D, CC BY 4.0, modified (rescaled, split for the game). From Sketchfab. <https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6>
 
 Real car names are trademarks of their makers. In the game every car is debadged and renamed; the credits
 name the model files only.

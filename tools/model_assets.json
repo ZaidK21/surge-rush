@@ -111,8 +111,8 @@
       "sha256": "1ea9b9ad023f3a6e606d40fdb60550dfcb3155273dc714892fd27a661057425c"
     },
     "Bank": {
-      "assetId": 93674138239417,
-      "sha256": "97409a733ac7edb1b1e39f680fdf7e4605110e1d9fcd737d60126efe0f862e66"
+      "assetId": 130138088785799,
+      "sha256": "a7993e23318d33571cc5523f54fda00888682a705d8f3a7c70bd51f6688bb6ee"
     },
     "Boulder_A": {
       "assetId": 108825540558667,
@@ -129,6 +129,102 @@
     "Carousel": {
       "assetId": 114687564732788,
       "sha256": "cf3520197c3259d455189c5e57a8ea696bdc9c02cd2d35f3e4ddb37015ae1684"
+    },
+    "Carto_Apt_A": {
+      "assetId": 133284229592043,
+      "sha256": "76b47b0543a34bcec585abd0b8097abab2fdbfb970a975ae270dfadc50adcaf2"
+    },
+    "Carto_Apt_B": {
+      "assetId": 119226110194659,
+      "sha256": "2dee26c807b8d4cdd8cf3360a1d037aab60d695c95cc19f5cdb9b9aabe7f2e93"
+    },
+    "Carto_Apt_C": {
+      "assetId": 140422767230445,
+      "sha256": "04176c2cb8b16972490acd4ebc2205db6f89ef3b20497af4c8f10f65a91f6498"
+    },
+    "Carto_Apt_D": {
+      "assetId": 77398258736975,
+      "sha256": "31de8cec9b10e116b56976d50a9b20cc04264f6e4be93161f8ee9c9c5e0693a2"
+    },
+    "Carto_Apt_E": {
+      "assetId": 110664896039696,
+      "sha256": "30a8ac3ba1431f6c3c6099921a19a771c7e167ce4a2e47b72f641a6abf5c6848"
+    },
+    "Carto_Apt_F": {
+      "assetId": 82761061058770,
+      "sha256": "6b220e07da3df3bb871b80cec0f1ee1a95519ceb6eb06803785cf81eeb1191ea"
+    },
+    "Carto_Bakery": {
+      "assetId": 87030224643385,
+      "sha256": "9a195a5a85dc35fb8ee30e73c30c522005331f02cd586a4705f3ffcd636bdf20"
+    },
+    "Carto_Gym": {
+      "assetId": 104369706133655,
+      "sha256": "987a7ccb790801301a6eecc131bd9d02bdef5f18d4e30fad88124c00e64f061e"
+    },
+    "Carto_Hotel_A": {
+      "assetId": 104975997301884,
+      "sha256": "b41831204e89fcc4ba9209cd5e22d1d3da671f5e9afda050ad7c303a31d872b1"
+    },
+    "Carto_Hotel_B": {
+      "assetId": 100302667721413,
+      "sha256": "098fabbf6ee7ff65fc70a807f0f6b96281b4f2f2964180e0c25514071c7efba6"
+    },
+    "Carto_Hotel_C": {
+      "assetId": 117786459884872,
+      "sha256": "0b3a836bb5025c5c318c7b6620128e712dd60037514f68d77b0aae7b7f6820c5"
+    },
+    "Carto_Hotel_D": {
+      "assetId": 114714356046296,
+      "sha256": "fa7a6e059a41a8a0557990b8d5502ca1ab546d102fe62e5793400a92ea8f53fe"
+    },
+    "Carto_Hotel_E": {
+      "assetId": 94629138497879,
+      "sha256": "1c760c7178938671b2b5a7857d29f17ede5c6bd60d91a6caaa7369b489f58fe1"
+    },
+    "Carto_House_A": {
+      "assetId": 106305526288732,
+      "sha256": "b8abcd6ebd0e651fbe76dfc9616101807234e8c21e9a4ce39e4f023a0e35cd41"
+    },
+    "Carto_House_B": {
+      "assetId": 99161717863664,
+      "sha256": "ace0b7e6b084b33e462d213509f2c0e5838393820a8acc3c1cc493c0e11ee599"
+    },
+    "Carto_House_C": {
+      "assetId": 122715192967282,
+      "sha256": "b55f3923b6b1f8218b679c8b47aaa44afe1d32ffc760bcf635f7a35ab89b3fff"
+    },
+    "Carto_House_D": {
+      "assetId": 133493912536074,
+      "sha256": "7a945e008c4480274d3dd4d9e060b57332329d27df493dd365ab8dea0013278f"
+    },
+    "Carto_House_E": {
+      "assetId": 134968826061722,
+      "sha256": "211bfbc5f83e505d264939b4855c0d1d8368b7618a0f667ee176270d2b2e5b51"
+    },
+    "Carto_House_F": {
+      "assetId": 120855962219390,
+      "sha256": "ac2ec0d5e0cd418f7d5cf609ca12d17434ef22f5df88db5af0911441860c0629"
+    },
+    "Carto_House_G": {
+      "assetId": 119309563484548,
+      "sha256": "92890d0975934aac9565ef9db5ef76c5c3090ea663780076554ede7c570b7e0b"
+    },
+    "Carto_House_H": {
+      "assetId": 105239607056372,
+      "sha256": "99d39bc50350eb3969f5c32ef0aa89f05669c480b75e8937b3c3552089e380d7"
+    },
+    "Carto_House_I": {
+      "assetId": 97476605567934,
+      "sha256": "2c591e471b919f39e5faf2f88f5f02e2a5da410f4eb19c39d1fdf0706ac66796"
+    },
+    "Carto_Market": {
+      "assetId": 114498980320522,
+      "sha256": "68ef1f1ebabdb7bff3ceb9f7d766c1363432fb6258d4b004a3b7a1b476ec6006"
+    },
+    "Carto_Supermarket": {
+      "assetId": 129349094536628,
+      "sha256": "1016aa0048d7c6422bc2d75283b6f364223626051d5f4562492740da8e160359"
     },
     "Chimney": {
       "assetId": 102154208578154,

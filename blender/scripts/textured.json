@@ -144,6 +144,307 @@
     "licence": "CC Attribution",
     "url": "https://sketchfab.com/3d-models/palm-trees-55690379305145488e20afb05fc687e6"
    }
+  },
+  "Bank": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 4.2,
+   "keep": "^Cube\\.015_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   },
+   "note": "replaces the script-built bank"
+  },
+  "Carto_Bakery": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.012_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Market": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.017_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Gym": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.019_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Supermarket": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.018_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Hotel_A": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.011_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Hotel_B": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.014_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Hotel_C": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.024_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Hotel_D": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.031_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Hotel_E": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.016_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Apt_A": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.007_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Apt_B": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.006_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Apt_C": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.009_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Apt_D": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.026_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Apt_E": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.023_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_Apt_F": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.025_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_A": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.028_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_B": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.029_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_C": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.003_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_D": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.008_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_E": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.001_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_F": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.002_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_G": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.005_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_H": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.027_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
+  },
+  "Carto_House_I": {
+   "dir": "cartocity",
+   "turn": 180,
+   "scale": 3.6,
+   "keep": "^Cube\\.030_",
+   "credit": {
+    "name": "Low Poly City | CartoCity Pack | Cartoonsih City",
+    "author": "DevPoly3D",
+    "licence": "CC Attribution",
+    "url": "https://sketchfab.com/3d-models/low-poly-city-cartocity-pack-cartoonsih-city-d56ffa39bb7440afb1d09aa615a743d6"
+   }
   }
  }
 }

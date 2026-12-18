@@ -378,13 +378,19 @@ end
 
 -- City models (blender/scripts/city.json, loaded by ModelLibrary into ServerStorage.CityModels).
 -- Each faces -Z with its pivot on its ground centre. A missing model falls back to the greybox.
+-- Carto_*: CartoCity Pack by DevPoly3D (CC BY; convert_textured.py), which keeps its own textures.
 local SETS = {
 	tower = { "Tower_A", "Tower_B", "Tower_C", "Tower_D", "Tower_E" },
-	office = { "Office_I", "Office_J", "Office_L", "Office_M", "Office_N" },
-	shop = { "Shop_A", "Shop_B", "Shop_C", "Shop_D", "Shop_E", "Shop_F", "Shop_G", "Shop_H", "Shop_K" },
-	row = { "Row_A", "Row_B", "Row_C", "Row_D", "Row_E", "Row_F", "Row_G", "Row_H" },
+	office = { "Office_I", "Office_J", "Office_L", "Office_M", "Office_N", "Carto_Hotel_A", "Carto_Hotel_B", "Carto_Hotel_C",
+		"Carto_Hotel_D", "Carto_Hotel_E" },
+	shop = { "Shop_A", "Shop_B", "Shop_C", "Shop_D", "Shop_E", "Shop_F", "Shop_G", "Shop_H", "Shop_K", "Carto_Bakery",
+		"Carto_Market", "Carto_Gym", "Carto_Supermarket" },
+	row = { "Row_A", "Row_B", "Row_C", "Row_D", "Row_E", "Row_F", "Row_G", "Row_H", "Carto_Apt_A", "Carto_Apt_B", "Carto_Apt_C",
+		"Carto_Apt_D", "Carto_Apt_E", "Carto_Apt_F" },
 	villa = { "Villa_A", "Villa_B", "Villa_C", "Villa_D", "Villa_E", "Villa_F", "Villa_G", "Villa_H", "Villa_I", "Villa_J", "Villa_K",
-		"Villa_L", "Villa_M", "Villa_N", "Villa_O", "Villa_P", "Villa_Q", "Villa_R", "Villa_S", "Villa_T", "Villa_U" },
+		"Villa_L", "Villa_M", "Villa_N", "Villa_O", "Villa_P", "Villa_Q", "Villa_R", "Villa_S", "Villa_T", "Villa_U", "Carto_House_A",
+		"Carto_House_B", "Carto_House_C", "Carto_House_D", "Carto_House_E", "Carto_House_F", "Carto_House_G", "Carto_House_H",
+		"Carto_House_I" },
 	works = { "Works_A", "Works_B", "Works_C", "Works_E", "Works_F", "Works_H", "Works_K", "Works_L", "Works_M", "Works_N",
 		"Works_O", "Works_P", "Works_Q", "Works_R", "Works_S", "Works_T" },
 	far = { "Far_A", "Far_B", "Far_C", "Far_D", "Far_E", "Far_F", "Far_G", "Far_H", "Far_I", "Far_J", "Far_K", "Far_L", "Far_M", "FarWide_A", "FarWide_B" },

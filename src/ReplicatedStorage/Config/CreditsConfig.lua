@@ -41,5 +41,6 @@ return {
 		"\"Circus Tent\" by periklis, CC BY 4.0, modified (rescaled, split for the game)",
 		"\"Ferris wheel\" by n0stardust, CC BY 4.0, modified (rescaled, split for the game)",
 		"\"Palm Trees\" by yadrogames, CC BY 4.0, modified (rescaled, split for the game)",
+		"\"Low Poly City | CartoCity Pack | Cartoonsih City\" by DevPoly3D, CC BY 4.0, modified (rescaled, split for the game)",
 	},
 }
