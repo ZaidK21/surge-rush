@@ -147,12 +147,7 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
     R = R + wgt * np.maximum(wall_s - tuck - R, 0.0)
     F = np.minimum(F, wall - 0.02 - R)              # no sample past its own wall
     F = _clean_outline(F, *samp)                    # and the cuts above straightened too (they left ragged feet)
-    # still: straightened, it poked out through a windshield base. Clamped to a smooth lower envelope of the wall first:
-    # the raw wall steps once per ray row along a raked windshield, and clamping to it alone sawtoothed the A-pillar's
-    # window edge (Apex R). The raw clamp stays underneath and now rarely bites. Only in the tuck band by the window
-    # outlines, where the sawtooth was: everywhere, it held the sheet off a rear door's window sill (Sprite +1 leak ray).
-    env = ndimage.gaussian_filter(ndimage.minimum_filter(wall, 5), 1.0) - 0.03
-    R = np.minimum(R, np.where(wgt > 0, np.minimum(env, wall - 0.03), wall - 0.03))
+    R = np.minimum(R, wall - 0.03)                  # still: straightened, it poked out through a windshield base
     F[np.abs(F) < 1e-6] = 1e-6
     if debug is not None:
         debug.update(R=R, first=first, ys=ys, th=th)
@@ -227,9 +222,8 @@ def build(tree, is_glass, belt_z, y0, y1, liner_upper=None, gap=0.1, overlap=0.0
         for v, w in ((a, b), (b, a)):
             nbr.setdefault(v, []).append(w)
             if v not in room:
-                # reaches what it finds up to `reach_wall` away (the envelope clamp can hold the edge further in
-                # than gap: capped at gap + 0.08 the lip stopped short of the glass, Lumo leaks 0.06 -> 0.07); with
-                # nothing found it stays short, so it never stands in an opening as a fin
+                # reaches what it finds up to `reach_wall` away (capped at gap + 0.08 it can stop short of glass the
+                # tuck left further off); with nothing found it stays short, so it never stands in an opening as a fin
                 hit = tree.ray_cast(v.co, out_dir[v], reach_wall)
                 room[v] = gap + 0.08 if hit[0] is None else min(reach_wall, hit[3] - 0.015)
     depth = dict(room)
