@@ -114,9 +114,85 @@
       "assetId": 93674138239417,
       "sha256": "97409a733ac7edb1b1e39f680fdf7e4605110e1d9fcd737d60126efe0f862e66"
     },
+    "Chimney": {
+      "assetId": 102154208578154,
+      "sha256": "ec84b4db3e1db490ffd16bea39350a90d03fb3134a21aba3c25f0f4601fc7441"
+    },
+    "Container_A": {
+      "assetId": 99213427778689,
+      "sha256": "ab9c15f462f645d60e776e84ae3382cdd8d3fbb5ebc1d9d983ff5c033121ea49"
+    },
+    "Container_B": {
+      "assetId": 105534876076254,
+      "sha256": "c52539d4d58fe66c71b3aa7e88854df6da2e9b8e4c1a5952f40286611fc499ee"
+    },
     "ControlTower": {
       "assetId": 81284836721874,
       "sha256": "8b32fed12a9b591fb6f1e9ce62e5c46769382dbfcf11c96e16cc85b976275db7"
+    },
+    "FarWide_A": {
+      "assetId": 118207401958964,
+      "sha256": "e8eed42bb9bad1bdf921dfedbad7edf95027d182c0a9205437a432092b5b9ca3"
+    },
+    "FarWide_B": {
+      "assetId": 113848523545029,
+      "sha256": "c8184aaaee9b2c75850262432a62487eab1edb9696728ef14dafd9cf07ef5bb6"
+    },
+    "Far_A": {
+      "assetId": 106247826705470,
+      "sha256": "a47d19cdf5932c96a0c2513366d5a2d2b63efc45bce0b90fbd024e6cebdf26fe"
+    },
+    "Far_B": {
+      "assetId": 113980702209865,
+      "sha256": "db1bf665a50a774c19378c2be6e7dd86ce6b58696e28854a785835a862ee5f90"
+    },
+    "Far_C": {
+      "assetId": 126306846256108,
+      "sha256": "8209b63564091b6193af9fda97fdabfa551efd285b38a8f7e6ea101b691c20b5"
+    },
+    "Far_D": {
+      "assetId": 72561980335995,
+      "sha256": "7189b3a347d6321375ffeafa80db7544006f1ba4a9d83d0825bde702f8ac3365"
+    },
+    "Far_E": {
+      "assetId": 103401842007658,
+      "sha256": "d19861d273be5c0a46a895ad5c2e173806e39c739da0e1101258a8e0fe597a24"
+    },
+    "Far_F": {
+      "assetId": 88977187339098,
+      "sha256": "6a25d3b231496b45967bfe3db04b89d4014374667c751b641f137293e3987a36"
+    },
+    "Far_G": {
+      "assetId": 90942561103620,
+      "sha256": "bfa5b6038aa6301dea43d3af4cade7c8114130363ae5f35d77432823d8505bf7"
+    },
+    "Far_H": {
+      "assetId": 84429778712834,
+      "sha256": "0c427a90de27220ce7212dad16a98df7b1a6fe8041bc8274a9993027103beb49"
+    },
+    "Far_I": {
+      "assetId": 128955996406866,
+      "sha256": "9dd3cf3acd93f87459abdb7127fbeddc9aac9709865a855ce9bcd059e8898bc3"
+    },
+    "Far_J": {
+      "assetId": 126364778335135,
+      "sha256": "b9323f3c82111064a43386545c74442d6c02840e40a47eaa8a285f50cf8c58a5"
+    },
+    "Far_K": {
+      "assetId": 99226162820975,
+      "sha256": "472cca0ffdc3cb152e04d2ef5cc46a7dbf76f08ac984d914e2feaa8740911b35"
+    },
+    "Far_L": {
+      "assetId": 100370867922475,
+      "sha256": "9d6d687bf83ec0e562c1d8ac5501071c4bda16978f8394925d2d66deeadfa7e3"
+    },
+    "Far_M": {
+      "assetId": 93823903097074,
+      "sha256": "fbde4a7d0feec7056d22355ab4edf3afe4add6ec1ecab5c12fa527862cee22bb"
+    },
+    "Far_N": {
+      "assetId": 114095530112991,
+      "sha256": "ad1e8746bb5c1c2e63fb304aa9bef6b41985aa229fd5a1b2ba4932228f168e44"
     },
     "Hangar_I": {
       "assetId": 86208995338841,
@@ -230,6 +306,10 @@
       "assetId": 71453278508672,
       "sha256": "a142448f91ab4d826b638e3d7fbc8d4c815560743031df30952ce12ab4855f7b"
     },
+    "Solar": {
+      "assetId": 132929173457718,
+      "sha256": "50b5ceb10ddfa714c3d4e70bf951b99014402fa33bf165f33c11b1cba6260f21"
+    },
     "Terminal": {
       "assetId": 74213759478037,
       "sha256": "77abdef4a986921b198ebdc4382a2af182f2441c5e9b79ecf6f02dd89b567f12"
@@ -258,25 +338,69 @@
       "assetId": 120254653755076,
       "sha256": "866c972f838d295b5c5b6f0361f7bb787db876e5eb4f113e63eb92ec1b4c9d0f"
     },
+    "Turbine": {
+      "assetId": 121106594015410,
+      "sha256": "7bd4e14be6e512cb12a54bff198b5636029e593f0fae4b656d6bf8576579f68c"
+    },
+    "Villa_A": {
+      "assetId": 101470233469241,
+      "sha256": "e67fb1b6837dd8d1fceb0dcb8879e76d78511c847dfce136906736168f1b98f7"
+    },
     "Villa_B": {
       "assetId": 127388530741964,
       "sha256": "badbcef391fe5ed5026fe16ed8cf9b40b0eab13dc1483090467980c67c6dd70d"
+    },
+    "Villa_C": {
+      "assetId": 96462493122855,
+      "sha256": "5d8c8f8d847e33ac122e852c8a2fe508eb9833fbcfccfd2115a09cea12bbad93"
     },
     "Villa_D": {
       "assetId": 98466822067779,
       "sha256": "55b5d1004cc4c96442f43323bb2d45d31a797cdc465e05e2b14be01da17cbcb0"
     },
+    "Villa_E": {
+      "assetId": 116567711795075,
+      "sha256": "37595a0d2dd8f73fd603668c7b40ebeaf80f51aa96fdd36366c78d33df30be30"
+    },
     "Villa_F": {
       "assetId": 75562154297013,
       "sha256": "b88b9f9bb256120d62f9446b84955e272d9115f806a5318272c614994d2e18ff"
+    },
+    "Villa_G": {
+      "assetId": 121605039572019,
+      "sha256": "5f673615e6322ce8fecccbab7c19e05aeb6b89a7289abe445fbd1931a911d14f"
+    },
+    "Villa_H": {
+      "assetId": 125251024768352,
+      "sha256": "b03469c6dccc41b64674bbb52b23889d2e8a59a628e49b4b9b8c9aa22f46a616"
+    },
+    "Villa_I": {
+      "assetId": 94969680118136,
+      "sha256": "05c17ab4980ca82931400db31d1273c728f0ad65e776fd7c6c9691947ab5bafb"
+    },
+    "Villa_J": {
+      "assetId": 127777937266785,
+      "sha256": "4f64ddda483f5d820d05bdfbf4ece71766d79e110aa4215883be3034dfefb9da"
     },
     "Villa_K": {
       "assetId": 134593516914444,
       "sha256": "693e20577ac7804db38f1d09927f3a5cd36b7da73297aee61fe571064fd93288"
     },
+    "Villa_L": {
+      "assetId": 138232921178276,
+      "sha256": "eadadb95708608cc216607e71bd2d2768108946ed10cf1ee78b54f6484e0a844"
+    },
+    "Villa_M": {
+      "assetId": 88261172141959,
+      "sha256": "407d2ff7fa086ecc9d89d8c6a99cead29a630f2bb3a01716140b76c2d14f1970"
+    },
     "Villa_N": {
       "assetId": 134931667365361,
       "sha256": "a647cc2f4f996b846f12fdc2e9fb6b9ad463e22888465e5f05e03899584efc87"
+    },
+    "Villa_O": {
+      "assetId": 76811742770934,
+      "sha256": "d955efa809d42f90b6104516eb9eca3cbd11ad4bfc97b12a7de80fd3f62e219a"
     },
     "Villa_P": {
       "assetId": 101115705005638,
@@ -286,29 +410,89 @@
       "assetId": 137388831560304,
       "sha256": "506c5de957cba2567f1d5e2daa32dad5331a8d6c9761fe31f3ac35fb02c976b6"
     },
+    "Villa_R": {
+      "assetId": 91080520176272,
+      "sha256": "5f683716fbe70d1cfd8b141bd29246de2220c0a8b960249b89c4108398dfaec6"
+    },
+    "Villa_S": {
+      "assetId": 125583272682139,
+      "sha256": "795599a3a23a39833065dd960f1a388dbb57e6f5a9fe322e6dc870faf5db28df"
+    },
     "Villa_T": {
       "assetId": 118862220988636,
       "sha256": "f60f2a4daf480dde5d41f16ff4f694fe935a96b8723d6c85597b6dc332f2716f"
+    },
+    "Villa_U": {
+      "assetId": 100483171496574,
+      "sha256": "de2716a05b7c546b7807ffc220181c6ed8fdc4d89b6c20dc76a7f8a903d76a80"
+    },
+    "WaterTower": {
+      "assetId": 113012890557740,
+      "sha256": "d4050995ee5cf676552f0df9c52f7989b1e134669de128d9843e057a68817327"
     },
     "Works_A": {
       "assetId": 121594498621256,
       "sha256": "f9b0537b06c8a2401f2d41ac39f01e2a8c6d65dcddfe1413a2f2beb01fd52bca"
     },
+    "Works_B": {
+      "assetId": 126549462526740,
+      "sha256": "883d67f5aad50d8a08267c970fbb2e017a7d3c39823a3c798932d740ffbae690"
+    },
+    "Works_C": {
+      "assetId": 102015692495373,
+      "sha256": "43177244b14b302a9ea0031744102109bd4455477209970d391545a6b325b208"
+    },
+    "Works_E": {
+      "assetId": 118187799226383,
+      "sha256": "8b1fe2e891ccaf341315d2a99d8d18b16ea1a6fb371de74738ab3380c6c0492b"
+    },
+    "Works_F": {
+      "assetId": 76386622676663,
+      "sha256": "0131b22b4bd831d21fe97e3e4a83663cd9a432201d63649de1140fa244309af7"
+    },
     "Works_H": {
       "assetId": 97545007605023,
       "sha256": "88bfd5cb9ff6b96a6b8086c87d286a3f5d055cc88554b89df31acd8f3bfa1a2a"
+    },
+    "Works_K": {
+      "assetId": 109176431376040,
+      "sha256": "a012f4f14c20fbd1fba67f6a57b5463651ff2af8306113a6e3e7e935d39270cf"
     },
     "Works_L": {
       "assetId": 134807435986465,
       "sha256": "fd81249dc1e3fd2ea175acf4c6e79ad7044a747372553dab9cee21c29a174a67"
     },
+    "Works_M": {
+      "assetId": 97685812484077,
+      "sha256": "c12daed5a93fb48f539ccd076be6b23e34f3d321c8791aa2b532a1b5781ec2cd"
+    },
+    "Works_N": {
+      "assetId": 92240350382045,
+      "sha256": "43db9759cf264b4fb3d2b4483331b44976a49a7be7586eb2191aba025e5f6e1c"
+    },
     "Works_O": {
       "assetId": 106473251080540,
       "sha256": "270e67ee4cc4f5554aa13e1d0263461c7fae5c833f143e6a3f341ca4ba8fdb51"
     },
+    "Works_P": {
+      "assetId": 121769448035631,
+      "sha256": "5740ad5a8bcd50888fb5186cccf3c3ba26a093c053cbbb6d68ded17a24f28d64"
+    },
+    "Works_Q": {
+      "assetId": 97269362341281,
+      "sha256": "ad393b3a7d65a79e9edb7234137c40ce0f40363ccba39e3088076c4c69f54b92"
+    },
+    "Works_R": {
+      "assetId": 78089778908662,
+      "sha256": "4a7123c9ede1bc00563631acdb4fc71fa2938d28796f0588f2b9331eeb18fe4c"
+    },
     "Works_S": {
       "assetId": 106329113724189,
       "sha256": "ac361e4628de57d56744713730400602531abaf358cdaf326a7b8cd653105914"
+    },
+    "Works_T": {
+      "assetId": 80261460710596,
+      "sha256": "6772011830f41f8eafb2eae36139c51bcbb0468b754d690afe0db1d7b3554e50"
     }
   }
 }

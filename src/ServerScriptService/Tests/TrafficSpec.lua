@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Traffic = require(ReplicatedStorage.Shared.Traffic)
 local RoadGraph = require(ReplicatedStorage.Shared.RoadGraph)
+local Signals = require(ReplicatedStorage.Shared.Signals)
 local TrafficConfig = require(ReplicatedStorage.Config.TrafficConfig)
 
 local function node(id, x, z, width)
@@ -81,6 +82,48 @@ return function(t)
 		t.ok(sim.Junction[j] and not sim.Junction[n], "a 4-way node is a junction, a road end is not")
 		t.ok(ok, "never two roads inside the junction")
 		t.ok(passed[north] and passed[east], "both cars got through")
+	end)
+
+	t.test("signals: the two axes take turns, never green together", function()
+		t.eq(Signals.Color("NS", 0), "Green")
+		t.eq(Signals.Color("EW", 0), "Red")
+		t.eq(Signals.Color("NS", Signals.Green + 0.1), "Amber")
+		t.eq(Signals.Color("EW", Signals.Cycle / 2), "Green")
+		for k = 0, 239 do
+			local x = k * Signals.Cycle / 240
+			t.ok(not (Signals.Color("NS", x) ~= "Red" and Signals.Color("EW", x) ~= "Red"), "both lit at " .. x)
+		end
+		t.eq(Signals.Axis(Vector3.new(0, 0, 200), Vector3.zero), "NS")
+		t.eq(Signals.Axis(Vector3.new(-200, 0, 0), Vector3.zero), "EW")
+		t.ok(Signals.IsSignalNode("g_3_4") and not Signals.IsSignalNode("r_E") and not Signals.IsSignalNode("g_3_4_x"))
+	end)
+
+	t.test("signals: traffic waits at red and goes on green", function()
+		local j = node("j", 0, 0)
+		local n, s, e, w = node("n", 0, -200), node("s", 0, 200), node("e", 200, 0), node("w", -200, 0)
+		for _, arm in { n, s, e, w } do
+			table.insert(j.Links, arm)
+			table.insert(arm.Links, j)
+		end
+		local sim = Traffic.Sim.new({ NodeList = { j, n, s, e, w } }, TrafficConfig, 1, Random.new(5))
+		local clock = Signals.Cycle / 2 -- EW green, NS red
+		sim.Signals, sim.Clock = { [j] = true }, function()
+			return clock
+		end
+		local car = sim.Cars[1]
+		sim:Put(car, s, j, n, 45) -- heading north: NS road
+		for _ = 1, 300 do
+			sim:Step(1 / 30, j.Position, {})
+		end
+		t.ok(car.A == s and car.Holding == nil, "stopped at red")
+		t.ok(car.Speed < 1, "standing still at red")
+		clock = 0 -- NS green
+		local through = false
+		for _ = 1, 300 do
+			sim:Step(1 / 30, j.Position, {})
+			through = through or car.A == j
+		end
+		t.ok(through, "went through on green")
 	end)
 
 	local folder = ReplicatedStorage:FindFirstChild("RoadGraph")

@@ -56,6 +56,21 @@ CityParts.Palettes = {
 		Plant = hex({ "5E9A4A" }),
 	},
 	airport = { Wall = hex({ "C9CCD1", "D9D6D0" }), Trim = hex({ "5A616B" }), Dark = hex({ "2B2E33" }), Accent = hex({ "F2C230" }) },
+	-- the belt between the city and the ring road
+	suburbs = {
+		Wall = hex({ "F2EFEA", "E8E0D2", "DCE3E6", "E9DCCB", "D8DDD2" }),
+		Roof = hex({ "8E4B3A", "4A535C", "6E5A4A", "3E4F5E", "9A6A4F" }),
+		Trim = hex({ "4A4F57", "5E6670" }),
+		Dark = hex({ "2B2E33" }),
+		Accent = hex({ "C9A56A", "7A8C6E", "A86A4F" }),
+		Plant = hex({ "5E9A4A", "4E7A45" }),
+	},
+	industry = {
+		Wall = hex({ "C9CCD1", "BFB8AC", "A9AEB5", "D2CCC0" }),
+		Trim = hex({ "4C535C", "5A616B" }),
+		Dark = hex({ "2B2E33", "34393F" }),
+		Accent = hex({ "B5452F", "2F6A9A", "D08A2E", "3F7F6A", "8C8F94" }), -- also the shipping containers
+	},
 	nature = { Plant = hex({ "4E7A45", "5E9A4A", "567F3F" }), Accent = hex({ "6B4F3A" }), Dark = hex({ "5A4636" }) },
 } :: { [string]: Palette }
 

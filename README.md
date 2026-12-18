@@ -341,7 +341,7 @@ pavements or lamps, so riders there wait on the grass; the minimap draws buildin
 |---|---|---|
 | ReplicatedStorage/Config | TrafficConfig, PoliceConfig | traffic count (22, phones 9), lane offset, speeds; heat 1-3 (cars 2/3/4, roadblocks 0/1/2, speed 86/95/104), sight and escape times |
 | | GameConfig | `Criminal.OffersEnabled = true`; the cash and EXP fine on a bust is gone |
-| ReplicatedStorage/Shared | Traffic | lane geometry on the road graph (keep right, legs that join, corners), the traffic simulation, and right of way: one road at a time holds a junction (3+ roads), the longest-waiting car goes next, cars on a roundabout before cars entering, at most 6 s (`MaxGreen`) while others wait |
+| ReplicatedStorage/Shared | Traffic | lane geometry on the road graph (keep right, legs that join, corners), the traffic simulation, and right of way: at grid junctions with lights (`Shared/Signals`) only cars on the green axis go; elsewhere one road at a time holds a junction (3+ roads), the longest-waiting car goes next, cars on a roundabout before cars entering, at most 6 s (`MaxGreen`) while others wait |
 | | BoxCar | placeholder bodies for traffic and police (anchored, moved with PivotTo) |
 | Services | PoliceService | sirens on chasing cars (`PoliceConfig.Siren`, an original wail from `tools/make_siren.py`, asset 116534314214986 on the owner's account); the chase: starts on `GameEvents.PursuitStarted` (the crew boards), heat from time in sight, roadblocks on your route to the drop-off, escape = out of sight 4 s, bust = slow next to police 3 s -> `TripService.Bust` |
 | | TripService | fires `PursuitStarted`; the drop-off only completes at heat 0; getaway crews never give up; `HasGetaway` |
@@ -352,7 +352,8 @@ pavements or lamps, so riders there wait on the grass; the minimap draws buildin
 
 Traffic is local to each player: others don't see your traffic, the server sees none, so hitting traffic never
 counts as a crash on a trip. Players and police take no part in right of way (traffic only stops for them when
-they are in its lane), and police drive through traffic.
+they are in its lane), and police drive through traffic. Traffic lights stop AI traffic only: players and police
+are not held (arcade driving).
 
 ### Studio checklist (traffic, police)
 
@@ -380,6 +381,10 @@ they are in its lane), and police drive through traffic.
 | ReplicatedStorage/Shared | CityParts | colours a model by part name from a district palette; real glass; lit windows and Neon Market accents glow at night (`SR_NightGlow`) |
 | Services | ModelLibrary | loads the city models into `ServerStorage.CityModels` (`PrepareCity`: anchored, no collision, pivot on the ground) |
 | | MapBuilder | places them: block rows facing all four streets per district (Neon Market shops, Old Town terraces, Downtown towers in the core and offices outside), coast villas, palms and the pier, the airport (kerb loop, terminal, tower, hangars, apron with two parked airliners, runway); the landmarks: the Bank (block 3_3, across the avenue from the Hub), the Mall and its plaza with a fountain (block 4_2), Old Town's canal through block row 4 (water, quay walls, railings, a bridge at each avenue), Downtown's skytrain viaduct over the x = 592 avenue with its station and a parked train; one invisible box collider per building round its solid mass (awnings and canopies stay out of it); street trees. A model that fails to load falls back to the greybox |
+| | MapBuilder (belt, outside) | the band between the grid and the ring: pavements along every road, building rows facing them per half (`BELT`: shops, offices, terraces, works, suburban houses), forecourts, two SURGE FUEL petrol stations (NW, SE), car parks, a container yard, solar panels, pitches, water towers, tree clumps; car parks in the block courtyards (gardens in Old Town). Outside the ring: verge trees, lamps on the ring, connectors, coast road and expressway, billboards, farmland and a farm, wind turbines, the airport car park and RIDESHARE PICKUP sign, a teaser skyline (Skyline Heights, coming soon), mountain ranges north, west and east. New scenery uses its own random generator (`rng2`), so the older districts keep their buildings, and keeps off roads, buildings and paved ground (`blocked`) |
+| | MapBuilder (junctions) | zebra crossings on every grid junction arm; a traffic light per arm at junctions with 3+ arms (`SR_Signal`, attribute `Axis`) |
+| ReplicatedStorage/Shared | Signals | traffic light timing from the server clock: north-south and east-west take turns (green 9 s, amber 2.5 s, all red 1 s) |
+| Controllers | SignalController | lights the heads on each client |
 
 Districts come from the `DistrictAnchor` parts (`MapBuilder` `ANCHORS`): Neon Market north-west, Old Town
 south-west, Downtown east, Airport north and Coast south of the ring. To add a model: an entry in `city.json`

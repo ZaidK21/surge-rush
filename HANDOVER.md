@@ -171,5 +171,8 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    the J-Toastie and dreamdev bundles (Poly Pizza needs an API key or the owner's download; their CC BY models
    need `credit_name` in `city.json`). Downtown's skytrain, the bank and mall plaza, Old Town's canal and bridges
    and the parked airliners are built (`build_landmarks.py`, `MapBuilder`). Traffic and police use converted bodies (`TrafficConfig.Bodies`, `PoliceConfig.Body`).
+   The empty band between the grid and the ring and the land outside it are filled (README "City map": belt,
+   outside, junctions), with traffic lights the AI obeys. When a coming-soon district is built, clear its ground
+   first (the belt halves in `BELT`, the fields, the teaser skyline). The map is ~26k parts and builds in ~3 s.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

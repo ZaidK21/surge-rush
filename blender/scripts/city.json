@@ -284,9 +284,241 @@
       "kit": "kenney-industrial",
       "file": "building-s",
       "use": "airport"
+    },
+    "Villa_A": {
+      "kit": "kenney-suburban",
+      "file": "building-type-a",
+      "use": "suburbs"
+    },
+    "Villa_C": {
+      "kit": "kenney-suburban",
+      "file": "building-type-c",
+      "use": "suburbs"
+    },
+    "Villa_E": {
+      "kit": "kenney-suburban",
+      "file": "building-type-e",
+      "use": "suburbs"
+    },
+    "Villa_G": {
+      "kit": "kenney-suburban",
+      "file": "building-type-g",
+      "use": "suburbs"
+    },
+    "Villa_H": {
+      "kit": "kenney-suburban",
+      "file": "building-type-h",
+      "use": "suburbs"
+    },
+    "Villa_I": {
+      "kit": "kenney-suburban",
+      "file": "building-type-i",
+      "use": "suburbs"
+    },
+    "Villa_J": {
+      "kit": "kenney-suburban",
+      "file": "building-type-j",
+      "use": "suburbs"
+    },
+    "Villa_L": {
+      "kit": "kenney-suburban",
+      "file": "building-type-l",
+      "use": "suburbs"
+    },
+    "Villa_M": {
+      "kit": "kenney-suburban",
+      "file": "building-type-m",
+      "use": "suburbs"
+    },
+    "Villa_O": {
+      "kit": "kenney-suburban",
+      "file": "building-type-o",
+      "use": "suburbs"
+    },
+    "Villa_R": {
+      "kit": "kenney-suburban",
+      "file": "building-type-r",
+      "use": "suburbs"
+    },
+    "Villa_S": {
+      "kit": "kenney-suburban",
+      "file": "building-type-s",
+      "use": "suburbs"
+    },
+    "Villa_U": {
+      "kit": "kenney-suburban",
+      "file": "building-type-u",
+      "use": "suburbs"
+    },
+    "Works_B": {
+      "kit": "kenney-industrial",
+      "file": "building-b",
+      "use": "industry"
+    },
+    "Works_C": {
+      "kit": "kenney-industrial",
+      "file": "building-c",
+      "use": "industry"
+    },
+    "Works_E": {
+      "kit": "kenney-industrial",
+      "file": "building-e",
+      "use": "industry"
+    },
+    "Works_F": {
+      "kit": "kenney-industrial",
+      "file": "building-f",
+      "use": "industry"
+    },
+    "Works_K": {
+      "kit": "kenney-industrial",
+      "file": "building-k",
+      "use": "industry"
+    },
+    "Works_M": {
+      "kit": "kenney-industrial",
+      "file": "building-m",
+      "use": "industry"
+    },
+    "Works_N": {
+      "kit": "kenney-industrial",
+      "file": "building-n",
+      "use": "industry"
+    },
+    "Works_P": {
+      "kit": "kenney-industrial",
+      "file": "building-p",
+      "use": "industry"
+    },
+    "Works_Q": {
+      "kit": "kenney-industrial",
+      "file": "building-q",
+      "use": "industry"
+    },
+    "Works_R": {
+      "kit": "kenney-industrial",
+      "file": "building-r",
+      "use": "industry"
+    },
+    "Works_T": {
+      "kit": "kenney-industrial",
+      "file": "building-t",
+      "use": "industry"
+    },
+    "Turbine": {
+      "kit": "kenney-industrial",
+      "file": "windmill",
+      "use": "props"
+    },
+    "WaterTower": {
+      "kit": "kenney-industrial",
+      "file": "water-tower",
+      "use": "props"
+    },
+    "Container_A": {
+      "kit": "kenney-industrial",
+      "file": "shipping-container-a",
+      "use": "props"
+    },
+    "Container_B": {
+      "kit": "kenney-industrial",
+      "file": "shipping-container-b",
+      "use": "props"
+    },
+    "Solar": {
+      "kit": "kenney-industrial",
+      "file": "solar-panel-landscape-group",
+      "use": "props"
+    },
+    "Chimney": {
+      "kit": "kenney-industrial",
+      "file": "chimney-large",
+      "use": "props"
+    },
+    "Far_A": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-a",
+      "use": "skyline backdrop"
+    },
+    "Far_B": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-b",
+      "use": "skyline backdrop"
+    },
+    "Far_C": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-c",
+      "use": "skyline backdrop"
+    },
+    "Far_D": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-d",
+      "use": "skyline backdrop"
+    },
+    "Far_E": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-e",
+      "use": "skyline backdrop"
+    },
+    "Far_F": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-f",
+      "use": "skyline backdrop"
+    },
+    "Far_G": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-g",
+      "use": "skyline backdrop"
+    },
+    "Far_H": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-h",
+      "use": "skyline backdrop"
+    },
+    "Far_I": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-i",
+      "use": "skyline backdrop"
+    },
+    "Far_J": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-j",
+      "use": "skyline backdrop"
+    },
+    "Far_K": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-k",
+      "use": "skyline backdrop"
+    },
+    "Far_L": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-l",
+      "use": "skyline backdrop"
+    },
+    "Far_M": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-m",
+      "use": "skyline backdrop"
+    },
+    "Far_N": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-n",
+      "use": "skyline backdrop"
+    },
+    "FarWide_A": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-wide-a",
+      "use": "skyline backdrop"
+    },
+    "FarWide_B": {
+      "kit": "kenney-commercial",
+      "file": "low-detail-building-wide-b",
+      "use": "skyline backdrop"
     }
   },
   "_dropped": {
-    "Works_D": "kenney-industrial building-d: its rear wall has a full-height hole (a missing column of faces)"
+    "Works_D": "kenney-industrial building-d: its rear wall has a full-height hole (a missing column of faces)",
+    "Works_G": "kenney-industrial building-g: broken faces on its tower (a black and white triangle pattern), seen on the preview sheet",
+    "Tank": "kenney-industrial detail-tank-large: the same broken triangle pattern on its top and bottom bands"
   }
 }

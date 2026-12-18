@@ -13,6 +13,10 @@
 -- time. Cars from other roads stop at its edge. When it frees up, the car that has waited
 -- longest goes, except that cars already on a roundabout go before cars entering it. A road
 -- keeps a junction at most MaxGreen seconds while others wait.
+-- Traffic lights: at a node in sim.Signals only cars whose road has green (Shared/Signals,
+-- timed by sim.Clock) may take it; the rules above still pick among those.
+
+local Signals = require(script.Parent.Signals)
 
 local Traffic = {}
 
@@ -156,6 +160,18 @@ local function grant(self)
 		end
 	end
 	for node, list in requests do
+		if self.Signals and self.Signals[node] and self.Clock then
+			local t, green = self.Clock(), {}
+			for _, car in list do
+				if Signals.Color(Signals.Axis(car.A.Position, node.Position), t) == "Green" then
+					table.insert(green, car)
+				end
+			end
+			list = green
+			if #list == 0 then
+				continue -- red both ways (or amber): nobody new enters
+			end
+		end
 		local hold = self.Holds[node]
 		if not hold then
 			local best = nil

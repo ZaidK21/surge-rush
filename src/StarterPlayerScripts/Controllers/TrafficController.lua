@@ -14,6 +14,7 @@ local TrafficConfig = require(ReplicatedStorage.Config.TrafficConfig)
 local RoadGraph = require(ReplicatedStorage.Shared.RoadGraph)
 local Traffic = require(ReplicatedStorage.Shared.Traffic)
 local BoxCar = require(ReplicatedStorage.Shared.BoxCar)
+local Signals = require(ReplicatedStorage.Shared.Signals)
 
 local TrafficController = {}
 
@@ -44,6 +45,16 @@ function TrafficController.Start()
 		until graph
 		local rng = Random.new()
 		local sim = Traffic.Sim.new(graph, TrafficConfig, if PHONE then TrafficConfig.PhoneCount else TrafficConfig.Count, rng)
+		-- traffic lights at the grid's junctions (Shared/Signals), on the server's clock like the lamps
+		sim.Signals = {}
+		for _, n in graph.NodeList do
+			if Signals.IsSignalNode(n.Id) and sim.Junction[n] then
+				sim.Signals[n] = true
+			end
+		end
+		sim.Clock = function()
+			return Workspace:GetServerTimeNow()
+		end
 
 		local folder = Instance.new("Folder")
 		folder.Name = "Traffic"
