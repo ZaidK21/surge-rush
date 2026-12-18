@@ -491,6 +491,13 @@ local function buildHub(c: Vector3)
 	local signPart = part(folders.Buildings, { Size = Vector3.new(70, 9, 1), CFrame = CFrame.new(c + Vector3.new(0, 19, -54.4)), Color = C.graphite })
 	sign(signPart, Enum.NormalId.Back, "SURGE RUSH", C.offwhite, C.graphite)
 	shape("Building", c + Vector3.new(0, 0, -80), 150, 50)
+	-- a mast on the pavilion roof, tall enough to find the Hub from across the city
+	local mast = c + Vector3.new(55, 32, -80)
+	part(folders.Buildings, { Size = Vector3.new(4, 110, 4), CFrame = CFrame.new(mast + Vector3.new(0, 55, 0)), Color = C.graphite })
+	local banner = part(folders.Buildings, { Size = Vector3.new(30, 10, 1), CFrame = CFrame.new(mast + Vector3.new(0, 92, 0)), Color = C.graphite })
+	sign(banner, Enum.NormalId.Front, "SURGE RUSH", C.amber, C.graphite)
+	sign(banner, Enum.NormalId.Back, "SURGE RUSH", C.amber, C.graphite)
+	decor(part(folders.Buildings, { Size = Vector3.new(7, 5, 7), CFrame = CFrame.new(mast + Vector3.new(0, 110, 0)), Color = C.amber, Material = Enum.Material.Neon }))
 
 	-- Spawn point
 	local spawn = part(folders.Hub, {
@@ -1390,11 +1397,18 @@ end
 
 -- Street trees along a pavement (kerb line a->b, land side `out`), with a lamp every third
 -- place if `lamps`.
+local dressGaps: { { number } } = {} -- { x0, x1, z0, z1 }: driveways and forecourt entries, no trees or lamps
 local function dressPavement(a: Vector3, b: Vector3, out: Vector3, lamps: boolean)
 	local len, dir = (b - a).Magnitude, (b - a).Unit
 	for k = 0, math.floor((len - 20) / 48) do
 		local p = a + dir * (10 + k * 48) + Vector3.new(0, WALK_Y, 0)
-		if lamps and k % 3 == 1 then
+		local inGap = false
+		for _, g in dressGaps do
+			inGap = inGap or (p.X > g[1] and p.X < g[2] and p.Z > g[3] and p.Z < g[4])
+		end
+		if inGap then
+			continue
+		elseif lamps and k % 3 == 1 then
 			streetLamp(p + out * 3, -out)
 		else
 			tree(p + out * 5, rng2)
@@ -1421,6 +1435,8 @@ local function fuelStation(kerb: Vector3, land: Vector3)
 	local along = Vector3.new(-land.Z, 0, land.X)
 	local base = Vector3.new(kerb.X, 0, kerb.Z) + land * PAVE
 	strip(base - along * 52, base + along * 52, land, 70, WALK_Y, C.concreteDark, Enum.Material.Concrete)
+	local e0, e1 = kerb - along * 58 - land * 4, kerb + along * 58 + land * (PAVE + 2)
+	table.insert(dressGaps, { math.min(e0.X, e1.X), math.max(e0.X, e1.X), math.min(e0.Z, e1.Z), math.max(e0.Z, e1.Z) })
 	local function at(a: number, l: number, y: number): CFrame -- local X = along, local -Z = land
 		local p = base + along * a + land * l + Vector3.new(0, y, 0)
 		return CFrame.lookAt(p, p + land)
@@ -1505,7 +1521,53 @@ local function propLine(names: { string }, start: Vector3, dir: Vector3, facing:
 	end
 end
 
+-- Each roundabout's island gets its own centrepiece, so players tell them apart from afar, and
+-- chevron boards round its edge facing the roads coming in.
+local function dressRoundabouts()
+	local top = 1.35 -- the island's grass
+	for _, rb in { { "r_E", Vector3.new(RING, 0, 0) }, { "r_S", Vector3.new(0, 0, RING) }, { "r_W", Vector3.new(-RING, 0, 0) } } do
+		local c = rb[2]
+		for k = 0, 7 do
+			local a = (k + 0.5) * math.pi / 4
+			local out = Vector3.new(math.cos(a), 0, math.sin(a))
+			local p = c + out * (RB_ISLAND - 3) + Vector3.new(0, top, 0)
+			part(folders.Props, { Size = Vector3.new(0.5, 3, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 1.5, 0)), Color = C.graphite })
+			local board = part(folders.Props, { Size = Vector3.new(7, 3, 0.4), CFrame = CFrame.lookAt(p + Vector3.new(0, 4.2, 0), p + Vector3.new(0, 4.2, 0) + out), Color = C.graphite })
+			sign(board, Enum.NormalId.Front, "›››", C.amber, C.graphite) -- traffic goes round to the right
+		end
+		local base = c + Vector3.new(0, top, 0)
+		if rb[1] == "r_S" then -- the coast: a fountain and palms
+			part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 30, 30), CFrame = CFrame.new(base + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+			decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 26, 26), CFrame = CFrame.new(base + Vector3.new(0, 2.3, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("3F9FC0"), Material = Enum.Material.Glass, Transparency = 0.15 }))
+			part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(9, 5, 5), CFrame = CFrame.new(base + Vector3.new(0, 4.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = C.offwhite })
+			for k = 0, 2 do
+				local a = k * 2 * math.pi / 3
+				placeProp("Palm", "nature", base + Vector3.new(math.cos(a), 0, math.sin(a)) * 34, 1, rng2)
+			end
+		elseif rb[1] == "r_W" then -- the countryside: a wind turbine and trees
+			local t = template("Turbine")
+			if t then
+				local m = t.Model:Clone()
+				m:PivotTo(CFrame.new(base) * CFrame.Angles(0, math.rad(200), 0))
+				m:ScaleTo(1.2)
+				CityParts.Apply(m, "industry", rng2)
+				m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				m.Parent = folders.Props
+			end
+			for k = 0, 3 do
+				local a = (k + 0.25) * math.pi / 2
+				tree(base + Vector3.new(math.cos(a), 0, math.sin(a)) * 38, rng2)
+			end
+		else -- the expressway: an amber-capped obelisk
+			part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 24, 24), CFrame = CFrame.new(base + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = C.concrete, Material = Enum.Material.Concrete })
+			part(folders.Props, { Size = Vector3.new(8, 44, 8), CFrame = CFrame.new(base + Vector3.new(0, 25, 0)), Color = C.graphite })
+			decor(part(folders.Props, { Size = Vector3.new(8.6, 4, 8.6), CFrame = CFrame.new(base + Vector3.new(0, 44, 0)), Color = C.amber, Material = Enum.Material.Neon }))
+		end
+	end
+end
+
 local function buildBelt()
+	dressRoundabouts()
 	-- pavements first: they keep their ground clear for everything after
 	for _, key in { "N", "E", "S", "W" } do
 		local sd = SIDES[key]
@@ -1535,6 +1597,16 @@ local function buildBelt()
 		end
 		for _, h in { -1, 1 } do
 			local theme = BELT[key .. (if h < 0 then "_m" else "_p")]
+			local dir = sd.along * h
+			if theme.mid == "lot" or theme.mid == "yard" or theme.mid == "solar" then
+				-- a car park mid-band, reached by a driveway from the connector (kept clear of the rows)
+				local v, lotU = (GRID_EDGE + RING_IN) / 2, CONN + 330
+				parkingStrip(P(h * lotU, v), sd.along, 220, 0.25, 5, rng2)
+				local k0, k1 = P(h * CONN, v - 11), P(h * CONN, v + 11)
+				strip(k0, k1, dir, lotU - 113 - CONN, WALK_Y + 0.05, C.asphalt, Enum.Material.Asphalt)
+				local e = k1 + dir * (lotU - 113 - CONN)
+				table.insert(dressGaps, { math.min(k0.X, e.X) - 2, math.max(k0.X, e.X) + 2, math.min(k0.Z, e.Z) - 2, math.max(k0.Z, e.Z) + 2 })
+			end
 			local dGrid
 			if key == "W" and h == 1 then -- the canal
 				dGrid = math.max(beltRow(P(44, GRID_EDGE), P(CANAL_Z - CANAL_W / 2 - 8, GRID_EDGE), -sd.out, theme.grid),
@@ -1548,15 +1620,13 @@ local function buildBelt()
 			local dConn = beltRow(P(h * CONN, v0), P(h * CONN, math.min(v1, if sd.rb then RING - 110 else v1)), -sd.along * h, theme.conn)
 			-- the middle of the half
 			local mid = P(h * (CONN + dConn + 40 + (900 - CONN - dConn - 40) / 2), (v0 + v1) / 2)
-			local dir = sd.along * h
-			if theme.mid == "lot" or theme.mid == "yard" or theme.mid == "solar" then
-				local lot = freeSpot(mid - dir * 120, sd.out, halfs(sd.along, 116, 36))
-				if lot then
-					parkingStrip(lot, if math.abs(sd.along.X) > 0.5 then Vector3.new(1, 0, 0) else Vector3.new(0, 0, 1), 220, 0.25, 5, rng2)
-				end
+			if theme.mid == "yard" or theme.mid == "solar" then
 				if theme.mid == "yard" then
 					local yard = freeSpot(mid + dir * 150, sd.out, halfs(sd.along, 50, 62))
 					if yard then
+						local pad = yard - sd.out * 13
+						local hx, hz = halfs(sd.along, 54, 50)
+						decor(part(folders.Blocks, { Size = Vector3.new(hx * 2, 0.2, hz * 2), CFrame = CFrame.new(pad.X, 0.1, pad.Z), Color = C.concreteDark, Material = Enum.Material.Concrete }))
 						for row = 0, 2 do
 							propLine(SETS.container, yard + sd.out * (row * 34 - 34) - dir * 42, dir, sd.out, 7, 14, true)
 						end
@@ -1564,6 +1634,9 @@ local function buildBelt()
 				elseif theme.mid == "solar" then
 					local farm = freeSpot(mid + dir * 150, sd.out, halfs(sd.along, 78, 64))
 					if farm then
+						local pad = farm - sd.out * 14
+						local hx, hz = halfs(sd.along, 80, 50)
+						decor(part(folders.Blocks, { Size = Vector3.new(hx * 2, 0.2, hz * 2), CFrame = CFrame.new(pad.X, 0.1, pad.Z), Color = C.concrete, Material = Enum.Material.Concrete }))
 						for row = 0, 2 do
 							propLine({ "Solar" }, farm + sd.out * (row * 34 - 34) - dir * 52, dir, sd.out, 3, 52, false)
 						end
@@ -1774,6 +1847,19 @@ local function buildCountry()
 		local m = a:Lerp(b, 0.5) + outward * (RING_ROAD / 2 + 30)
 		if not blocked(m.X, m.Z, 14, 4, 4) then
 			billboard(Vector3.new(m.X, 0, m.Z), -outward, math.max(a.Y, b.Y) + 10, BILLBOARDS[(board - 1) % #BILLBOARDS + 1])
+		end
+	end
+	-- the beach: a line of surf at the water's edge, umbrellas on the sand
+	for k = 0, 3 do
+		decor(part(folders.Props, { Size = Vector3.new(1600, 0.2, 6), CFrame = CFrame.new(-2400 + k * 1600, 0.15, SEA_Z + 1), Color = C.offwhite, Transparency = 0.25, CastShadow = false }))
+	end
+	local shades = { C.amber, Color3.fromHex("3F7FA8"), Color3.fromHex("C8402F"), C.offwhite }
+	for _ = 1, 14 do
+		local x = rng2:NextNumber(-1300, 1300)
+		if math.abs(x - PIER_X) > 40 then
+			local p = Vector3.new(x, 0, SEA_Z - rng2:NextNumber(15, 45))
+			decor(part(folders.Props, { Size = Vector3.new(0.5, 9, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 4.5, 0)), Color = C.offwhite }))
+			decor(part(folders.Props, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 11, 11), CFrame = CFrame.new(p + Vector3.new(0, 9, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = shades[rng2:NextInteger(1, #shades)] }))
 		end
 	end
 	-- forest between the ring and the coast road, then the open country everywhere else
