@@ -162,8 +162,11 @@ Run the tests on Roblox's servers without Studio: publish, then POST
 ## Next steps, in order
 
 1. Cars are all converted (see "All cars: status"). The starter's footwell slit was closed on Dec 12 (lesson 58).
-   Left for the interior polish that comes with first-person view: the ragged liner edge along rear windows
-   (lesson 62; not visible from the chase camera). Ground through the lower rear spokes is like a real car.
+   Interiors are not polished further (the ragged rear-window liner edge, lesson 62, stays; not visible from the
+   chase camera). Owner's decision (Dec 19): first-person view comes back in the first update after launch with a
+   separate 3D cockpit per class (Economy, Comfort/SUV, Vintage, Luxury, Super): a shell with dash, turning wheel,
+   speedo, pillars and roof that only the driver's client renders, while the real car is hidden for them locally.
+   Other players keep seeing the normal car. Ground through the lower rear spokes is like a real car.
 2. Verify v3 in Studio (README "Studio checklist (v3)", then "Studio checklist (menu)"), on PC, a gamepad and
    the phone emulator. Later: rim style meshes (only the rim colour shows now), a roundabout exit card.
 3. Verify Phase 2 in Studio (README checklist). Then the optional passenger behaviour modules in
