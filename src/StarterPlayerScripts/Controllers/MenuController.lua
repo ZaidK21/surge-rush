@@ -37,6 +37,7 @@ local DriverPassConfig = require(ReplicatedStorage.Config.DriverPassConfig)
 local SettingsSchema = require(ReplicatedStorage.Shared.SettingsSchema)
 local UI = script.Parent.Parent.UI
 local Theme = require(UI.Theme)
+local HudButtons = require(UI.HudButtons)
 local Kit = require(UI.Kit)
 local Sound = require(UI.Sound)
 local ProfileController = require(script.Parent.ProfileController)
@@ -83,6 +84,8 @@ local root: Frame
 local holder: Frame
 local canvas: Frame
 local openButton: GuiButton
+local hudQuests: GuiButton? = nil
+local hudStore: GuiButton? = nil
 local header
 local pages: { [string]: any } = {}
 local current = "Dealership"
@@ -770,18 +773,15 @@ local function build()
 	gui = Kit.make("ScreenGui", { Name = "SurgeMenu", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") }) :: ScreenGui
 
-	-- Menu button (visible while the menu is closed, top-left under the Roblox buttons)
 	local inset = GuiService:GetGuiInset()
-	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		-- under the HUD's phone minimap (230 x 0.7 scale = 161, at inset + 10)
-		openButton = Kit.button("", "card", { Name = "MenuButton", Parent = gui, Position = UDim2.fromOffset(16, inset.Y + 10 + 161 + 10), Size = UDim2.fromOffset(46, 46),
-			BackgroundColor3 = Theme.Graphite, BackgroundTransparency = 0.15 })
-		Kit.icon("menu", 20, Theme.OffWhite, { Parent = openButton, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	else
-		openButton = Kit.button("MENU", "card", { Name = "MenuButton", Parent = gui, Position = UDim2.fromOffset(16, inset.Y + 10), Size = UDim2.fromOffset(96, 38),
-			TextSize = 15, FontFace = Theme.Display, BackgroundColor3 = Theme.Graphite, BackgroundTransparency = 0.08 })
-	end
-	Kit.click(openButton, MenuController.Toggle, false)
+	-- HUD buttons (UI/HudButtons row): MENU, and QUESTS / STORE with a red count when something is waiting
+	openButton = HudButtons.add("MenuButton", 1, "menu", "MENU", "Menu", MenuController.Toggle, true) :: any
+	hudQuests = HudButtons.add("QuestsButton", 3, "checkbox", "QUESTS", nil, function()
+		MenuController.Show("Quests")
+	end, true)
+	hudStore = HudButtons.add("StoreButton", 4, "bag", "STORE", nil, function()
+		MenuController.Show("Store")
+	end, false)
 
 	-- Backdrop (covers the world: the menu is a place, not a popup)
 	root = Kit.make("Frame", { Name = "Menu", Parent = gui, Visible = false, Size = UDim2.fromScale(1, 1),
@@ -841,6 +841,11 @@ function MenuController.Start()
 		end
 	end)
 	ProfileController.Changed:Connect(MenuController.Refresh)
+	ProfileController.Changed:Connect(function(p)
+		local c = counts(p)
+		HudButtons.badge(hudQuests, c.Quests or 0)
+		HudButtons.badge(hudStore, c.Store or 0)
+	end)
 	-- Pass ownership arrives as attributes: refresh the open page when one changes.
 	player.AttributeChanged:Connect(function(name)
 		if string.sub(name, 1, 5) == "Pass_" then

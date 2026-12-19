@@ -20,6 +20,7 @@ local Theme = require(UI.Theme)
 local Kit = require(UI.Kit)
 local Sound = require(UI.Sound)
 local CarStage = require(UI.CarStage)
+local HudButtons = require(UI.HudButtons)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleInputController = require(script.Parent.VehicleInputController)
 
@@ -217,24 +218,9 @@ end
 function CarPickerController.Start()
 	gui = Kit.make("ScreenGui", { Name = "SurgeCarPicker", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 9,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") }) :: ScreenGui
-	-- the CAR button sits beside MENU (PC) or under it (phone); MenuController uses the same numbers
-	local inset = GuiService:GetGuiInset()
-	local b
-	if PHONE then
-		b = Kit.button("", "card", { Parent = gui, Position = UDim2.fromOffset(16, inset.Y + 10 + 161 + 10 + 46 + 8), Size = UDim2.fromOffset(46, 46),
-			BackgroundColor3 = Theme.Graphite, BackgroundTransparency = 0.15 })
-		Kit.corner(14).Parent = b
-		Kit.icon("car", 24, Theme.OffWhite, { Parent = b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	else
-		b = Kit.button("", "card", { Parent = gui, Position = UDim2.fromOffset(16 + 96 + 8, inset.Y + 10), Size = UDim2.fromOffset(104, 38),
-			BackgroundColor3 = Theme.Graphite, BackgroundTransparency = 0.08 })
-		Kit.icon("car", 20, Theme.OffWhite, { Parent = b, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0) })
-		Kit.label("CAR", 15, { Parent = b, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(0, 34, 1, 0), FontFace = Theme.Display,
-			TextWrapped = false })
-		Kit.keycap("CallCar", { Parent = b, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0) })
-	end
+	-- the CAR button lives in the HUD row next to MENU (UI/HudButtons)
+	local b = HudButtons.add("CarButton", 2, "car", "CAR", "CallCar", CarPickerController.Toggle, true) :: TextButton
 	CarPickerController.Button = b
-	Kit.click(b, CarPickerController.Toggle, false)
 	VehicleInputController.CallCar:Connect(CarPickerController.Toggle)
 	-- the menu covers the world: hide the CAR button with it (MenuController starts after this one)
 	task.spawn(function()

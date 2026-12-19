@@ -86,11 +86,6 @@ local function othersOff()
 		hideOther(g)
 	end
 	guiConn = player.PlayerGui.ChildAdded:Connect(hideOther)
-	local menuGui = player.PlayerGui:FindFirstChild("SurgeMenu")
-	local button = menuGui and menuGui:FindFirstChild("MenuButton")
-	if button then
-		button.Visible = false
-	end
 end
 
 local function othersOn()
@@ -104,12 +99,6 @@ local function othersOn()
 		end
 	end
 	table.clear(switched)
-	local menuGui = player.PlayerGui:FindFirstChild("SurgeMenu")
-	local menu = menuGui and menuGui:FindFirstChild("Menu")
-	local button = menuGui and menuGui:FindFirstChild("MenuButton")
-	if button and not (menu and menu.Visible) then
-		button.Visible = true
-	end
 end
 
 -- ── The parked car ───────────────────────────────────────────────────────────
@@ -391,10 +380,6 @@ local function build()
 			m:GetPropertyChangedSignal("Visible"):Connect(function()
 				if HomeController.Active then
 					content.Visible = not m.Visible
-					local button = menuGui:FindFirstChild("MenuButton")
-					if button then
-						button.Visible = false
-					end
 					if not m.Visible then
 						paintInfo()
 						-- a car bought or chosen in the Garage takes the pad

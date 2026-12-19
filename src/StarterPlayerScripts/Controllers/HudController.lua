@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Workspace = game:GetService("Workspace")
@@ -21,6 +22,8 @@ local DistrictConfig = require(ReplicatedStorage.Config.DistrictConfig)
 local UI = script.Parent.Parent.UI
 local Theme = require(UI.Theme)
 local Kit = require(UI.Kit)
+local Sound = require(UI.Sound)
+local HudButtons = require(UI.HudButtons)
 local Minimap = require(UI.Minimap)
 local Speedometer = require(UI.Speedometer)
 local VehicleInputController = require(script.Parent.VehicleInputController)
@@ -88,8 +91,8 @@ end
 local function turnCard(gui: ScreenGui, minimap)
 	local card = Kit.make("Frame", { Name = "TurnCard", Parent = gui, BackgroundColor3 = Theme.Card, BackgroundTransparency = 0.1,
 		Size = UDim2.fromOffset(0, 56), AutomaticSize = Enum.AutomaticSize.X, Visible = false }, { Kit.corner(14), Kit.padding(0, 18, 0, 12) })
-	if PHONE then -- right of the minimap (161 px wide on phone)
-		card.Position = UDim2.fromOffset(16 + 161 + 10, GuiService:GetGuiInset().Y + 10)
+	if PHONE then -- right of the minimap
+		card.Position = UDim2.fromOffset(16 + HudButtons.MinimapPhone + 10, GuiService:GetGuiInset().Y + 10)
 	else -- above the minimap
 		card.AnchorPoint = Vector2.new(0, 1)
 		card.Position = UDim2.new(0, 32, 1, -32 - minimap.Root.Size.Y.Offset - 12)
@@ -191,7 +194,11 @@ function HudController.Start()
 		-- the menu button sits under the map (MenuController uses the same numbers)
 		minimap.Root.AnchorPoint = Vector2.new(0, 0)
 		minimap.Root.Position = UDim2.fromOffset(16, GuiService:GetGuiInset().Y + 10)
-		Kit.make("UIScale", { Parent = minimap.Root, Scale = 0.7 })
+		-- about a quarter of the screen height: big enough to read a turn, small enough to keep the road in view
+		local px = math.clamp(Workspace.CurrentCamera.ViewportSize.Y * 0.24, 88, 150)
+		Kit.make("UIScale", { Parent = minimap.Root, Scale = px / minimap.Root.Size.X.Offset })
+		HudButtons.MinimapPhone = px
+		HudButtons.Place()
 		speedo.Root.AnchorPoint = Vector2.new(0.5, 1)
 		speedo.Root.Position = UDim2.new(0.5, 0, 1, -6)
 		Kit.make("UIScale", { Parent = speedo.Root, Scale = 0.75 })
@@ -218,18 +225,72 @@ function HudController.Start()
 	local watchDistrict = districtWatcher(gui)
 	local updateTurn = turnCard(gui, minimap)
 
+	-- the big map: tap the minimap (or G) for the whole city, north up; tap again (or G / Esc) to close
+	local bigHolder = Kit.make("CanvasGroup", { Name = "BigMap", Parent = gui, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("08090B"),
+		BackgroundTransparency = 0.35, GroupTransparency = 1, Visible = false, ZIndex = 20 }) :: CanvasGroup
+	local vp = Workspace.CurrentCamera.ViewportSize
+	local bigMap = Minimap.new(bigHolder, math.floor(math.min(vp.X, vp.Y) * 0.82), true)
+	bigMap.ZoomMode = "Far"
+	bigMap.Root.AnchorPoint = Vector2.new(0.5, 0.5)
+	bigMap.Root.Position = UDim2.fromScale(0.5, 0.5)
+	local bigScale = Kit.make("UIScale", { Parent = bigMap.Root, Scale = 0.9 }) :: UIScale
+	local closeTap = Kit.make("TextButton", { Parent = bigHolder, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30 })
+	local bigOpen = false
+	local function setBig(open: boolean)
+		if open == bigOpen then
+			return
+		end
+		bigOpen = open
+		Sound.play(if open then "Open" else "Tab")
+		local info = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		if open then
+			bigHolder.Visible = true
+			bigScale.Scale = 0.9
+			TweenService:Create(bigScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		local t = TweenService:Create(bigHolder, info, { GroupTransparency = if open then 0 else 1 })
+		t.Completed:Once(function()
+			bigHolder.Visible = bigOpen
+		end)
+		t:Play()
+	end
+	closeTap.Activated:Connect(function()
+		setBig(false)
+	end)
+	local openTap = Kit.make("TextButton", { Name = "Open", Parent = minimap.Root, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 9 })
+	openTap.Activated:Connect(function()
+		setBig(true)
+	end)
+	if not PHONE then
+		Kit.keycap("G", { Parent = minimap.Root, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), ZIndex = 9 })
+	end
+	ContextActionService:BindAction("SR_BigMap", function(_, state, input)
+		if state == Enum.UserInputState.Begin then
+			if input.KeyCode == Enum.KeyCode.G then
+				setBig(not bigOpen)
+			elseif bigOpen then
+				setBig(false)
+				return Enum.ContextActionResult.Sink
+			end
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.G, Enum.KeyCode.Escape)
+
 	task.spawn(function()
 		while not GPSController.Graph do
 			task.wait(0.2)
 		end
 		minimap:DrawRoads(GPSController.Graph)
+		bigMap:DrawRoads(GPSController.Graph)
 		local shapes = ReplicatedStorage:WaitForChild("MapShapes", 10) -- published just before the graph
 		if shapes then
 			minimap:DrawShapes(shapes)
+			bigMap:DrawShapes(shapes)
 		end
 	end)
 	GPSController.RouteChanged:Connect(function(points)
 		minimap:SetRoute(points)
+		bigMap:SetRoute(points)
 	end)
 	-- in first person the cockpit's own gauges take over
 	local function showSpeedo()
@@ -261,6 +322,9 @@ function HudController.Start()
 		local live = ReplicatedStorage:FindFirstChild("LiveOps")
 		local surgeCenter = live and live:GetAttribute("SurgeDistrict") ~= "" and live:GetAttribute("SurgeCenter") or nil
 		minimap:Update(dt, pos, MathUtil.FlatUnit(look), speed01, if st.Active then st.Destination else nil, surgeCenter)
+		if bigOpen then
+			bigMap:Update(dt, pos, MathUtil.FlatUnit(look), 0, if st.Active then st.Destination else nil, surgeCenter)
+		end
 		watchDistrict(pos)
 		updateTurn()
 	end)
