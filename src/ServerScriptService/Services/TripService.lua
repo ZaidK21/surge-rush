@@ -673,7 +673,8 @@ function finish(player: Player, st, trip, car: Model)
 	local tuned = Economy.TunedStats(vehicleId, profile.Cars[vehicleId])
 	local etaFraction = math.floor((trip.HoldStart - trip.BoardedAt) / trip.EtaSeconds * 1000 + 0.5) / 1000
 	local onTime = etaFraction <= T.EtaGraceFactor
-	local stars = TripMath.Stars(trip.Crashes, etaFraction, p.RatingStrictness, tuned.RatingLeniency)
+	local toughness = 100 / math.max(tuned.Durability or 100, 1) -- Toughness: tougher cars shrug off bumps
+	local stars = TripMath.Stars(trip.Crashes * toughness, etaFraction, p.RatingStrictness, tuned.RatingLeniency)
 	local surge = trip.SurgeAtStart or surgeAt(trip.Dropoff.District)
 	local rushHour = LiveOpsService.RushHour()
 	local mult = Economy.FareMultiplier({
@@ -776,7 +777,7 @@ local function hitSomething(car: Model, dir: Vector3): boolean
 	local along = math.abs(dir:Dot(right)) * size.X / 2 + math.abs(dir:Dot(look)) * size.Z / 2
 	local side = Vector3.yAxis:Cross(dir)
 	local across = math.abs(side:Dot(right)) * size.X / 2 + math.abs(side:Dot(look)) * size.Z / 2
-	local params = rayParams({ car, Workspace.Terrain }) -- other cars DO count
+	local params = rayParams({ car, Workspace.Terrain, Workspace:FindFirstChild("Vehicles") or car }) -- player cars are ghosts to each other; police and the world count
 	local reach = along + R.CrashProbeStuds
 	for _, h in { -size.Y / 2 + 1.5, 0 } do
 		for _, s in { -0.8, 0, 0.8 } do

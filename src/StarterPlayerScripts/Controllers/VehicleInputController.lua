@@ -192,6 +192,25 @@ local function enter(car: Model, seat: VehicleSeat)
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.R, Enum.KeyCode.DPadDown)
 
+	-- Touch players have no R key: a reset button shows only when the car is stuck or tipped.
+	local resetGui: ScreenGui? = nil
+	local resetBtn: TextButton? = nil
+	if UserInputService.TouchEnabled then
+		resetGui = Kit.make("ScreenGui", { Name = "SR_ResetPad", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5,
+			Parent = player:WaitForChild("PlayerGui") }) :: ScreenGui
+		local b = Kit.make("TextButton", { Name = "Reset", Parent = resetGui, Text = "↻", AutoButtonColor = false, Active = true,
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 24, 0.5, 0), Size = UDim2.fromOffset(64, 64), Visible = false,
+			FontFace = Theme.Bold, TextSize = 30, TextColor3 = Theme.OffWhite, BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2 },
+			{ Kit.make("UICorner", { CornerRadius = UDim.new(1, 0) }) }) :: TextButton
+		Kit.stroke(b, Theme.Line2T)
+		b.Activated:Connect(function()
+			chassis:ResetUpright()
+			b.Visible = false
+		end)
+		resetBtn = b
+		table.insert(connections, { Disconnect = function() (resetGui :: ScreenGui):Destroy() end } :: any)
+	end
+	local stuckFor, streamAt = 0, 0
 	table.insert(connections, RunService.PreSimulation:Connect(function(dt)
 		if not car.Parent then
 			leave()
@@ -208,6 +227,24 @@ local function enter(car: Model, seat: VehicleSeat)
 			chassis:Step(dt, on("Gas") - on("Brake"), on("Right") - on("Left"))
 		else
 			chassis:Step(dt, seat.ThrottleFloat, seat.SteerFloat)
+		end
+		local body = car.PrimaryPart
+		if body then
+			local speed = body.AssemblyLinearVelocity.Magnitude
+			if resetBtn then
+				-- stuck = pressing gas and going nowhere for 2 s; tipped = leaning past ~35 degrees
+				stuckFor = if speed < 3 and math.abs(chassis.Throttle) > 0.05 then stuckFor + dt else 0
+				resetBtn.Visible = speed < 8 and (stuckFor > 2 or body.CFrame.UpVector.Y < 0.82)
+			end
+			-- flat out, ask for the road ahead before the car gets there (StreamingEnabled)
+			streamAt -= dt
+			if speed > 80 and streamAt <= 0 then
+				streamAt = 0.5
+				local ahead = body.Position + body.AssemblyLinearVelocity * 2
+				task.spawn(function()
+					pcall(player.RequestStreamAroundAsync, player, ahead, 2)
+				end)
+			end
 		end
 	end))
 	table.insert(connections, RunService.RenderStepped:Connect(function(dt)

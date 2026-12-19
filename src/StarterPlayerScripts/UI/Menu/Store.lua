@@ -13,7 +13,7 @@ local Theme = require(script.Parent.Parent.Theme)
 local Kit = require(script.Parent.Parent.Kit)
 
 local SECTIONS = {
-	{ Title = "Game passes", Kind = "Pass", Keys = { "VIP", "PaintStudio", "CarRadio", "GaragePlus" } },
+	{ Title = "Game passes", Kind = "Pass", Keys = { "VIP", "PaintStudio", "GaragePlus" } }, -- CarRadio: hidden until the radio and its tracks exist
 	{ Title = "Driver Pass", Kind = "Product", Keys = { "DriverPass_Premium", "DriverPass_Bundle", "DriverPass_Tier" } },
 	{ Title = "Cash", Kind = "Product", Cash = true, Keys = { "Cash_S", "Cash_M", "Cash_L", "Cash_XL", "Cash_XXL" } },
 	{ Title = "Style", Kind = "Product", Keys = { "Underglow_amber", "Underglow_ice", "Underglow_magenta", "Underglow_lime", "Horn_tune" } },

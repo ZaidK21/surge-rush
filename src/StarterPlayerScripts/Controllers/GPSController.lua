@@ -377,7 +377,7 @@ local function tick()
 	end
 
 	-- soft chime once per turn as it comes close
-	if turnPoint and turnDist < CHIME_RANGE and turnPoint ~= chimedFor then
+	if turnPoint and turnDist < math.max(CHIME_RANGE, speed * 2.2) and turnPoint ~= chimedFor then -- ~2.2 s of warning, even flat out
 		chimedFor = turnPoint
 		Sound.play("Chime") -- UI/Sound skips it when Settings > GPS chime is off
 	end

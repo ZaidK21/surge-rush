@@ -138,6 +138,9 @@ local function decor(p: BasePart)
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
+	if p.Size.Magnitude < 7 then
+		p.CastShadow = false -- small trim: a shadow nobody sees still costs phones
+	end
 	return p
 end
 
@@ -3407,6 +3410,12 @@ function MapBuilder.Build()
 		roundaboutGraph(id)
 	end
 	buildDistrictAnchors(map)
+	-- shadows that cost phones and show nothing: paint on the road, and sheet-thin trim
+	for _, p in map:GetDescendants() do
+		if p:IsA("BasePart") and p.CastShadow and (p:IsDescendantOf(folders.Markings) or math.min(p.Size.X, p.Size.Y, p.Size.Z) < 0.3) then
+			p.CastShadow = false
+		end
+	end
 	map.Parent = Workspace
 	CityDressing.Coins() -- raycasts: needs the map in Workspace
 	checkGraph()

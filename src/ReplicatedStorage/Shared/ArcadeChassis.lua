@@ -80,6 +80,7 @@ function ArcadeChassis.new(car: Model, ignore: { Instance })
 	self.Params.FilterType = Enum.RaycastFilterType.Exclude
 	self.Params.FilterDescendantsInstances = ignore
 	self.Params.IgnoreWater = true
+	self.Params.CollisionGroup = body.CollisionGroup -- player cars ghost each other: never drive on one
 
 	self.Steer = 0
 	self.Throttle = 0

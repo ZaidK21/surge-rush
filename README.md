@@ -411,3 +411,17 @@ south-west, Downtown east, Airport north and Coast south of the ring. To add a m
 `tools/make_credits.py` (a CC BY model needs its Poly Pizza name as `credit_name`). A model that keeps its own
 textures goes in `textured.json` (with its credit, copied from the download's LICENCE.json) and is converted with
 `convert_textured.py <Name>`.
+
+## Audit wave 1 (Dec 2026)
+
+| Where | What changed |
+|---|---|
+| VehicleService | player cars, and whoever sits in one, are collision group `PlayerCars`: they pass through each other (no ramming, no blocked pickups) and still hit the world, traffic and police |
+| TripService | crash check ignores `Workspace.Vehicles`; crashes are weighted by Toughness (`100 / Durability`), so the stat and Armor tuning finally do something |
+| ArcadeChassis | wheel rays use the body's collision group, so another player's car is never ground |
+| VehicleInputController | touch players get a reset button (↻) when the car is tipped (>35°) or stuck (gas held, not moving, 2 s); above 80 studs/s the client asks to stream the road 2 s ahead |
+| GPSController | the turn chime sounds ~2.2 s ahead (`max(80, speed × 2.2)` studs), not a fixed 80 |
+| default.project.json | `StreamingIntegrityMode = MinimumRadiusPause`, `StreamingMinRadius = 256` |
+| MapBuilder | road markings, sheet-thin trim (<0.3) and small decor (<7) cast no shadow: 23,217 → 19,451 shadow casters |
+| Store | Car Radio pass hidden until the radio and its tracks exist (do not create its pass ID before then) |
+

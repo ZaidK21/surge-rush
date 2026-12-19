@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -44,11 +45,28 @@ local function uprightAt(pos: Vector3, look: Vector3): CFrame
 	return CFrame.lookAt(pos, pos + flat)
 end
 
+-- Player cars (and whoever sits in one) pass through each other: no ramming, no blocked pickups.
+-- They still hit the world, traffic and police.
+local CAR_GROUP = "PlayerCars"
+local seatedChar: { [Player]: Model } = {}
+local function setGroup(root: Instance, group: string)
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = group
+		end
+	end
+end
+
 function VehicleService.GetCar(player: Player): Model?
 	return cars[player]
 end
 
 function VehicleService.Despawn(player: Player)
+	local char = seatedChar[player]
+	if char then -- the seat goes with the car, so its Occupant event may never fire
+		seatedChar[player] = nil
+		setGroup(char, "Default")
+	end
 	local car = cars[player]
 	cars[player] = nil
 	guard[player] = nil
@@ -131,6 +149,12 @@ function VehicleService.Spawn(player: Player, vehicleId: string, at: CFrame?)
 	end
 	VehicleService.Despawn(player)
 	applyStyle(player, car)
+	setGroup(car, CAR_GROUP)
+	car.DescendantAdded:Connect(function(d) -- restyles add parts (underglow, plates)
+		if d:IsA("BasePart") then
+			d.CollisionGroup = CAR_GROUP
+		end
+	end)
 	car:PivotTo(cf)
 	car.Parent = vehiclesFolder
 	local body = car.PrimaryPart
@@ -161,6 +185,13 @@ function VehicleService.Spawn(player: Player, vehicleId: string, at: CFrame?)
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		local occ = seat.Occupant
 		prompt.Enabled = occ == nil
+		if occ and occ.Parent then
+			setGroup(occ.Parent, CAR_GROUP) -- a driver's body is a ghost to other cars too
+			seatedChar[player] = occ.Parent
+		elseif seatedChar[player] then
+			setGroup(seatedChar[player], "Default")
+			seatedChar[player] = nil
+		end
 		if occ and occ.Parent ~= player.Character then
 			local weld = seat:FindFirstChild("SeatWeld")
 			if weld then
@@ -221,6 +252,8 @@ local function checkCar(player: Player, car: Model, st)
 end
 
 function VehicleService.Start()
+	PhysicsService:RegisterCollisionGroup(CAR_GROUP)
+	PhysicsService:CollisionGroupSetCollidable(CAR_GROUP, CAR_GROUP, false)
 	vehiclesFolder = Instance.new("Folder")
 	vehiclesFolder.Name = "Vehicles"
 	vehiclesFolder.Parent = Workspace

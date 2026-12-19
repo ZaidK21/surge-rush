@@ -220,4 +220,5 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    a drift needs a held slide (~2 s with countersteer), a handbrake spin-out pays nothing.
    Still to feel in Studio: landings off the big kicker (80+ studs/s down onto flat apron), near misses, coin spin.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
-   the game logo.
+   the game logo. Audit wave 1 (README "Audit wave 1") is in; still to do by hand: measure FPS/RAM on a phone
+   (Device Emulator + F9 + MicroProfiler, Vireo P flat out with 0.5 s replication lag) and a 3-5 person playtest.
