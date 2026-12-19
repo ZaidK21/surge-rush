@@ -1,8 +1,8 @@
 --!strict
 -- PedestrianController (ModuleScript) — StarterPlayerScripts/Controllers
 -- People in the streets, on this client only (nothing to sync, nothing for the server to run):
---   * walkers round the pavement loops of the grid blocks near the camera (Map.Props attributes
---     "Walk_<i>_<j>", set by MapBuilder), sent to another nearby block when theirs falls behind
+--   * walkers on the pavements of the streets near the camera (ReplicatedStorage.RoadGraph nodes
+--     with the Walk attribute), crossing at the junctions, sent somewhere nearer when left behind
 --   * people sitting on benches and bus-shelter seats (tag SR_Bench) and shopping at the night
 --     market's stalls (tag SR_Stall), about half of the places taken, the same ones every time
 -- The people are real Roblox avatars cloned from ReplicatedStorage.AvatarPool (AvatarService:
@@ -26,14 +26,15 @@ local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 local WALKERS = if PHONE then 18 else 40
 local SITTERS = if PHONE then 8 else 18
 local SAVER_SHARE = 0.45 -- "Saver" graphics: this share of the figures (the rest stay hidden)
-local NEAR = 520 -- blocks a walker may be sent to (studs from the camera)
-local FAR = 760 -- a walker whose block is further than this is sent somewhere nearer
+local NEAR = 520 -- streets a walker may be sent to (studs from the camera)
+local FAR = 760 -- a walker further than this is sent somewhere nearer
 local SEAT_RANGE = 300
 local WALK_Y = 0.9
 local HIDDEN = CFrame.new(0, -500, 0)
 
 type Figure = { Root: BasePart?, Joints: { [string]: Motor6D }, Ground: number, HipY: number }
-type Walker = Figure & { Block: Vector3?, S: number, Dir: number, Speed: number, Phase: number }
+type Walker = Figure & { Pos: Vector3?, Path: { Vector3 }, At: string, Prev: string?, Side: number, Speed: number, Phase: number }
+type Node = { Pos: Vector3, Width: number, Links: { string } }
 
 local JOINTS = { "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftShoulder", "RightShoulder" }
 local FRIEND_SHARE = 0.35
@@ -104,17 +105,26 @@ local function pose(f: Figure, swing: number, legs: number)
 	set("RightShoulder", swing * 0.8)
 end
 
--- Walk loops of the grid blocks, from the map's attributes (none until the map has replicated).
-local function blocks(): { Vector3 }
-	local map = Workspace:FindFirstChild("Map")
-	local props = map and map:FindFirstChild("Props")
-	local out = {}
-	if props then
-		for name, v in props:GetAttributes() do
-			if string.sub(name, 1, 5) == "Walk_" and typeof(v) == "Vector3" then
-				table.insert(out, v)
+-- The streets with pavements, from the road graph (nil until it has replicated; it never changes).
+local function readGraph(): { [string]: Node }?
+	local folder = ReplicatedStorage:FindFirstChild("RoadGraph")
+	if not folder or not folder:GetAttribute("Ready") then
+		return nil
+	end
+	local out: { [string]: Node } = {}
+	for _, v in folder:GetChildren() do
+		if v:IsA("Vector3Value") and v:GetAttribute("Walk") then
+			out[v.Name] = { Pos = v.Value, Width = (v:GetAttribute("Width") :: number?) or 28, Links = string.split((v:GetAttribute("Links") :: string?) or "", ",") }
+		end
+	end
+	for _, n in out do -- keep only links to other walkable nodes
+		local keep = {}
+		for _, l in n.Links do
+			if out[l] then
+				table.insert(keep, l)
 			end
 		end
+		n.Links = keep
 	end
 	return out
 end
@@ -136,7 +146,8 @@ function PedestrianController.Start()
 	local walkers: { Walker } = {}
 	for _ = 1, WALKERS do
 		local f = figure() :: Walker
-		f.S, f.Dir, f.Speed, f.Phase = 0, if rng:NextNumber() < 0.5 then 1 else -1, rng:NextNumber(4, 6.5), rng:NextNumber(0, 6)
+		f.Pos, f.Path, f.At, f.Side = nil, {}, "", if rng:NextNumber() < 0.5 then 1 else -1
+		f.Speed, f.Phase = rng:NextNumber(4, 6.5), rng:NextNumber(0, 6)
 		table.insert(walkers, f)
 	end
 	local sitters: { Figure } = {}
@@ -146,24 +157,43 @@ function PedestrianController.Start()
 	local seats: { CFrame } = {} -- where the sitters are, refreshed every couple of seconds
 	local seatLegs: { number } = {}
 
-	local loops: { Vector3 } = {}
+	local graph: { [string]: Node }? = nil
 	local nextCheck = 0
 	local parts: { BasePart } = {}
 	local frames: { CFrame } = {}
 
-	local function reassign(w: Walker, cam: Vector3)
-		local near = {}
-		for _, c in loops do
-			if (flat(c) - flat(cam)).Magnitude < NEAR then
-				table.insert(near, c)
-			end
-		end
-		if #near == 0 then
-			w.Block = nil
+	-- Queue the pavement leg from w.At to the next street node.
+	local function plan(w: Walker, g: { [string]: Node })
+		local here = g[w.At]
+		local nextId = here and Pedestrians.NextNode(here.Links, w.Prev, rng:NextNumber())
+		local there = nextId and g[nextId]
+		if not here or not nextId or not there then
+			w.Pos = nil
 			return
 		end
-		w.Block = near[rng:NextInteger(1, #near)]
-		w.S = rng:NextNumber(0, Pedestrians.LENGTH)
+		local s, e = Pedestrians.Leg(here.Pos, there.Pos, math.min(here.Width, there.Width), here.Width, there.Width, w.Side)
+		w.Path = { s, e }
+		w.Prev, w.At = w.At, nextId
+	end
+
+	local function reassign(w: Walker, cam: Vector3)
+		local near = {}
+		for id, n in graph or {} do
+			if #n.Links > 0 and (flat(n.Pos) - flat(cam)).Magnitude < NEAR then
+				table.insert(near, id)
+			end
+		end
+		if #near == 0 or not graph then
+			w.Pos = nil
+			return
+		end
+		w.At, w.Prev = near[rng:NextInteger(1, #near)], nil
+		plan(w, graph)
+		local s, e = w.Path[1], w.Path[2]
+		if s and e then -- start part-way along the first leg
+			w.Pos = s:Lerp(e, rng:NextNumber(0, 0.9))
+			w.Path = { e }
+		end
 	end
 
 	local function refreshSeats(cam: Vector3)
@@ -212,12 +242,12 @@ function PedestrianController.Start()
 		local now = os.clock()
 		if now >= nextCheck then
 			nextCheck = now + 1.5
-			loops = blocks()
+			graph = graph or readGraph()
 			local active = if SettingsController.Saver() then math.ceil(WALKERS * SAVER_SHARE) else WALKERS
 			for i, w in walkers do
 				if i > active then
-					w.Block = nil -- hidden
-				elseif not w.Block or (flat(w.Block) - flat(cam)).Magnitude > FAR then
+					w.Pos = nil -- hidden
+				elseif not w.Pos or (flat(w.Pos :: Vector3) - flat(cam)).Magnitude > FAR then
 					reassign(w, cam)
 				end
 			end
@@ -240,12 +270,22 @@ function PedestrianController.Start()
 			end
 		end
 		for _, w in walkers do
-			local block = w.Block
-			if block then
-				w.S += w.Dir * w.Speed * math.min(dt, 0.1)
-				local off, dir = Pedestrians.LoopPoint(w.S)
-				local pos = Vector3.new(block.X + off.X, WALK_Y, block.Z + off.Z)
-				local heading = dir * w.Dir
+			if w.Pos and graph and not w.Path[1] then
+				plan(w, graph)
+			end
+			local at, target = w.Pos, w.Path[1]
+			if at and target then
+				local to = flat(target) - flat(at)
+				local stepLen = w.Speed * math.min(dt, 0.1)
+				local heading = if to.Magnitude > 0.01 then to.Unit else Vector3.zAxis
+				if to.Magnitude <= stepLen then
+					at = target
+					table.remove(w.Path, 1)
+				else
+					at += heading * stepLen
+				end
+				w.Pos = at
+				local pos = Vector3.new(at.X, WALK_Y, at.Z)
 				local step = now * w.Speed * 1.1 + w.Phase
 				put(w, CFrame.lookAt(pos, pos + heading), 0.12 * math.abs(math.cos(step)))
 				pose(w, 0.55 * math.sin(step), 0)

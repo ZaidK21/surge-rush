@@ -23,10 +23,10 @@ DistrictConfig.Districts = {
 	{ Id = "expressway",  DisplayName = "Expressway Ring", UnlockRank = 1, Description = "Elevated highway linking every district." },
 	{ Id = "neon_market", DisplayName = "Neon Market",     UnlockRank = 2, PassengerBias = { mystery_tipper = 2 }, Description = "Dense signage, tight streets, busy nights." },
 	{ Id = "airport",     DisplayName = "Airport",         UnlockRank = 3, PassengerBias = { airport_rush = 4 }, Description = "Terminal loop. Airport Rush orders." },
-	{ Id = "garden",      DisplayName = "Garden District", UnlockRank = 4, ComingSoon = true, Description = "Park, lake, red bridges, cherry trees." },
+	{ Id = "garden",      DisplayName = "Garden District", UnlockRank = 4, Description = "City Park, the pond and leafy villa streets." },
 	{ Id = "coast",       DisplayName = "Coast",           UnlockRank = 5, PassengerBias = { vip = 1.5 }, Description = "Beach resorts, palm promenade, pier." },
-	{ Id = "highlands",   DisplayName = "Highlands",       UnlockRank = 6, ComingSoon = true, Description = "Rolling hills, long fast mountain roads." },
-	{ Id = "harbor",      DisplayName = "Harbor Docks",    UnlockRank = 7, ComingSoon = true, CriminalChanceMultiplier = 2.0, Description = "Shipping yards. Getaway hotspot." },
+	{ Id = "highlands",   DisplayName = "Highlands",       UnlockRank = 6, Description = "Quiet villa lanes on the north side." },
+	{ Id = "harbor",      DisplayName = "Harbor Docks",    UnlockRank = 7, CriminalChanceMultiplier = 2.0, Description = "Shipping yards. Getaway hotspot." },
 	{ Id = "skyline",     DisplayName = "Skyline Heights", UnlockRank = 8, ComingSoon = true, PassengerBias = { vip = 3 }, Description = "Penthouses and hotels. Big tippers." },
 	{ Id = "summit",      DisplayName = "Summit Pass",     UnlockRank = 9, ComingSoon = true, Description = "Mountain-top expressway. Longest, best-paid runs." },
 } :: { District }

@@ -1,12 +1,13 @@
 --!nonstrict
 -- OrganicCity (ModuleScript) — ServerScriptService/Services/OrganicCity
--- The city inside the ring road: curving streets, every street lined with buildings on both
+-- The city inside the ring road: a straight street grid that bends round the park, the hills and
+-- the harbour (about a fifth of the city), every street lined with buildings on both
 -- sides, no empty lots and no road running behind a building. MapBuilder calls Build(ctx) after
 -- the ring road exists (it links to r_N, r_E, r_S, r_W and the corners).
 --
 -- How it is made:
---   1. A 13x13 lattice of junctions PITCH apart, pushed about by a smooth warp (two sine
---      octaves a side), so every street meanders and no two blocks are the same shape. Every
+--   1. A 13x13 lattice of junctions PITCH apart. Near the park, the hills and the harbour a smooth
+--      warp (two sine octaves a side, see bend) pushes it about so those streets meander. Every
 --      third line is a 4-lane avenue; the rest are 2-lane streets. A few street links are left
 --      out (larger, irregular blocks); the park and the stadium take merged blocks.
 --   2. Each link is a curve: 2 graph pieces (what GPS and traffic follow), drawn as 4 road
@@ -21,7 +22,6 @@
 -- Harbor works south-east, the Surge Hub north-east of the centre.
 
 local Workspace = game:GetService("Workspace")
-local CollectionService = game:GetService("CollectionService")
 
 local OrganicCity = {}
 
@@ -36,11 +36,26 @@ local CELL = 64
 local ctx
 local rng = Random.new(20261219)
 
--- ── Warp: the lattice bent into streets ───────────────────────────────────────
+-- ── Warp: straight grid, bent only round the park and hills and down by the harbour ──
+-- 0 = straight grid, 1 = fully bent; smooth over about a block so streets ease from one to the other.
+local function ramp(v: number, from: number, to: number): number
+	local t = math.clamp((v - from) / (to - from), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+local function bend(x: number, z: number): number
+	local bi, bj = x / PITCH, z / PITCH
+	local park = ramp(-bi, 1.5, 2.5) * ramp(-bj, 1.5, 2.5) -- north-west: City Park and the garden villas
+	local hills = ramp(-bj, 4.5, 5.5) -- the northern edge: Highlands
+	local harbour = ramp(bi, 1.5, 2.5) * ramp(bj, 2.5, 3.5) -- south-east: the harbour by the coast
+	return math.max(park, hills, harbour)
+end
+
 local function warp(x: number, z: number): Vector3
+	local w = bend(x, z)
 	local dx = 52 * math.sin(z / 170 + 1.3) + 24 * math.sin((x + z) / 120 + 0.4)
 	local dz = 52 * math.sin(x / 180 + 2.1) + 24 * math.sin((x - z) / 130 + 2.7)
-	return Vector3.new(x + dx, 0, z + dz)
+	return Vector3.new(x + dx * w, 0, z + dz * w)
 end
 
 local function isAvenue(k: number): boolean
@@ -335,8 +350,23 @@ local function drawLink(l)
 	ctx.addNode(l.A.Id, l.A.Pos, junctionSize(l.A)).Walk = true
 	ctx.addNode(l.B.Id, l.B.Pos, junctionSize(l.B)).Walk = true
 	ctx.addNode(midId, pts[3], half * 2).Walk = true
-	ctx.link(l.A.Id, midId)
-	ctx.link(midId, l.B.Id)
+	-- where the curve bends hard (where the bend fades in or out), the straight graph piece would leave
+	-- the road: put a node on the curve there too
+	local function via(from: string, to: string, p: Vector3, a: Vector3, b: Vector3, suffix: string)
+		local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+		local ap = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
+		local dev = math.abs(ab.Unit:Cross(ap).Y)
+		if dev > 2.5 then
+			local id = midId .. suffix
+			ctx.addNode(id, p, half * 2).Walk = true
+			ctx.link(from, id)
+			ctx.link(id, to)
+		else
+			ctx.link(from, to)
+		end
+	end
+	via(l.A.Id, midId, pts[2], pts[1], pts[3], "_a")
+	via(midId, l.B.Id, pts[4], pts[3], pts[5], "_b")
 	-- road pieces, trimmed at the junction discs
 	local trimA, trimB = junctionSize(l.A) / 2 - 2, junctionSize(l.B) / 2 - 2
 	local n = #pts
@@ -363,7 +393,12 @@ end
 
 local function drawJunction(n)
 	local size = junctionSize(n)
-	ctx.disc(n.Pos, size)
+	-- the arms' road pieces stop at size/2 - 2: the disc must reach their outer corners (the extra hides under the pavements)
+	local maxHalf = 0
+	for _, l in n.Links do
+		maxHalf = math.max(maxHalf, if l.Avenue then 2 * LANE else LANE)
+	end
+	ctx.disc(n.Pos, 2 * math.sqrt((size / 2 - 2) ^ 2 + maxHalf ^ 2) + 1)
 	addCorridor(n.Pos, n.Pos, size / 2 + CORRIDOR)
 	-- pavement corners between neighbouring arms
 	local arms = {}
@@ -463,7 +498,7 @@ local function tryPlace(f, name: string, u: number, palette: string, extraSetbac
 	local into = rightOf(dir) * f.Side -- from the road into the block
 	local front = Vector3.new(p.X, ctx.WALK_Y, p.Z) + into * (f.Half + SETBACK + (extraSetback or 0))
 	local mt = t.MassHi - t.MassLo
-	local mw, md = math.max(mt.X, 4), math.max(mt.Z, 4)
+	local mw = math.max(mt.X, 4)
 	local r = rect(front + into * (d / 2), dir, math.max(w, mw), d, 1.5)
 	if not free(r) then
 		return nil
@@ -578,8 +613,11 @@ local function placeHub()
 	local p, dir = pointAt(best.Pts, bestLen / 2)
 	local into = rightOf(dir) * best.Side
 	local kerb = Vector3.new(p.X, ctx.WALK_Y, p.Z) + into * best.Half
-	local r = rect(kerb + into * (SETBACK + 40), dir, 140, 80 + 2 * SETBACK, 0)
-	take(r)
+	-- MapBuilder.buildHub: forecourt 150 wide, the model's front 58 back from the kerb
+	local t = ctx.template("SurgeHub")
+	local w = if t then math.max(150, t.Hi.X - t.Lo.X) else 150
+	local depth = 58 + (if t then t.Hi.Z - t.Lo.Z else 80) + 4
+	take(rect(kerb + into * (depth / 2), dir, w + 8, depth, 0))
 	ctx.buildHub(CFrame.lookAt(kerb, kerb - into)) -- faces the street
 end
 

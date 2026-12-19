@@ -21,6 +21,7 @@ local function __proxy(name)
 			local real = __parents[name]
 			return setmetatable({ __real = real }, { __index = function(_, child)
 				if __src[child] then return { __inl = child } end
+				if child == "Parent" then return real and real.Parent end -- script.Parent.Parent
 				return real and real:FindFirstChild(child)
 			end })
 		elseif k == "Name" then

@@ -163,7 +163,12 @@ return function(t)
 
 	t.test("traffic: a 40 s headless run keeps every car moving on a road", function()
 		local sim = Traffic.Sim.new(graph, TrafficConfig, TrafficConfig.Count, Random.new(7))
-		local focus = graph.NodeList[1].Position
+		local focus = graph.NodeList[1].Position -- the camera: the node nearest the city centre (NodeList order is arbitrary)
+		for _, n in graph.NodeList do
+			if flat(n.Position).Magnitude < flat(focus).Magnitude then
+				focus = n.Position
+			end
+		end
 		local start = {}
 		local fair = true
 		for i = 1, 1200 do

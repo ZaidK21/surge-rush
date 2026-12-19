@@ -58,7 +58,7 @@ local TICK = 0.1
 local REMOTE_MIN_GAP = 0.25 -- seconds between accepted client requests per player
 local LANE_WIDTH = 14 -- MapBuilder lane width: stop spots sit in the kerb lane
 local KERB_OUT = 4.5 -- riders wait this far past the road edge, on the pavement
-local MIN_EDGE_STUDS = 140 -- road pieces shorter than this get no pickups (junction clutter)
+local MIN_EDGE_STUDS = 90 -- road pieces shorter than this get no pickups (junction clutter; organic links are ~110 per half)
 local MAX_ROAD_Y = 4 -- no pickups on elevated roads
 
 local rng = Random.new()
