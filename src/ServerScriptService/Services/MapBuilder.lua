@@ -3372,7 +3372,13 @@ function MapBuilder.Build()
 	local map = Instance.new("Folder")
 	map.Name = "Map"
 	for _, name in { "Roads", "Markings", "Blocks", "Buildings", "Props", "Hub" } do
-		local f = Instance.new("Folder")
+		-- the ground (roads, their paint, pavements and lots) is sent whole and kept: loose tiles that a client
+		-- had not streamed in left bare terrain grass where the streets are
+		local ground = name == "Roads" or name == "Markings" or name == "Blocks"
+		local f = Instance.new(if ground then "Model" else "Folder")
+		if ground then
+			(f :: Model).ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		end
 		f.Name = name
 		f.Parent = map
 		folders[name] = f
