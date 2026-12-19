@@ -527,6 +527,23 @@ function MenuController.Hide()
 	GuiService.SelectedObject = nil
 end
 
+-- The home screen's Settings and Credits buttons open these straight away.
+function MenuController.ShowSettings()
+	MenuController.Show()
+	if settings and not settings.open then
+		openSettings()
+	end
+end
+
+function MenuController.ShowCredits()
+	MenuController.Show()
+	if not creditsClose then
+		creditsClose = require(UI.Menu.Credits)(canvas, compact, function()
+			creditsClose = nil
+		end)
+	end
+end
+
 function MenuController.Toggle()
 	if root.Visible then
 		MenuController.Hide()

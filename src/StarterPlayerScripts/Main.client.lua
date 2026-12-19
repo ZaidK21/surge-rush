@@ -29,6 +29,7 @@ for _, name in {
 	"SettingsController",
 	"LiveOpsController",
 	"MenuController",
+	"HomeController",
 } do
 	local ok, err = pcall(function()
 		require(Controllers:WaitForChild(name)).Start()

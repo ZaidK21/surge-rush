@@ -11,7 +11,7 @@ local DEFINITIONS = {
 	-- Client -> Server (intent only)
 	RespondToOrder = "RemoteEvent", -- (orderId: string, accept: boolean)
 	CancelTrip = "RemoteEvent", -- () — before pickup: free; after pickup: the rider rates 1 star
-	SpawnVehicle = "RemoteEvent", -- (vehicleId: string)
+	SpawnVehicle = "RemoteEvent", -- (vehicleId: string, where: "Hub"?)
 	ClaimQuest = "RemoteEvent", -- (questId: string)
 	StartPromotionTrial = "RemoteEvent", -- ()
 	BuyVehicle = "RemoteEvent", -- (vehicleId) — dealership, server prices it

@@ -363,11 +363,18 @@ function VehicleService.Start()
 		lastSpawn[player] = nil
 	end)
 
-	Remotes.Get("SpawnVehicle").OnServerEvent:Connect(function(player, vehicleId)
+	-- where = "Hub": the home screen's PLAY (the car appears on the Hub pad where the home screen showed it);
+	-- not during a trip or a chase, so it can't be used to jump across the city with a rider
+	Remotes.Get("SpawnVehicle").OnServerEvent:Connect(function(player, vehicleId, where)
 		if typeof(vehicleId) ~= "string" then
 			return
 		end
-		VehicleService.Spawn(player, vehicleId, nil)
+		local at = nil
+		local free = player:GetAttribute("OnTrip") ~= true and (player:GetAttribute("Heat") or 0) == 0
+		if where == "Hub" and free and MapBuilder.HubPadCFrame then
+			at = MapBuilder.HubPadCFrame * CFrame.new(0, 3.5, 0)
+		end
+		VehicleService.Spawn(player, vehicleId, at)
 	end)
 
 	local kiosk = MapBuilder.HubKiosk
