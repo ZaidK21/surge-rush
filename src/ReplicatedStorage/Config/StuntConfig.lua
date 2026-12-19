@@ -25,7 +25,7 @@ StuntConfig.JumpTakeoff = 30 -- studs/s at take-off
 StuntConfig.DriftAngle = 18 -- degrees between where the car points and where it goes
 StuntConfig.DriftEnd = 8 -- the slide ends below this angle
 StuntConfig.DriftSpeed = 35 -- studs/s
-StuntConfig.DriftTime = 1.5 -- seconds of sliding
+StuntConfig.DriftTime = 2 -- seconds of sliding (the chassis holds a drift by itself, so it takes a while to count)
 StuntConfig.NearMissSpeed = 40 -- studs/s the server must see when a near miss is claimed
 StuntConfig.Teleport = 60 -- studs in one 0.1 s step: a respawn or a reset, not driving
 

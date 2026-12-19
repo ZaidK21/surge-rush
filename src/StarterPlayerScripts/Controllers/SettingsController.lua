@@ -93,6 +93,11 @@ function SettingsController.CityVolume(): number
 	return current.CitySounds or 0.7
 end
 
+-- 0..1 volume for engine, tyre and crash sounds (CarSoundController reads it)
+function SettingsController.CarVolume(): number
+	return current.CarSounds or 0.8
+end
+
 local function adopt(profile)
 	if type(profile) ~= "table" then
 		return

@@ -46,9 +46,9 @@ GameConfig.Tutorial = {
 GameConfig.Trip = {
 	PickupRadius = 18, -- studs
 	PickupMaxSpeed = 10, -- studs/s; must be at or below to board passenger
-	DropoffRadius = 16,
-	DropoffMaxSpeed = 1.5, -- "complete stop"
-	DropoffHoldSeconds = 1.5,
+	DropoffRadius = 20,
+	DropoffMaxSpeed = 8, -- a rolling stop is enough (the TooFast check still guards the payout)
+	DropoffHoldSeconds = 0.4,
 	-- Anti-cheat: a ride faster than the straight line at this multiple of the car's top speed is not paid
 	-- (a real route is longer and slower; a teleported or car-called ride is not).
 	MinTripSpeedFactor = 1.2,

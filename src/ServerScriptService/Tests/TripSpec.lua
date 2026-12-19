@@ -62,6 +62,33 @@ return function(t)
 		t.eq(TripMath.Tip(1000, 5, 0, { 0, 0 }, 0.3, rolls(0, 0.9)), 0, "getaway range is zero")
 	end)
 
+	t.test("moods: early, clean and stunt bonuses are shares of the fare", function()
+		local PC = require(ReplicatedStorage.Config.PassengerConfig)
+		local byId = {}
+		for _, m in PC.Moods do
+			byId[m.Id] = m
+		end
+		t.eq(TripMath.MoodBonus(nil, 1000, 0.5, 0, false), 0, "no mood, no stunt")
+		t.eq(TripMath.MoodBonus(nil, 1000, 0.5, 3, true), math.floor(1000 * PC.StuntTip), "any rider: stunt tip")
+		t.eq(TripMath.MoodBonus(byId.Rush, 1000, 0.6, 0, false), 200, "in a hurry: 40% early x 0.5")
+		t.eq(TripMath.MoodBonus(byId.Rush, 1000, 1.1, 0, false), 0, "in a hurry: late pays nothing extra")
+		t.eq(TripMath.MoodBonus(byId.Queasy, 1000, 1.1, 0, false), 200, "car-sick: clean ride")
+		t.eq(TripMath.MoodBonus(byId.Queasy, 1000, 0.5, 1, false), 0, "car-sick: one bump loses it")
+		t.eq(TripMath.MoodBonus(byId.Showoff, 1000, 1, 0, true), 300, "thrill seeker: bigger stunt tip")
+		t.eq(TripMath.MoodBonus(byId.Showoff, 1000, 1, 0, false), 0, "thrill seeker: no stunt, nothing")
+		local rng, seen, none = Random.new(3), {}, 0
+		for _ = 1, 2000 do
+			local m = TripMath.PickMood(rng)
+			if m then
+				seen[m.Id] = true
+			else
+				none += 1
+			end
+		end
+		t.ok(seen.Rush and seen.Queasy and seen.Showoff, "every mood comes up")
+		t.ok(math.abs(none / 2000 - (1 - PC.MoodChance)) < 0.05, "about MoodChance of rides have a mood")
+	end)
+
 	t.test("base EXP scales with passenger and rank", function()
 		t.eq(TripMath.BaseExp(1, 1.0), GameConfig.Progression.BaseTripExp)
 		t.eq(TripMath.BaseExp(3, 1.4), 55)
@@ -80,7 +107,8 @@ return function(t)
 	t.test("passenger choice respects rank, VIP weight and the criminal switch", function()
 		local rng = Random.new(7)
 		for _ = 1, 200 do
-			t.eq(TripMath.PickPassenger(1, nil, 1, 1, true, rng).Id, "standard", "rank 1 only meets commuters")
+			local id = TripMath.PickPassenger(1, nil, 1, 1, true, rng).Id
+			t.ok(id == "standard" or id == "mystery_tipper", "rank 1 meets commuters and mystery riders only, got " .. id)
 		end
 		local sawCriminal, sawVip = false, false
 		for _ = 1, 400 do

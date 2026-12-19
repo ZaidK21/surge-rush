@@ -79,15 +79,15 @@ return function(t)
 	t.test("stunts: a long slide is a drift, counted when it ends", function()
 		local side = Vector3.new(math.sin(math.rad(30)), 0, -math.cos(math.rad(30))) * 50 -- 30 deg off the nose
 		local straight, p = drive(3, Vector3.zero, Vector3.new(0, 0, -50), true)
-		local slide, p2 = drive(20, p, side, true) -- 2 s
+		local slide, p2 = drive(25, p, side, true) -- 2.5 s
 		local out = drive(3, p2, Vector3.new(0, 0, -50), true)
 		local seen = run(concat(straight, slide, out))
 		t.eq(#seen, 1, "one stunt")
 		t.eq(seen[1][1], "Drift", "a drift")
-		t.ok(seen[1][2] >= 1.9, "its length")
+		t.ok(seen[1][2] >= 2.4, "its length")
 		local short, p3 = drive(8, p, side, true) -- 0.8 s
 		t.eq(#run(concat(straight, short, drive(3, p3, Vector3.new(0, 0, -50), true))), 0, "a short slide pays nothing")
-		local slow, p4 = drive(20, p, side.Unit * 20, true)
+		local slow, p4 = drive(25, p, side.Unit * 20, true)
 		t.eq(#run(concat(straight, slow, drive(3, p4, Vector3.new(0, 0, -20), true))), 0, "a slow slide pays nothing")
 	end)
 

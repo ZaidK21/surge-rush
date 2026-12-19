@@ -124,6 +124,9 @@ function Phone:ShowOffer(offer, _keys, onAccept: () -> (), onDecline: () -> ())
 	if offer.Criminal then
 		Kit.label("The police will chase you.", 14, { Parent = body, LayoutOrder = 4, FontFace = Theme.Medium, TextColor3 = Theme.Red,
 			Size = UDim2.new(1, 0, 0, 20), TextWrapped = false })
+	elseif type(offer.Mood) == "table" then
+		Kit.label(`{offer.Mood.Label} · {offer.Mood.Line}`, 14, { Parent = body, LayoutOrder = 4, FontFace = Theme.SemiBold,
+			TextColor3 = Theme.OffWhite, Size = UDim2.new(1, 0, 0, 20), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	end
 
 	Kit.make("Frame", { Parent = body, LayoutOrder = 5, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 8) })

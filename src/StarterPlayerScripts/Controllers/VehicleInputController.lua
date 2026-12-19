@@ -36,6 +36,8 @@ local handbrake = false
 local pad: ScreenGui? = nil -- the touch buttons, while driving in "Buttons" mode
 local padConns = {}
 local held = {} -- button name -> the touch holding it
+local EXIT_HOLD = 0.6 -- seconds EXIT must be held while the car moves faster than EXIT_FREE_SPEED
+local EXIT_FREE_SPEED = 5
 
 local function playerControls()
 	local ok, controls = pcall(function()
@@ -75,8 +77,13 @@ local function setPad(on: boolean)
 	end
 	local gui = Kit.make("ScreenGui", { Name = "SR_DrivePad", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5,
 		Parent = player:WaitForChild("PlayerGui") }) :: ScreenGui
+	-- Sizes are for a ~400 px tall phone screen; smaller phones and tablets scale them.
+	local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 400)
+	local k = math.clamp(math.min(view.X, view.Y) / 400, 0.85, 1.3)
 	-- tap: runs once on press. Otherwise the button is "held" while a finger is on it.
 	local function circle(name: string, text: string, size: number, anchor: Vector2, pos: UDim2, light: boolean, tap: (() -> ())?)
+		size = math.floor(size * k + 0.5)
+		pos = UDim2.new(pos.X.Scale, math.floor(pos.X.Offset * k + 0.5), pos.Y.Scale, math.floor(pos.Y.Offset * k + 0.5))
 		local idle = if light then 0.08 else 0.35
 		local b = Kit.make("TextButton", { Name = name, Parent = gui, Text = text, AutoButtonColor = false, Active = true, AnchorPoint = anchor, Position = pos,
 			Size = UDim2.fromOffset(size, size), FontFace = Theme.Bold, TextSize = if utf8.len(text) == 1 then 30 elseif size < 70 then 13 else 16,
@@ -110,7 +117,8 @@ local function setPad(on: boolean)
 	circle("View", "VIEW", 60, Vector2.new(1, 1), UDim2.new(1, -40, 1, -166), false, function()
 		VehicleInputController.ToggleCamera:Fire()
 	end)
-	circle("Exit", "EXIT", 60, Vector2.new(1, 1), UDim2.new(1, -110, 1, -206), false, exitCar)
+	-- EXIT sits above VIEW, away from DRIFT, and needs a hold while moving (see PreSimulation)
+	circle("Exit", "EXIT", 60, Vector2.new(1, 1), UDim2.new(1, -40, 1, -242), false)
 	pad = gui
 end
 
@@ -210,7 +218,7 @@ local function enter(car: Model, seat: VehicleSeat)
 		resetBtn = b
 		table.insert(connections, { Disconnect = function() (resetGui :: ScreenGui):Destroy() end } :: any)
 	end
-	local stuckFor, streamAt = 0, 0
+	local stuckFor, streamAt, exitFor = 0, 0, 0
 	table.insert(connections, RunService.PreSimulation:Connect(function(dt)
 		if not car.Parent then
 			leave()
@@ -231,6 +239,25 @@ local function enter(car: Model, seat: VehicleSeat)
 		local body = car.PrimaryPart
 		if body then
 			local speed = body.AssemblyLinearVelocity.Magnitude
+			if pad then
+				-- EXIT: a tap when nearly stopped, a 0.6 s hold when moving
+				local exitBtn = pad:FindFirstChild("Exit") :: TextButton?
+				if held.Exit then
+					exitFor += dt
+					if speed <= EXIT_FREE_SPEED or exitFor >= EXIT_HOLD then
+						held.Exit = nil
+						exitFor = 0
+						exitCar()
+					elseif exitBtn then
+						exitBtn.Text = "HOLD"
+					end
+				else
+					exitFor = 0
+					if exitBtn and exitBtn.Text ~= "EXIT" then
+						exitBtn.Text = "EXIT"
+					end
+				end
+			end
 			if resetBtn then
 				-- stuck = pressing gas and going nowhere for 2 s; tipped = leaning past ~35 degrees
 				stuckFor = if speed < 3 and math.abs(chassis.Throttle) > 0.05 then stuckFor + dt else 0

@@ -19,7 +19,7 @@ local TutorialController = {}
 local TIPS = {
 	GetCar = "Get your car at the Surge Garage",
 	ToPickup = "Follow the arrows, then stop in the ring",
-	ToDropoff = "Drive them to the drop-off and stop in the ring",
+	ToDropoff = "Drive them to the drop-off and slow down in the ring",
 	Paid = "First fare earned. Spend it in the menu",
 }
 local PAID_SECONDS = 8

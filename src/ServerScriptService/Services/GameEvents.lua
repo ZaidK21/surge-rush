@@ -15,6 +15,7 @@
 -- CriminalEscaped(player)
 -- Busted(player) — caught on a getaway: the job ends with no fare (no other penalty)
 -- PursuitStarted(player, dropoff: Vector3) — a getaway crew boarded: PoliceService starts the chase
+-- Stunt(player, kind: string) — the server saw a stunt (paid or not: the bonus cooldown does not apply)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Signal = require(ReplicatedStorage.Shared.Signal)
@@ -25,4 +26,5 @@ return {
 	CriminalEscaped = Signal.new(),
 	Busted = Signal.new(),
 	PursuitStarted = Signal.new(),
+	Stunt = Signal.new(),
 }

@@ -79,6 +79,41 @@ function TripMath.Tip(fare: number, stars: number, tipChance: number, tipRange: 
 	return math.max(0, math.floor(fare * (lo + (hi - lo) * roll()) + 0.5))
 end
 
+-- Bonus at the drop-off for the ride's mood (nil = none) and a stunt during the ride
+-- (PassengerConfig.Moods / StuntTip). Shares of the fare, rounded down.
+function TripMath.MoodBonus(mood: PassengerConfig.Mood?, fare: number, etaFraction: number, crashes: number, stunted: boolean): number
+	local share = 0
+	if stunted then
+		share += if mood and mood.StuntTip then mood.StuntTip else PassengerConfig.StuntTip
+	end
+	if mood and mood.EarlyTip and etaFraction < 1 then
+		share += mood.EarlyTip * (1 - math.max(etaFraction, 0))
+	end
+	if mood and mood.CleanTip and crashes == 0 then
+		share += mood.CleanTip
+	end
+	return math.max(0, math.floor(fare * share))
+end
+
+-- A mood for a new ride, or nil (MoodChance of rides get one).
+function TripMath.PickMood(rng: Random): PassengerConfig.Mood?
+	if rng:NextNumber() >= PassengerConfig.MoodChance then
+		return nil
+	end
+	local total = 0
+	for _, m in PassengerConfig.Moods do
+		total += m.Weight
+	end
+	local pick = rng:NextNumber() * total
+	for _, m in PassengerConfig.Moods do
+		pick -= m.Weight
+		if pick < 0 then
+			return m
+		end
+	end
+	return PassengerConfig.Moods[#PassengerConfig.Moods]
+end
+
 -- ProgressService multiplies this by Economy.ExpMultiplier (class + surge).
 function TripMath.BaseExp(rank: number, expMultiplier: number): number
 	local P = GameConfig.Progression

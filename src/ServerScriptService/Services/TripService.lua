@@ -2,7 +2,7 @@
 -- TripService (ModuleScript) — ServerScriptService/Services/TripService
 -- The trip loop, server-authoritative from end to end:
 --   dispatch an order to the phone -> accept -> drive to the kerb -> stop in the ring and the
---   riders (1-3) get in -> drive to the drop-off -> full stop -> fare, tip, stars ->
+--   riders (1-3) get in -> drive to the drop-off -> slow down in the ring -> fare, tip, stars ->
 --   GameEvents.TripCompleted (ProgressService pays EXP, quests, pass, leaderboards, mastery).
 -- Clients only send intent (RespondToOrder, CancelTrip). Every check — where the car is, how
 -- fast it goes, how long the ride took, how many crashes — is measured here.
@@ -13,7 +13,7 @@
 --     one after 3 s.
 --   * Distance, fare and ETA come from the planned road route pickup -> drop-off, never from
 --     how far you actually drove (driving in circles earns nothing).
---   * The ride clock starts when the riders are in and stops when you come to a full stop in
+--   * The ride clock starts when the riders are in and stops when you slow down (DropoffMaxSpeed) in
 --     the drop-off ring.
 --   * A crash = the car loses >= 45 studs/s within 0.3 s AND something solid is right in front
 --     of where it was going (so braking, drifting or a hard landing never count).
@@ -475,6 +475,7 @@ local function makeOffer(player: Player, st, now: number): boolean
 	local surge = surgeAt(pickup.District) or surgeAt(dropoff.District)
 
 	local expire = if first then TUT.OfferExpireSeconds else D.OfferExpireSeconds
+	local mood = if first or ptype.Category == "Criminal" then nil else TripMath.PickMood(rng)
 	nextOrderId += 1
 	local offer = {
 		Id = "o" .. nextOrderId,
@@ -486,6 +487,7 @@ local function makeOffer(player: Player, st, now: number): boolean
 		Km = km,
 		ExpiresAt = now + expire,
 		Tutorial = first,
+		Mood = mood,
 	}
 	st.Offer = offer
 	remote("OrderOffered"):FireClient(player, {
@@ -502,6 +504,7 @@ local function makeOffer(player: Player, st, now: number): boolean
 		EstFare = estimateFare(player, profile, vehicleId, ptype, km, surge),
 		Surge = surge,
 		Criminal = ptype.Category == "Criminal",
+		Mood = if mood then { Label = mood.Label, Line = mood.Line } else nil,
 		ExpiresAt = serverNow() + expire,
 		Seconds = expire,
 	})
@@ -531,6 +534,8 @@ local function acceptOffer(player: Player, st)
 		CrashCooldownUntil = 0,
 		Behavior = loadBehavior(offer.Passenger),
 		Tutorial = offer.Tutorial,
+		Mood = offer.Mood,
+		Stunted = false, -- a stunt during the ride (PassengerConfig.StuntTip)
 	}
 	st.Trip = trip
 
@@ -565,6 +570,7 @@ local function board(player: Player, st, trip, car: Model)
 	trip.BoardedAt = now
 	trip.Car = car
 	trip.EtaSeconds = TripMath.EtaSeconds(trip.RouteStuds, trip.Passenger.EtaFactor) * (if trip.Tutorial then TUT.EtaScale else 1)
+		* (if trip.Mood and trip.Mood.EtaFactor then trip.Mood.EtaFactor else 1)
 	trip.SurgeAtStart = surgeAt(trip.Pickup.District)
 	table.clear(trip.Samples)
 	syncRiders(player, trip, car)
@@ -674,7 +680,8 @@ function finish(player: Player, st, trip, car: Model)
 	local etaFraction = math.floor((trip.HoldStart - trip.BoardedAt) / trip.EtaSeconds * 1000 + 0.5) / 1000
 	local onTime = etaFraction <= T.EtaGraceFactor
 	local toughness = 100 / math.max(tuned.Durability or 100, 1) -- Toughness: tougher cars shrug off bumps
-	local stars = TripMath.Stars(trip.Crashes * toughness, etaFraction, p.RatingStrictness, tuned.RatingLeniency)
+	local strict = p.RatingStrictness * (if trip.Mood and trip.Mood.Strictness then trip.Mood.Strictness else 1)
+	local stars = TripMath.Stars(trip.Crashes * toughness, etaFraction, strict, tuned.RatingLeniency)
 	local surge = trip.SurgeAtStart or surgeAt(trip.Dropoff.District)
 	local rushHour = LiveOpsService.RushHour()
 	local mult = Economy.FareMultiplier({
@@ -690,6 +697,9 @@ function finish(player: Player, st, trip, car: Model)
 		return rng:NextNumber()
 	end)
 	local criminal = p.Category == "Criminal"
+	if not criminal then
+		tip += TripMath.MoodBonus(trip.Mood, fare, etaFraction, trip.Crashes, trip.Stunted)
+	end
 	local summary = {
 		VehicleId = vehicleId,
 		PassengerId = p.Id,
@@ -966,6 +976,16 @@ function TripService.Start()
 		states[player] = nil
 		if st and st.Trip then
 			Riders.DestroyAll(st.Trip.Riders)
+		end
+	end)
+
+	-- a stunt with riders on board: one tip per ride, paid at the drop-off
+	GameEvents.Stunt:Connect(function(player: Player)
+		local st = states[player]
+		local trip = st and st.Trip
+		if trip and trip.Phase == "ToDropoff" and not trip.Stunted and trip.Passenger.Category ~= "Criminal" then
+			trip.Stunted = true
+			notify(player, "Stunt", "Your riders loved that! Tip at the drop-off")
 		end
 	end)
 

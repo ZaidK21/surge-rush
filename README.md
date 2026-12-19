@@ -209,7 +209,7 @@ Before publishing: create the game passes and developer products on the Creator 
 
 Rules (numbers in `GameConfig.Dispatch`, `Trip`, `Rating`): orders arrive only while you sit in your car's driver
 seat. Fare, km and ETA come from the planned road route, so driving in circles earns nothing. The ride clock runs
-from boarding to your full stop in the drop-off ring. A crash means losing at least 45 studs/s within 0.3 s with
+from boarding until you slow down (8 studs/s or less) in the drop-off ring. A crash means losing at least 45 studs/s within 0.3 s with
 something solid ahead (braking, drifting and landings never count). Cancelling before pickup is free; after
 pickup the rider rates 1 star.
 
@@ -220,7 +220,7 @@ pickup the rider rates 1 star.
    gamepad, tap on touch). Decline, and a new order comes about 3 s later.
 3. Accept: the GPS routes to the pickup and the riders stand on the pavement. Stop in the ring: they walk over
    and get in (1-3, back seats first).
-4. Drive to the drop-off and come to a full stop. The phone shows stars, fare, tip and EXP; the menu shows the
+4. Drive to the drop-off and slow down in the ring. The phone shows stars, fare, tip and EXP; the menu shows the
    cash and EXP added.
 5. Bump a wall hard during a ride: the phone edge flashes red and counts a bump. Braking hard must NOT count.
 6. Press C mid-ride (respawn the car): the riders move to the new car.
@@ -425,3 +425,18 @@ textures goes in `textured.json` (with its credit, copied from the download's LI
 | MapBuilder | road markings, sheet-thin trim (<0.3) and small decor (<7) cast no shadow: 23,217 → 19,451 shadow casters |
 | Store | Car Radio pass hidden until the radio and its tracks exist (do not create its pass ID before then) |
 
+
+## Audit wave 2 (Dec 2026)
+
+| Where | What changed |
+|---|---|
+| CarSoundController, Config/CarSoundConfig | engine (pitch through 5 fake gears, louder on the gas), tyre squeal (from the sideways slide), crash thump (flat speed drop ≥30 in 0.15 s; not on landings or resets). Other players' driven cars play their engine within 220 studs. "Car sounds" slider in Settings. Sounds are original, made by `tools/make_car_sounds.py` |
+| ArcadeChassis | drift assist: on the handbrake above 15 studs/s the car holds a slip of steer × 32° by itself (auto counter-steer); steering sets the arc, letting go straightens it. On the gas the handbrake drag is 10 (not 30) and 60% of the scrubbed sideways speed comes back as forward speed, never past top speed. A drift of 0.8 s+ ends with +8% speed over 1 s. Replay: every car holds 26–31° for 3 s with no speed loss |
+| StuntConfig | `DriftTime` 1.5 → 2 s (drifting is easier now) |
+| GameConfig.Trip | drop-off: radius 20 (was 16), speed ≤ 8 (was 1.5), hold 0.4 s (was 1.5) |
+| PassengerConfig, TripMath, TripService | rider moods on 40% of rides (not getaways or the first trip), shown on the order card: In a hurry (ETA ×0.85, +50% of fare × how early), Car-sick (stricter rating, +20% for no bumps), Thrill seeker (+30% for a stunt). Any rider: the first stunt during a ride adds +10% at the drop-off, outside the stunt cooldown. Mystery Rider from rank 1 |
+| GameEvents, StuntService | `GameEvents.Stunt(player, kind)` fires for every stunt the server sees |
+| VehicleInputController | touch pad scales with the screen (0.85–1.3×); EXIT moved above VIEW and needs a 0.6 s hold above 5 studs/s |
+
+MON-02 (car bodies shaped like real cars): keep Vireo P, Stallion 67, Kessel 88/S5 and Regent S out of the icon,
+thumbnails and ads; store art uses the starter car. Reshaping their grilles and lights is not done.

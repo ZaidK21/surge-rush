@@ -217,8 +217,9 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    one a minute, rank-scaled) and 10 hidden Surge coins per district, each district's set unlocking a paint.
    Bot playtest (cloud sessions run no physics, so ramps and drifts were replayed with ArcadeChassis' own
    numbers): the yard's big kicker pays every car, the gap jump only fast cars, the 5-stud kickers are hops;
-   a drift needs a held slide (~2 s with countersteer), a handbrake spin-out pays nothing.
+   a drift needs a 2 s slide (the chassis now holds ~30° by itself on handbrake + steer, README "Audit wave 2").
    Still to feel in Studio: landings off the big kicker (80+ studs/s down onto flat apron), near misses, coin spin.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
-   the game logo. Audit wave 1 (README "Audit wave 1") is in; still to do by hand: measure FPS/RAM on a phone
+   the game logo. Audit waves 1 and 2 (README) are in; still to do by hand: listen to the car sounds and feel the drift assist,
+   EXIT hold and drop-off in Studio;: measure FPS/RAM on a phone
    (Device Emulator + F9 + MicroProfiler, Vireo P flat out with 0.5 s replication lag) and a 3-5 person playtest.

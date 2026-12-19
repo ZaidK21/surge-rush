@@ -27,9 +27,19 @@ local TUNE = {
 	CoastDrag = 4, -- studs/s² rolling resistance
 	AirDrag = 0.0015, -- * speed²
 	HandbrakeDecel = 30,
+	HandbrakeDecelOnGas = 10, -- drifting on the gas keeps most of the speed
 	GripBase = 6, -- lateral grip per second at Handling 0
 	GripPerHandling = 8,
 	HandbrakeGrip = 1.3, -- low grip = drift
+	-- Drift assist (handbrake above DriftAssistSpeed): the car holds a slip angle of steer * DriftAngle
+	-- by itself (auto counter-steer), so steering only sets how wide the arc is.
+	DriftAssistSpeed = 15,
+	DriftAngle = math.rad(32),
+	DriftHold = 4, -- how hard it pulls back to that angle (1/s)
+	DriftKeep = 0.6, -- share of the sideways speed the low grip removes that comes back as forward speed
+	DriftBoost = 0.08, -- after a drift of DriftBoostAfter s: +8% speed, given over DriftBoostTime s
+	DriftBoostAfter = 0.8,
+	DriftBoostTime = 1,
 	YawBase = 1.4, -- max yaw rate (rad/s) at Handling 0
 	YawPerHandling = 1.2,
 	YawResponse = 6,
@@ -89,6 +99,8 @@ function ArcadeChassis.new(car: Model, ignore: { Instance })
 	self.Speed = 0
 	self.GroundedCount = 0
 	self.FlippedTime = 0
+	self.DriftTime = 0 -- seconds the current drift has lasted
+	self.BoostLeft = 0 -- seconds of exit boost left
 	return self
 end
 
@@ -163,13 +175,32 @@ function ArcadeChassis:Step(dt: number, throttle: number, steerInput: number)
 			local drag = (TUNE.CoastDrag + TUNE.AirDrag * fs * fs) * dt
 			dv = -math.sign(fs) * math.min(speedAbs, drag)
 		end
+		local drifting = self.Handbrake and fs > TUNE.DriftAssistSpeed
 		if self.Handbrake then
-			dv += -math.sign(fs) * math.min(speedAbs, TUNE.HandbrakeDecel * dt)
+			local decel = if drifting and throttle > 0.05 then TUNE.HandbrakeDecelOnGas else TUNE.HandbrakeDecel
+			dv += -math.sign(fs) * math.min(speedAbs, decel * dt)
+		end
+		if drifting then
+			self.DriftTime += dt
+		elseif self.DriftTime > 0 then
+			if self.DriftTime >= TUNE.DriftBoostAfter and throttle > 0.05 then
+				self.BoostLeft = TUNE.DriftBoostTime
+			end
+			self.DriftTime = 0
+		end
+		if self.BoostLeft > 0 then
+			self.BoostLeft -= dt
+			if fs > 0 and fs < self.TopSpeed and throttle > 0.05 then
+				dv += math.min(fs * TUNE.DriftBoost / TUNE.DriftBoostTime * dt, self.TopSpeed - fs)
+			end
 		end
 
 		-- 3. Lateral grip (kills sideways slide; low grip on handbrake = drift)
 		local grip = if self.Handbrake then TUNE.HandbrakeGrip else TUNE.GripBase + TUNE.GripPerHandling * self.Handling
 		local dLat = -lat * math.clamp(grip * dt, 0, 1)
+		if drifting and throttle > 0.05 and self.Speed < self.TopSpeed then
+			dv += math.min(math.abs(dLat) * TUNE.DriftKeep, self.TopSpeed - self.Speed)
+		end
 
 		-- 4. Downforce keeps the car planted over bumps at speed
 		local down = math.min(speedAbs * TUNE.Downforce, TUNE.DownforceCap) * dt
@@ -185,6 +216,13 @@ function ArcadeChassis:Step(dt: number, throttle: number, steerInput: number)
 		end
 		local dir = if fs >= 0 then 1 else -1
 		local targetYaw = -self.Steer * maxYaw * lowSpeed * calm * dir
+		if drifting then
+			-- turn with the velocity (which the low grip is bending) plus a pull toward the target slip
+			local slip = math.atan2(lat, fs) -- negative = nose right of where the car is going
+			local want = -self.Steer * TUNE.DriftAngle
+			local velTurn = lat * grip / math.max(self.Speed, 1)
+			targetYaw = velTurn + (want - slip) * TUNE.DriftHold
+		end
 		local w = body.AssemblyAngularVelocity
 		local wUp = w:Dot(up)
 		local newUp = wUp + (targetYaw - wUp) * math.clamp(dt * TUNE.YawResponse * groundFrac, 0, 1)
@@ -220,6 +258,7 @@ function ArcadeChassis:ResetUpright()
 	body.AssemblyLinearVelocity = Vector3.zero
 	body.AssemblyAngularVelocity = Vector3.zero
 	self.FlippedTime = 0
+	self.ResetAt = os.clock() -- CarSoundController: no crash sound for this stop
 end
 
 -- Visual-only: wheel suspension travel, spin, front steer angle, steering wheel.

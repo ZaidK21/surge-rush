@@ -69,4 +69,13 @@ function MathUtil.DistanceToSegment(p: Vector3, a: Vector3, b: Vector3): number
 	return (ap - ab * t).Magnitude
 end
 
+-- Engine note for a speed: climbs through `gears` fake gears, idle..top in the first, low..top after.
+function MathUtil.EnginePitch(speed: number, topSpeed: number, gears: number, idle: number, low: number, top: number): number
+	local size = math.max(topSpeed, 1) / gears
+	local s = math.clamp(math.abs(speed), 0, topSpeed)
+	local g = math.min(math.floor(s / size), gears - 1)
+	local from = if g == 0 then idle else low
+	return from + (top - from) * math.clamp((s - g * size) / size, 0, 1)
+end
+
 return MathUtil

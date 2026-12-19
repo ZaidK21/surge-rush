@@ -78,4 +78,20 @@ return function(t)
 		t.eq(g:FindPath(c, a), nil, "no way back against a one-way link")
 		folder:Destroy()
 	end)
+
+	t.test("engine pitch: idle at rest, rises in each gear, drops on a shift", function()
+		local function p(v)
+			return MathUtil.EnginePitch(v, 100, 5, 0.7, 0.85, 1.75)
+		end
+		local function near(a, b, eps, msg)
+			t.ok(math.abs(a - b) <= eps, (msg or "") .. " got " .. a .. " want " .. b)
+		end
+		near(p(0), 0.7, 1e-6)
+		near(p(19.9), 1.75, 0.01)
+		near(p(20), 0.85, 1e-6) -- 2nd gear starts low again
+		t.ok(p(30) > p(25), "rises within a gear")
+		near(p(100), 1.75, 1e-6)
+		near(p(500), 1.75, 1e-6) -- over top speed stays at the top
+		near(p(-10), p(10), 1e-6) -- reverse sounds like forward
+	end)
 end

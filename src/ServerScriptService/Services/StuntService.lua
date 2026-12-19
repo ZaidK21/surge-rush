@@ -22,6 +22,7 @@ local Stunts = require(ReplicatedStorage.Shared.Stunts)
 local DataService = require(script.Parent.DataService)
 local ProgressService = require(script.Parent.ProgressService)
 local VehicleService = require(script.Parent.VehicleService)
+local GameEvents = require(script.Parent.GameEvents)
 
 local StuntService = {}
 
@@ -61,6 +62,7 @@ local function award(player: Player, kind: string, size: number?)
 	if not profile then
 		return
 	end
+	GameEvents.Stunt:Fire(player, kind) -- riders on board tip for it (TripService), cooldown or not
 	local s, now = state(player), os.clock()
 	local label = NAMES[kind] or kind
 	if size and kind ~= "NearMiss" then

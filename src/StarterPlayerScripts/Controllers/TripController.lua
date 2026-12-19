@@ -240,7 +240,7 @@ local function live()
 			TimerColor = if left < 10 then Theme.Red else Theme.Sub,
 			Distance = fmt(distanceTo(info.Target, pos)),
 			Hint = heatHint() or stopHint(pos, speed, info.Target, T.DropoffRadius, T.DropoffMaxSpeed,
-				"Dropping off…", "Come to a full stop", ""),
+				"Dropping off…", "Slow down to drop off", ""),
 			Bumps = info.Crashes or 0,
 		})
 	end
