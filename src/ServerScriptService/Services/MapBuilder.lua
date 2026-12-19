@@ -675,26 +675,48 @@ local ANCHORS: { Districts.Anchor } = {
 	{ Id = "coast", Position = Vector3.new(0, ROAD_Y, 2000) },
 }
 
+-- The lit brand sign on one face of a sign part: amber letters that glow (no light influence).
+local function hubSign(p: BasePart, facing: Vector3, text: string)
+	local best, face = -2, Enum.NormalId.Front
+	for _, n in Enum.NormalId:GetEnumItems() do
+		local d = p.CFrame:VectorToWorldSpace(Vector3.FromNormalId(n)):Dot(facing)
+		if d > best then
+			best, face = d, n
+		end
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 24
+	gui.LightInfluence = 0
+	gui.Brightness = 2.2
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(0.86, 0.8)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = C.amber
+	label.Text = text
+	label.TextScaled = true
+	label.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+	label.Parent = gui
+	gui.Parent = p
+end
+
 local function buildHub(c: Vector3)
-	-- Pavilion with brand sign
-	local pav = part(folders.Buildings, {
-		Size = Vector3.new(150, 30, 50),
-		CFrame = CFrame.new(c + Vector3.new(0, 15, -80)),
-		Color = C.offwhite,
-	})
-	part(folders.Buildings, { Size = Vector3.new(152, 2, 52), CFrame = CFrame.new(c + Vector3.new(0, 31, -80)), Color = C.graphite })
-	local stripe = part(folders.Buildings, { Size = Vector3.new(152, 1.2, 52), CFrame = CFrame.new(c + Vector3.new(0, 27, -80)), Color = C.amber, Material = Enum.Material.Neon })
-	decor(stripe)
-	local signPart = part(folders.Buildings, { Size = Vector3.new(70, 9, 1), CFrame = CFrame.new(c + Vector3.new(0, 19, -54.4)), Color = C.graphite })
-	sign(signPart, Enum.NormalId.Back, "SURGE RUSH", C.offwhite, C.graphite)
-	shape("Building", c + Vector3.new(0, 0, -80), 150, 50)
-	-- a mast on the pavilion roof, tall enough to find the Hub from across the city
-	local mast = c + Vector3.new(55, 32, -80)
-	part(folders.Buildings, { Size = Vector3.new(4, 110, 4), CFrame = CFrame.new(mast + Vector3.new(0, 55, 0)), Color = C.graphite })
-	local banner = part(folders.Buildings, { Size = Vector3.new(30, 10, 1), CFrame = CFrame.new(mast + Vector3.new(0, 92, 0)), Color = C.graphite })
-	sign(banner, Enum.NormalId.Front, "SURGE RUSH", C.amber, C.graphite)
-	sign(banner, Enum.NormalId.Back, "SURGE RUSH", C.amber, C.graphite)
-	decor(part(folders.Buildings, { Size = Vector3.new(7, 5, 7), CFrame = CFrame.new(mast + Vector3.new(0, 110, 0)), Color = C.amber, Material = Enum.Material.Neon }))
+	-- the Surge Hub garage (build_landmarks.surge_hub), its forecourt facing the spawn and the pad
+	local hub = placeModel("SurgeHub", "hub", c + Vector3.new(0, 0, -46), Vector3.new(0, 0, 1), folders.Buildings)
+	if hub then
+		local band = hub:FindFirstChild("SignBand", true) :: BasePart?
+		local pylon = hub:FindFirstChild("SignPylon", true) :: BasePart?
+		if band then
+			hubSign(band, Vector3.new(0, 0, 1), "SURGE RUSH")
+		end
+		if pylon then
+			hubSign(pylon, Vector3.new(0, 0, 1), "S\nU\nR\nG\nE")
+		end
+	end
+	shape("Building", c + Vector3.new(0, 0, -82), 124, 72)
 
 	-- Spawn point
 	local spawn = part(folders.Hub, {

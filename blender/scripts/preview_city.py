@@ -17,7 +17,7 @@ CITY = os.path.join(os.path.dirname(HERE), "exports", "city")
 PALETTE = {
     "Wall": ("D9D6D0", 0), "Trim": ("3A3F47", 0), "Dark": ("23262B", 0), "Accent": ("B8925A", 0),
     "Brick": ("8C4B3B", 0), "Paint": ("5A6B7A", 0), "Pivot": ("FF00FF", 0), "Roof": ("2E3238", 0), "Plant": ("4E7A45", 0),
-    "Glass": ("2B3A48", 0.35), "WindowDark": ("121417", 0), "WindowLit": ("15181C", 0),
+    "Glass": ("2B3A48", 0.35), "Clear": ("9FB4C4", 0.75), "WindowDark": ("121417", 0), "WindowLit": ("15181C", 0),
 }
 
 
@@ -31,8 +31,8 @@ def material(role):
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = tuple(lin(int(hexc[i:i + 2], 16) / 255) for i in (0, 2, 4)) + (1,)
-    b.inputs["Roughness"].default_value = 0.05 if role == "Glass" else 0.6
-    if role == "Glass":
+    b.inputs["Roughness"].default_value = 0.05 if role in ("Glass", "Clear") else 0.6
+    if role in ("Glass", "Clear"):
         b.inputs["Transmission Weight"].default_value = 1 - transp * 1.5
         b.inputs["IOR"].default_value = 1.2
     return m

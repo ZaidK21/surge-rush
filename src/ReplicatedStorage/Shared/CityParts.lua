@@ -83,6 +83,8 @@ CityParts.Palettes = {
 	nature = { Plant = hex({ "4E7A45", "5E9A4A", "567F3F" }), Accent = hex({ "6B4F3A" }), Dark = hex({ "5A4636" }) },
 	-- landmarks (build_landmarks.py): Paint is each one's signature colour, Accent its sign band
 	school = { Brick = hex({ "9A5B4A" }), Wall = hex({ "E4DCCF" }), Trim = hex({ "F2EFEA" }), Paint = hex({ "2F5D50" }), Accent = hex({ "2F5D50" }), Dark = hex({ "2A2726" }) },
+	hub = { Wall = hex({ "ECEAE6" }), Trim = hex({ "2B2E33" }), Dark = hex({ "1B1D21" }), Paint = hex({ "3A3F46" }), Roof = hex({ "26292E" }),
+		Accent = hex({ "F2A33A" }), SignBand = hex({ "16181B" }), SignPylon = hex({ "16181B" }) }, -- the Surge Hub (build_landmarks.surge_hub): brand amber light lines
 	clock = { Brick = hex({ "8C4B3B" }), Wall = hex({ "D8CFC0" }), Trim = hex({ "F2EFEA" }), Dark = hex({ "2A2726" }) },
 } :: { [string]: Palette }
 
@@ -101,7 +103,7 @@ local BACKING = Color3.fromHex("121417")
 local LIT_DAY = Color3.fromHex("15181C")
 local LIT_NIGHT = Color3.fromHex("FFE2A8")
 -- Neon Market accents light up at night in their own colour
-local GLOWING_ACCENTS = { neon_market = true }
+local GLOWING_ACCENTS = { neon_market = true, hub = true }
 
 -- downloaded models keep their own textures (convert_textured.py): nature parts, "Tex" and the Ferris wheel's "Pod"s
 local TEXTURED = { Bark = true, Leaves = true, Flowers = true, Rock = true, Tex = true, Pod = true }
@@ -148,6 +150,9 @@ function CityParts.Apply(model: Instance, district: string, rng: Random)
 			d.Transparency = 1
 		elseif role == "Glass" then
 			d.Color, d.Material, d.Transparency, d.Reflectance = GLASS, Enum.Material.Glass, 0.35, 0.1
+			d.CastShadow = false
+		elseif role == "Clear" then -- shop-front glass you see into (no backing behind it)
+			d.Color, d.Material, d.Transparency, d.Reflectance = Color3.fromHex("A9C1D1"), Enum.Material.Glass, 0.7, 0.15
 			d.CastShadow = false
 		elseif role == "WindowDark" or role == "WindowLit" then
 			d.Color, d.Material = if role == "WindowLit" then LIT_DAY else BACKING, Enum.Material.SmoothPlastic

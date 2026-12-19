@@ -143,7 +143,87 @@ def clock_tower():
     finish("ClockTower")
 
 
-BUILDERS = {"Pier": pier, "Skytrain": skytrain, "ClockTower": clock_tower}
+def surge_hub():
+    """The Surge Hub, where every player starts: a modern garage. Left, a glass showroom wrapping the
+    corner with a car turntable inside (role Clear: see-through, no window backing); right, a clad
+    garage block with three doors under amber light bars and a deep canopy over the pick-up pad; on
+    top, a floating upper band with a ribbon window that overhangs the front; at the right end a tall
+    pylon for the vertical logo. MapBuilder adds the lit SURGE RUSH signs on the SignBand and SignPylon parts."""
+    W, D = 120, 56  # footprint
+    x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+    box("Dark", (x0 - 2, y0 - 2, 0), (x1 + 2, y1 + 14, 0.6))  # forecourt slab
+    box("Trim", (x0 - 2, y1 + 13.6, 0), (x1 + 2, y1 + 14, 0.9))  # its kerb edge
+
+    # ── showroom: x -60..8, glass on the front and the left end ──
+    sx1, H1 = 8, 22
+    box("Dark", (x0, y0, 0.6), (sx1, y1, 1.2))  # polished floor
+    box("Wall", (x0, y0, 0.6), (sx1, y0 + 1.2, H1))  # back wall
+    box("Accent", (x0 + 2, y0 + 1.2, 13), (sx1 - 2, y0 + 1.5, 13.6))  # light line along the back wall
+    box("Clear", (x0 + 0.6, y1 - 0.4, 1.2), (sx1, y1, H1 - 1))  # front glass
+    box("Clear", (x0, y0 + 1.2, 1.2), (x0 + 0.4, y1, H1 - 1))  # end glass
+    for x in range(int(x0), int(sx1) + 1, 7):  # mullions
+        box("Trim", (x - 0.3, y1 - 0.7, 1.2), (x + 0.3, y1 + 0.2, H1 - 1))
+    for y in range(int(y0) + 1, int(y1) + 1, 7):
+        box("Trim", (x0 - 0.2, y - 0.3, 1.2), (x0 + 0.7, y + 0.3, H1 - 1))
+    for z in (1.2, 11, H1 - 1.4):  # transoms (sill, mid, head)
+        box("Trim", (x0, y1 - 0.7, z), (sx1, y1 + 0.2, z + 0.4))
+        box("Trim", (x0 - 0.2, y0 + 1.2, z), (x0 + 0.7, y1, z + 0.4))
+    cyl("Dark", (-26, 2, 1.2), 11, 11, 0.5, 32)  # turntable
+    cyl("Accent", (-26, 2, 1.2), 11.4, 11.4, 0.25, 32)  # its lit rim
+    box("Trim", (x0, y0, H1 - 1), (sx1, y1, H1))  # showroom ceiling slab edge
+    for x in (-48, -34, -20, -6):  # ceiling light strips
+        box("Accent", (x - 0.3, y0 + 4, H1 - 1.3), (x + 0.3, y1 - 4, H1 - 1))
+
+    # ── garage block: x 8..60, front set back 4 ──
+    gy1, H2 = y1 - 4, 18
+    box("Wall", (sx1, y0, 0.6), (x1, gy1, H2))
+    for i, xc in enumerate((19, 34, 49)):
+        dx = 6
+        box("Trim", (xc - dx - 1, gy1, 0.6), (xc + dx + 1, gy1 + 0.6, 12))  # door frame
+        box("Paint", (xc - dx, gy1 + 0.2, 0.6), (xc + dx, gy1 + 0.8, 11))  # door
+        for z in range(2, 11, 2):  # panel grooves
+            box("Dark", (xc - dx, gy1 + 0.8, z), (xc + dx, gy1 + 0.95, z + 0.18))
+        box("Accent", (xc - dx, gy1 + 0.6, 12.4), (xc + dx, gy1 + 1.2, 13))  # light bar over the door
+    # canopy over the pad: thin slab on two slim posts, lit edge
+    cy1 = y1 + 12
+    box("Roof", (sx1 + 2, gy1, H2 - 2), (x1 - 2, cy1, H2 - 0.8))
+    box("Trim", (sx1 + 2, cy1 - 0.4, H2 - 2.2), (x1 - 2, cy1, H2 - 0.6))
+    box("Accent", (sx1 + 2, cy1 - 0.1, H2 - 2.0), (x1 - 2, cy1 + 0.2, H2 - 1.6))
+    for x in (sx1 + 6, x1 - 6):
+        cyl("Trim", (x, cy1 - 2, 0.6), 0.6, 0.6, H2 - 2.6, 12)
+
+    # ── upper band: floats over both, overhangs the front by 4 ──
+    ux0, ux1, uy0, uy1, uz0, uz1 = x0 + 6, x1 - 14, y0 + 2, y1 + 4, H1, H1 + 11
+    box("Dark", (ux0 + 4, uy0 + 4, H2), (ux1 - 4, uy1 - 8, H1))  # recessed neck (shadow gap)
+    box("Wall", (ux0, uy0, uz0), (ux1, uy1, uz1))
+    box("Glass", (ux0 + 3, uy1, uz0 + 3), (ux1 - 3, uy1 + 0.3, uz1 - 3))  # ribbon window
+    box("Trim", (ux0, uy0, uz1), (ux1, uy1, uz1 + 0.8))  # parapet cap
+    box("Trim", (ux0, uy1, uz0), (ux1, uy1 + 0.5, uz0 + 0.6))  # soffit edge
+    box("Accent", (ux0, uy1 + 0.1, uz0 - 0.3), (ux1, uy1 + 0.6, uz0))  # lit underside line
+    box("SignBand", (-30, uy1 - 1, uz1 + 0.8), (10, uy1, uz1 + 7.6))  # MapBuilder puts the lit logo on its front
+    for x, y in ((-40, -6), (-8, -8), (20, -4)):  # roof units
+        box("Dark", (x, y, uz1 + 0.8), (x + 8, y + 6, uz1 + 3.6))
+
+    # ── back and right side: vertical fins so no side reads as a plain box ──
+    for x in range(int(x0) + 4, int(x1) - 2, 8):
+        box("Trim", (x, y0 - 0.8, 1.2), (x + 1.2, y0, H2 - 1 if x > sx1 else H1 - 1))
+    for x in range(int(ux0) + 4, int(ux1) - 2, 8):
+        box("Trim", (x, uy0 - 0.8, uz0 + 1), (x + 1.2, uy0, uz1 - 1))
+    for y in range(int(y0) + 4, int(gy1) - 2, 8):
+        box("Trim", (x1, y, 1.2), (x1 + 0.8, y + 1.2, H2 - 1))
+    box("Paint", (x1 - 0.2, -6, 0.6), (x1 + 0.4, 2, 9))  # side service door
+    box("Accent", (x1 + 0.2, -6, 9.4), (x1 + 0.8, 2, 9.9))
+
+    # ── pylon with the vertical logo ──
+    px0, px1, py0, py1 = x1 - 12, x1 - 4, y1 - 8, y1 - 1
+    box("SignPylon", (px0, py0, 0.6), (px1, py1, 48))  # the vertical logo goes on its front
+    box("Accent", (px0 - 0.3, py1 - 0.6, 2), (px0, py1, 46))  # edge light lines
+    box("Accent", (px1, py1 - 0.6, 2), (px1 + 0.3, py1, 46))
+    box("Trim", (px0 - 0.5, py0 - 0.5, 48), (px1 + 0.5, py1 + 0.5, 49))
+    finish("SurgeHub")
+
+
+BUILDERS = {"Pier": pier, "Skytrain": skytrain, "ClockTower": clock_tower, "SurgeHub": surge_hub}
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]

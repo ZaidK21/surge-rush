@@ -46,8 +46,8 @@ local DIP = 0.35 -- seconds of the dip to black between shots
 -- Shots in the car's own frame (x right, y up, -z forward): the eye moves from A to B, looking at Aim.
 local SHOTS = {
 	{ A = Vector3.new(9, 1.6, -13), B = Vector3.new(13.5, 2.2, -6), Aim = Vector3.new(0, 1.4, 0), Fov = 42 },
-	{ A = Vector3.new(-12, 1.1, -7), B = Vector3.new(-12, 1.4, 7), Aim = Vector3.new(0, 1.6, 0), Fov = 38 },
-	{ A = Vector3.new(7, 10, 26), B = Vector3.new(-7, 12, 27), Aim = Vector3.new(0, 4, -14), Fov = 50 },
+	{ A = Vector3.new(12, 1.1, -7), B = Vector3.new(12, 1.4, 7), Aim = Vector3.new(0, 1.6, 0), Fov = 38 },
+	{ A = Vector3.new(26, 9, 14), B = Vector3.new(26, 11, -8), Aim = Vector3.new(-16, 7, 0), Fov = 50 }, -- the Hub behind the car
 	{ A = Vector3.new(5.5, 1.0, -9.5), B = Vector3.new(3.2, 1.3, -10.5), Aim = Vector3.new(1.6, 1.0, -4), Fov = 34 },
 }
 
