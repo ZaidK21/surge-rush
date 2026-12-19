@@ -50,6 +50,7 @@ SettingsSchema.SeenKeys = {
 	"PassXp", -- how Driver Pass XP is earned
 	"Streak", -- how the login streak works
 	"Trial", -- what a rank trial is
+	"Tutorial", -- the guided first steps were finished or skipped (Settings > Tutorial replays them)
 }
 
 SettingsSchema.DRIVE_HINT_SESSIONS = 2

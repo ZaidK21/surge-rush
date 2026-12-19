@@ -718,6 +718,7 @@ function finish(player: Player, st, trip, car: Model)
 		Surge = surge,
 		Criminal = criminal,
 		Rated = p.RatingStrictness > 0, -- false: the rider doesn't rate (getaway crews); no rating effects
+		Bonus = if trip.Tutorial then TUT.Bonus else 0, -- the welcome bonus (ProgressService pays it with the fare)
 	}
 	callBehavior(trip, "OnDropoff", player, summary)
 	summary.Fare = math.max(0, math.floor(tonumber(summary.Fare) or 0))
@@ -745,6 +746,7 @@ function finish(player: Player, st, trip, car: Model)
 		Criminal = criminal,
 		Rated = summary.Rated,
 		FirstTrip = trip.Tutorial,
+		Bonus = summary.Bonus,
 	})
 	if trip.Tutorial then
 		player:SetAttribute("FirstTrip", false)

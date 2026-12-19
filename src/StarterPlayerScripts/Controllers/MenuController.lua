@@ -307,7 +307,18 @@ local function fillSettings(panel: Frame): GuiObject?
 		end
 		first = first or control
 	end
-	local line = Kit.make("Frame", { Parent = panel, LayoutOrder = #SettingsSchema.Rows + 1, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54) })
+	-- Tutorial: run the guided steps again from the start
+	local tline = Kit.make("Frame", { Parent = panel, LayoutOrder = #SettingsSchema.Rows + 1, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54) })
+	Kit.make("Frame", { Parent = tline, Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Theme.OffWhite, BackgroundTransparency = Theme.LineT,
+		BorderSizePixel = 0 })
+	Kit.label("Tutorial", 17, { Parent = tline, FontFace = Theme.Medium, Size = UDim2.new(0.45, 0, 1, 0), TextWrapped = false })
+	local replay = Kit.button("Replay", false, { Parent = tline, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.fromOffset(110, 40) })
+	Kit.click(replay, function()
+		MenuController.Hide()
+		require(script.Parent.TutorialController).Replay()
+	end, "Tab")
+	local line = Kit.make("Frame", { Parent = panel, LayoutOrder = #SettingsSchema.Rows + 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54) })
 	Kit.make("Frame", { Parent = line, Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Theme.OffWhite, BackgroundTransparency = Theme.LineT,
 		BorderSizePixel = 0 })
 	Kit.label("Credits", 17, { Parent = line, FontFace = Theme.Medium, Size = UDim2.new(0.45, 0, 1, 0), TextWrapped = false })
@@ -746,11 +757,11 @@ local function build()
 	local inset = GuiService:GetGuiInset()
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		-- under the HUD's phone minimap (230 x 0.7 scale = 161, at inset + 10)
-		openButton = Kit.button("", "card", { Parent = gui, Position = UDim2.fromOffset(16, inset.Y + 10 + 161 + 10), Size = UDim2.fromOffset(46, 46),
+		openButton = Kit.button("", "card", { Name = "MenuButton", Parent = gui, Position = UDim2.fromOffset(16, inset.Y + 10 + 161 + 10), Size = UDim2.fromOffset(46, 46),
 			BackgroundColor3 = Theme.Graphite, BackgroundTransparency = 0.15 })
 		Kit.icon("menu", 20, Theme.OffWhite, { Parent = openButton, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	else
-		openButton = Kit.button("MENU", "card", { Parent = gui, Position = UDim2.fromOffset(16, inset.Y + 10), Size = UDim2.fromOffset(96, 38),
+		openButton = Kit.button("MENU", "card", { Name = "MenuButton", Parent = gui, Position = UDim2.fromOffset(16, inset.Y + 10), Size = UDim2.fromOffset(96, 38),
 			TextSize = 15, FontFace = Theme.Display, BackgroundColor3 = Theme.Graphite, BackgroundTransparency = 0.08 })
 	end
 	Kit.click(openButton, MenuController.Toggle, false)

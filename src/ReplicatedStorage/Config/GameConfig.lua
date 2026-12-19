@@ -41,6 +41,7 @@ GameConfig.Tutorial = {
 	TripMinStuds = 500,
 	TripMaxStuds = 900,
 	EtaScale = 1.6, -- a first-timer still gets five stars when driving carefully
+	Bonus = 600, -- paid once on top of the first fare: one Economy tune level (TuningConfig.BaseCost.Economy)
 }
 
 GameConfig.Trip = {

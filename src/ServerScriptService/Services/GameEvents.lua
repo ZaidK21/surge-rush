@@ -9,6 +9,7 @@
 --   Fare: number (already multiplied, before tip), Tip: number, BaseExp: number,
 --   StartDistrict: string, EndDistrict: string, Surge: boolean, Criminal: boolean,
 --   Rated: boolean (false = the rider doesn't rate: no rating history, streak or 5-star credit)
+--   Bonus: number (cash paid on top: the first-trip welcome bonus, else 0)
 -- TripCancelled(player, { PassengerId: string, Stars: number?, Criminal: boolean })
 --   a ride cancelled AFTER pickup (by the driver, or the riders gave up). Stars = the rating
 --   the rider leaves (nil = this rider does not rate). No pay, no EXP.

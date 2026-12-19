@@ -184,5 +184,8 @@ return function(t)
 		t.ok(tut.PickupMaxStuds >= GameConfig.Dispatch.PickupMinStuds, "pickup window not empty")
 		t.ok(tut.TripMinStuds < tut.TripMaxStuds and tut.TripMaxStuds <= GameConfig.Dispatch.TripMinStuds + 200, "short ride")
 		t.ok(tut.EtaScale >= 1 and tut.OfferExpireSeconds >= GameConfig.Dispatch.OfferExpireSeconds, "never stricter than a normal order")
+		-- the welcome bonus buys one small upgrade, and no more than two (it must not skip the early game)
+		local tune = require(ReplicatedStorage.Config.TuningConfig).BaseCost.Economy
+		t.ok(tut.Bonus >= tune and tut.Bonus < tune * 2, "welcome bonus = one Economy tune level")
 	end)
 end

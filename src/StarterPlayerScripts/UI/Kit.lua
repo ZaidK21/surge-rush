@@ -826,6 +826,7 @@ Kit.Keys = {
 	Accept = { Keyboard = "E", Gamepad = "▶" },
 	Decline = { Keyboard = "Q", Gamepad = "◀" },
 	Menu = { Keyboard = "M", Gamepad = "Select" },
+	CallCar = { Keyboard = "C", Gamepad = "▲" },
 }
 
 local function modeOf(t: Enum.UserInputType): string?

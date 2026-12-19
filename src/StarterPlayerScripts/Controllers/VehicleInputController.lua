@@ -4,7 +4,7 @@
 -- and owns the driving keybinds.
 --   W/S or arrows (or gamepad/mobile stick): throttle + steer (via VehicleSeat)
 --   Space / X: handbrake (drift)   F / B: exit car   R / D-pad down: reset upright
---   C: call your car to the nearest road
+--   C: open the car picker (choose an owned car, it is called to the nearest road)
 -- Phones: Settings > Phone steering. "Buttons" (default) draws ‹ › and GAS / BRAKE and turns off
 -- Roblox's stick while driving; "Joystick" keeps the stick (read through the VehicleSeat).
 
@@ -16,7 +16,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArcadeChassis = require(ReplicatedStorage.Shared.ArcadeChassis)
 local Signal = require(ReplicatedStorage.Shared.Signal)
-local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SettingsController = require(script.Parent.SettingsController)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Kit = require(script.Parent.Parent.UI.Kit)
@@ -29,6 +28,7 @@ local VehicleInputController = {
 	PadOn = false, -- the phone drive pad is up (CameraController then skips its own touch button)
 	ToggleCamera = Signal.new(), -- the pad's VIEW button
 	NextStation = Signal.new(), -- N, right-stick click or the pad's FM button (RadioController)
+	CallCar = Signal.new(), -- C / D-pad up: open the car picker
 }
 
 local player = Players.LocalPlayer
@@ -132,14 +132,14 @@ local function wantPad(): boolean
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and SettingsController.Get("Steering") ~= "Joystick"
 end
 
-local function bindCallCar(touchButton: boolean)
+-- C / D-pad up opens the car picker (CarPickerController draws its own on-screen CAR button)
+local function bindCallCar(_touchButton: boolean)
 	ContextActionService:BindAction("SR_CallCar", function(_, state)
 		if state == Enum.UserInputState.Begin then
-			Remotes.Get("SpawnVehicle"):FireServer(player:GetAttribute("EquippedVehicle") or "starter_sedan")
+			VehicleInputController.CallCar:Fire()
 		end
 		return Enum.ContextActionResult.Pass
-	end, touchButton, Enum.KeyCode.C, Enum.KeyCode.DPadUp)
-	ContextActionService:SetTitle("SR_CallCar", "Car")
+	end, false, Enum.KeyCode.C, Enum.KeyCode.DPadUp)
 end
 
 local function disconnectAll()

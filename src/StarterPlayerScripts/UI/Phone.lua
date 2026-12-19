@@ -141,7 +141,7 @@ function Phone:ShowOffer(offer, _keys, onAccept: () -> (), onDecline: () -> ())
 	end
 	local decline = Kit.button("Skip", false, { Parent = buttons, Size = UDim2.new(0.36, -5, 1, 0), TextSize = 16 })
 	keyed(decline, "Decline", false)
-	local accept = Kit.button("ACCEPT", true, { Parent = buttons, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
+	local accept = Kit.button("ACCEPT", true, { Name = "Accept", Parent = buttons, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0.64, -5, 1, 0), TextSize = 20 })
 	keyed(accept, "Accept", true)
 	Kit.glow(accept)

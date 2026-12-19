@@ -226,7 +226,7 @@ local function onTrip(player: Player, s)
 
 	-- Cash + rating (riders who don't rate — getaway crews — leave the rating and streak alone)
 	local rated = s.Rated ~= false
-	profile.Cash += s.Fare + s.Tip
+	profile.Cash += s.Fare + s.Tip + (s.Bonus or 0)
 	if rated then
 		table.insert(profile.RatingHistory, s.Stars)
 		while #profile.RatingHistory > GameConfig.Rating.RollingWindow do
