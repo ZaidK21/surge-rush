@@ -70,7 +70,7 @@ local function dress(f: Figure, pool: Instance): boolean
 	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.CastShadow = d == root or d.Name == "UpperTorso" -- one shadow a figure is plenty
+			d.CastShadow = d.Name == "UpperTorso" -- one shadow a figure is plenty
 		elseif d:IsA("Animator") then
 			d:Destroy() -- it would reset the joints' Transform we pose them with
 		end
