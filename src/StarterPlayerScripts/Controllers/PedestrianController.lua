@@ -5,14 +5,17 @@
 --     "Walk_<i>_<j>", set by MapBuilder), sent to another nearby block when theirs falls behind
 --   * people sitting on benches and bus-shelter seats (tag SR_Bench) and shopping at the night
 --     market's stalls (tag SR_Stall), about half of the places taken, the same ones every time
--- Ghost parts (no collision, no queries): cars go straight through, nothing to snag on. Fewer on
--- phones. Figures are six blocks each, posed with one BulkMoveTo a frame.
+-- The people are real Roblox avatars cloned from ReplicatedStorage.AvatarPool (AvatarService:
+-- curated looks, plus your own friends about a third of the time). Ghost parts (no collision, no
+-- queries): cars go straight through. Fewer on phones. One BulkMoveTo a frame moves every root;
+-- legs and arms swing on their Motor6D.Transform (no animation tracks to run).
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
 
 local Pedestrians = require(ReplicatedStorage.Shared.Pedestrians)
 local SettingsController = require(script.Parent.SettingsController)
@@ -29,34 +32,76 @@ local SEAT_RANGE = 300
 local WALK_Y = 0.9
 local HIDDEN = CFrame.new(0, -500, 0)
 
-local SKIN = { "F1C27D", "E0AC69", "C68642", "8D5524", "FFDBAC", "A0522D" }
-local SHIRT = { "E8556D", "2EC4B6", "F2B33D", "4F7CAC", "F4F1EA", "2F343B", "8E3B3B", "6E8B5A", "C06BB5", "FF6F61" }
-local PANTS = { "2F343B", "3A4B5C", "5A4636", "1F3B47", "6B6F76", "2B2E33" }
-
-type Figure = { Parts: { BasePart } }
+type Figure = { Root: BasePart?, Joints: { [string]: Motor6D }, Ground: number, HipY: number }
 type Walker = Figure & { Block: Vector3?, S: number, Dir: number, Speed: number, Phase: number }
 
+local JOINTS = { "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftShoulder", "RightShoulder" }
+local FRIEND_SHARE = 0.35
+local BLOCK_HIP = 2.2 -- the seat spots below are measured for a hip this high above the feet
 local folder: Folder
 local rng = Random.new()
 
-local function pick(list: { string }): Color3
-	return Color3.fromHex(list[rng:NextInteger(1, #list)])
+-- Dresses a figure with a clone from the avatar pool (once the server has built some).
+local function dress(f: Figure, pool: Instance): boolean
+	local mine, all = {}, {}
+	for _, m in pool:GetChildren() do
+		local owner = m:GetAttribute("ForUser")
+		if owner == nil then
+			table.insert(all, m)
+		elseif owner == Players.LocalPlayer.UserId then
+			table.insert(mine, m)
+		end
+	end
+	local list = if #mine > 0 and rng:NextNumber() < FRIEND_SHARE then mine else all
+	if #list == 0 then
+		return false
+	end
+	local model = (list[rng:NextInteger(1, #list)] :: Model):Clone()
+	local root = model.PrimaryPart
+	if not root then
+		model:Destroy()
+		return false
+	end
+	for _, name in JOINTS do
+		local j = model:FindFirstChild(name, true)
+		if j and j:IsA("Motor6D") then
+			f.Joints[name] = j
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CastShadow = d == root or d.Name == "UpperTorso" -- one shadow a figure is plenty
+		elseif d:IsA("Animator") then
+			d:Destroy() -- it would reset the joints' Transform we pose them with
+		end
+	end
+	f.Ground = (model:GetAttribute("GroundOffset") :: number?) or 3
+	f.HipY = (model:GetAttribute("HipY") :: number?) or 2
+	root.CFrame = HIDDEN
+	model.Parent = folder
+	f.Root = root
+	return true
 end
 
 local function figure(): Figure
-	local skin, shirt, pants = pick(SKIN), pick(SHIRT), pick(PANTS)
-	local colours = { shirt, skin, pants, pants, shirt, shirt }
-	local parts: { BasePart } = {}
-	for i, size in Pedestrians.SIZES do
-		local p = Instance.new("Part")
-		p.Size, p.Color, p.Material = size, colours[i], Enum.Material.SmoothPlastic
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-		p.CastShadow = i == 1 -- one shadow a figure is plenty
-		p.CFrame = HIDDEN
-		p.Parent = folder
-		parts[i] = p
+	return { Root = nil, Joints = {}, Ground = 3, HipY = 2 }
+end
+
+-- swing: legs (arms the other way); legs: extra forward angle for both legs (pi/2 sits, knees bent)
+local function pose(f: Figure, swing: number, legs: number)
+	local j = f.Joints
+	local function set(name: string, a: number)
+		local m = j[name]
+		if m then
+			m.Transform = CFrame.Angles(a, 0, 0)
+		end
 	end
-	return { Parts = parts }
+	set("LeftHip", legs + swing)
+	set("RightHip", legs - swing)
+	set("LeftKnee", -legs)
+	set("RightKnee", -legs)
+	set("LeftShoulder", -swing * 0.8)
+	set("RightShoulder", swing * 0.8)
 end
 
 -- Walk loops of the grid blocks, from the map's attributes (none until the map has replicated).
@@ -154,12 +199,9 @@ function PedestrianController.Start()
 		end
 	end
 
-	for _, f in walkers do
-		table.move(f.Parts, 1, #f.Parts, #parts + 1, parts)
-	end
-	for _, f in sitters do
-		table.move(f.Parts, 1, #f.Parts, #parts + 1, parts)
-	end
+	local everyone: { Figure } = table.clone(walkers :: { any })
+	table.move(sitters, 1, #sitters, #everyone + 1, everyone)
+	local pool = ReplicatedStorage:WaitForChild("AvatarPool")
 
 	RunService.Heartbeat:Connect(function(dt: number)
 		local camera = Workspace.CurrentCamera
@@ -180,12 +222,21 @@ function PedestrianController.Start()
 				end
 			end
 			refreshSeats(cam)
+			-- the pool fills in the background: dress whoever is still bare (a few a check)
+			local dressed = 0
+			for _, f in everyone do
+				if not f.Root and dressed < 6 and dress(f, pool) then
+					dressed += 1
+				end
+			end
 		end
-		local n = 0 -- frames go in the same order as `parts`: walkers, then sitters
-		local function put(cfs: { CFrame })
-			for _, cf in cfs do
+		local n = 0
+		local function put(f: Figure, feet: CFrame, bob: number)
+			local root = f.Root
+			if root then
 				n += 1
-				frames[n] = cf
+				parts[n] = root
+				frames[n] = feet * CFrame.new(0, f.Ground + bob, 0)
 			end
 		end
 		for _, w in walkers do
@@ -196,18 +247,26 @@ function PedestrianController.Start()
 				local pos = Vector3.new(block.X + off.X, WALK_Y, block.Z + off.Z)
 				local heading = dir * w.Dir
 				local step = now * w.Speed * 1.1 + w.Phase
-				put(Pedestrians.Pose(CFrame.lookAt(pos, pos + heading), 0.55 * math.sin(step), 0, 0.12 * math.abs(math.cos(step))))
+				put(w, CFrame.lookAt(pos, pos + heading), 0.12 * math.abs(math.cos(step)))
+				pose(w, 0.55 * math.sin(step), 0)
 			else
-				put(Pedestrians.Pose(HIDDEN, 0, 0, 0))
+				put(w, HIDDEN, 0)
 			end
 		end
-		for i = 1, #sitters do
+		for i, f in sitters do
 			local at = seats[i]
 			if at then
-				put(Pedestrians.Pose(at, 0.03 * math.sin(now * 0.8 + i), seatLegs[i], 0))
+				local legs = seatLegs[i]
+				-- benches were measured for a BLOCK_HIP-high hip: line this avatar's hips up with the seat
+				put(f, if legs > 0 then at * CFrame.new(0, BLOCK_HIP - f.HipY, 0) else at, 0)
+				pose(f, 0.03 * math.sin(now * 0.8 + i), legs)
 			else
-				put(Pedestrians.Pose(HIDDEN, 0, 0, 0))
+				put(f, HIDDEN, 0)
 			end
+		end
+		for k = n + 1, #parts do
+			parts[k] = nil
+			frames[k] = nil
 		end
 		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end)
