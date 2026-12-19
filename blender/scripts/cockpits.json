@@ -1,0 +1,464 @@
+{
+ "_doc": "First-person cockpit shells (cockpit_build.py). One per class, cut from a licence-checked source car's own interior. eye: metres behind and above the steering wheel centre. steer: regex on object|material naming the steering wheel when the default misses it; wheel_hint: the hub's position (source units) when the wheel is not a piece of its own. wheel_ring: [centre, radius m] when the rim is loose segments among dash pieces: every piece wholly inside the sphere. hub_cap: radius (m) of a plain disc over the hub's middle, where the crest was. looks: first rule that matches a face's material (m) and source object (o) wins; seen: direct|glass, part: wheel|static narrow it. gauges: live screens, a rectangle (centre px, size px) picked on the 1600x900 _eye review render; cockpit_gauges.py finds where it lies. points: spots the hands reach for, {px} on the _eye render or {o: source object regex}.",
+ "Super": {
+  "car": "sup_gt3",
+  "eye": [
+   0.62,
+   0.3
+  ],
+  "drop_mat": "INT_Logo",
+  "default_look": {
+   "kind": "plastic",
+   "col": "#121212"
+  },
+  "looks": [
+   {
+    "o": "^HubCap$",
+    "kind": "satin",
+    "col": "#101010"
+   },
+   {
+    "m": "glass|window",
+    "kind": "glass"
+   },
+   {
+    "m": "^EXT_Carpaint\\.",
+    "kind": "paint",
+    "seen": "glass"
+   },
+   {
+    "m": "^EXT_Carpaint\\.",
+    "kind": "satin",
+    "col": "#141414"
+   },
+   {
+    "m": "INT_Skin_White|INT_Stich",
+    "kind": "accent"
+   },
+   {
+    "m": "INT_Skin_Grey\\.002",
+    "kind": "leather",
+    "col": "#3a3a3a"
+   },
+   {
+    "m": "INT_Skin",
+    "kind": "leather",
+    "col": "#0e0e0e"
+   },
+   {
+    "m": "Alcantara",
+    "kind": "alcantara",
+    "col": "#151515"
+   },
+   {
+    "m": "Carbon",
+    "kind": "carbon",
+    "col": "#1a1a1c"
+   },
+   {
+    "m": "Metal_Alu|DECALS_Metal",
+    "kind": "silver"
+   },
+   {
+    "m": "Carpet",
+    "kind": "carpet",
+    "col": "#141414"
+   },
+   {
+    "m": "Grey_satinata",
+    "kind": "satin",
+    "col": "#1c1c1c"
+   },
+   {
+    "m": "Speaker",
+    "kind": "plastic",
+    "col": "#0c0c0c"
+   },
+   {
+    "m": "Emissive",
+    "kind": "screen"
+   },
+   {
+    "m": "MIRROR",
+    "kind": "mirror"
+   },
+   {
+    "m": "Gauges",
+    "kind": "screen"
+   },
+   {
+    "m": "Belts",
+    "kind": "cloth",
+    "col": "#101010"
+   },
+   {
+    "m": "DECALS_Rubber|Mechanics",
+    "kind": "rubber",
+    "col": "#0b0b0b"
+   },
+   {
+    "m": "EXT_Carpaint_Plastic",
+    "kind": "satin",
+    "col": "#0c0c0c"
+   }
+  ],
+  "hub_cap": 0.042,
+  "gauges": [
+   {
+    "id": "cluster",
+    "ui": "race",
+    "px": [
+     800,
+     616
+    ],
+    "size": [
+     96,
+     96
+    ]
+   }
+  ],
+  "points": {
+   "paddle_l": {
+    "o": "^GEO_Pad_L"
+   },
+   "paddle_r": {
+    "o": "^GEO_Pad_R"
+   }
+  }
+ },
+ "Vintage": {
+  "car": "vin_zis101",
+  "eye": [
+   0.62,
+   0.3
+  ],
+  "drop_mat": "^floor01$",
+  "default_look": {
+   "kind": "source"
+  },
+  "looks": [
+   {
+    "o": "^HubCap$",
+    "kind": "piano",
+    "col": "#16110e"
+   },
+   {
+    "m": "glass",
+    "kind": "glass"
+   },
+   {
+    "m": "^body01",
+    "kind": "paint"
+   },
+   {
+    "m": "^roof01",
+    "kind": "paint",
+    "seen": "glass"
+   },
+   {
+    "m": "^roof01",
+    "kind": "cloth",
+    "col": "#4d463c"
+   }
+  ],
+  "hub_cap": 0.05,
+  "gauges": [
+   {
+    "id": "speedo",
+    "ui": "vintage_speedo",
+    "px": [
+     1085,
+     641.3
+    ],
+    "size": [
+     52,
+     52
+    ]
+   },
+   {
+    "id": "left",
+    "ui": "vintage_rev",
+    "px": [
+     986.3,
+     641.3
+    ],
+    "size": [
+     50,
+     50
+    ]
+   }
+  ],
+  "points": {
+   "shifter": {
+    "px": [
+     1120,
+     833
+    ]
+   }
+  }
+ },
+ "Luxury": {
+  "car": "lux_ct5",
+  "wheel_hint": [
+   0.397,
+   -0.338,
+   0.94
+  ],
+  "eye": [
+   0.47,
+   0.21
+  ],
+  "wheel_ring": [
+   [
+    0.397,
+    -0.37,
+    0.94
+   ],
+   0.24
+  ],
+  "drop_obj": "^interior_[1-4]$",
+  "drop_mat": "^glass_tinted$",
+  "default_look": {
+   "kind": "plastic",
+   "col": "#1a1a1a"
+  },
+  "looks": [
+   {
+    "m": "^glass",
+    "kind": "glass"
+   },
+   {
+    "m": "paint_color",
+    "kind": "paint",
+    "seen": "glass"
+   },
+   {
+    "m": "paint_color",
+    "kind": "satin",
+    "col": "#161616"
+   },
+   {
+    "m": "Leather_darck",
+    "kind": "leather",
+    "col": "#24211f"
+   },
+   {
+    "m": "Leather_bright",
+    "kind": "leather",
+    "col": "#c4b9a6"
+   },
+   {
+    "m": "carbon",
+    "kind": "carbon"
+   },
+   {
+    "m": "speakers",
+    "kind": "silver"
+   },
+   {
+    "m": "^silver",
+    "kind": "silver"
+   },
+   {
+    "m": "^chrome",
+    "kind": "chrome"
+   },
+   {
+    "m": "black_shiny",
+    "kind": "piano"
+   },
+   {
+    "m": "Screen_",
+    "kind": "screen"
+   },
+   {
+    "m": "black_2",
+    "kind": "plastic",
+    "col": "#0d0d0d"
+   },
+   {
+    "m": "black_3",
+    "kind": "satin",
+    "col": "#202020"
+   }
+  ],
+  "hub_drop": [
+   "^chrome",
+   0.09
+  ],
+  "gauges": [
+   {
+    "id": "cluster",
+    "ui": "digital_wide",
+    "px": [
+     810,
+     590
+    ],
+    "size": [
+     300,
+     104
+    ]
+   },
+   {
+    "id": "centre",
+    "ui": "infotainment",
+    "px": [
+     1198,
+     630
+    ],
+    "size": [
+     262,
+     146
+    ]
+   }
+  ]
+ },
+ "Comfort": {
+  "car": "cmf_volta",
+  "eye": [
+   0.62,
+   0.3
+  ],
+  "default_look": {
+   "kind": "source"
+  },
+  "looks": [
+   {
+    "m": "glass|Glass",
+    "kind": "glass"
+   },
+   {
+    "m": "^body$",
+    "kind": "paint",
+    "seen": "glass"
+   },
+   {
+    "m": "^body$",
+    "kind": "plastic",
+    "col": "#2b2b2b"
+   },
+   {
+    "m": "mechanics|black matte",
+    "kind": "satin",
+    "col": "#141414"
+   },
+   {
+    "m": "black-plastic-glossy",
+    "kind": "piano"
+   },
+   {
+    "m": "^mirror$",
+    "kind": "mirror"
+   }
+  ],
+  "gauges": [
+   {
+    "id": "cluster",
+    "ui": "virtual",
+    "px": [
+     835,
+     668
+    ],
+    "size": [
+     330,
+     132
+    ]
+   }
+  ]
+ },
+ "Economy": {
+  "car": "eco_civic22",
+  "eye": [
+   0.62,
+   0.24
+  ],
+  "drop_obj": "logo|^Text",
+  "default_look": {
+   "kind": "plastic",
+   "col": "#181818"
+  },
+  "looks": [
+   {
+    "o": "^inroof",
+    "kind": "cloth",
+    "col": "#8d8a85"
+   },
+   {
+    "m": "Glass_Mirror",
+    "kind": "mirror"
+   },
+   {
+    "m": "Glass",
+    "kind": "glass"
+   },
+   {
+    "m": "^Carpaint_Flakes_Blue$",
+    "kind": "paint",
+    "seen": "glass"
+   },
+   {
+    "m": "^Carpaint_Flakes_Blue$",
+    "kind": "plastic",
+    "col": "#202020"
+   },
+   {
+    "m": "Carpaint_Flakes_Blue\\.001",
+    "kind": "satin",
+    "col": "#111111"
+   },
+   {
+    "m": "inflight",
+    "part": "wheel",
+    "kind": "leather",
+    "col": "#131313"
+   },
+   {
+    "m": "inflight",
+    "kind": "satin",
+    "col": "#1b1b1b"
+   },
+   {
+    "m": "PVC_Black_Matte1",
+    "kind": "plastic",
+    "col": "#171717"
+   },
+   {
+    "m": "medium_dark",
+    "kind": "plastic",
+    "col": "#2a2a2a"
+   },
+   {
+    "m": "plastic_dark",
+    "kind": "plastic",
+    "col": "#1d1d1d"
+   },
+   {
+    "m": "Material_86",
+    "kind": "piano"
+   },
+   {
+    "m": "Rubber",
+    "kind": "rubber",
+    "col": "#0e0e0e"
+   },
+   {
+    "m": "Aluminium",
+    "kind": "silver"
+   }
+  ],
+  "gauges": [
+   {
+    "id": "cluster",
+    "ui": "analog2",
+    "px": [
+     815,
+     560
+    ],
+    "size": [
+     300,
+     96
+    ]
+   }
+  ]
+ }
+}
