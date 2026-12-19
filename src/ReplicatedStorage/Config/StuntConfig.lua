@@ -17,8 +17,10 @@ StuntConfig.ExpMin, StuntConfig.ExpMax = 5, 20
 StuntConfig.MaxRank = 10
 
 -- Detection (Shared/Stunts)
-StuntConfig.JumpAir = 0.5 -- seconds off the ground (the stunt yard kicker gives ~0.55 at speed)
-StuntConfig.JumpDistance = 25 -- studs flown (flat)
+-- Tuned by replaying the yard ramps with ArcadeChassis' numbers: the big kicker flies 0.4-0.6 s for
+-- every car, the 5-stud kickers and kerb hops stay at or under 0.31 s.
+StuntConfig.JumpAir = 0.35 -- seconds with no wheel near the ground
+StuntConfig.JumpDistance = 15 -- studs flown (flat)
 StuntConfig.JumpTakeoff = 30 -- studs/s at take-off
 StuntConfig.DriftAngle = 18 -- degrees between where the car points and where it goes
 StuntConfig.DriftEnd = 8 -- the slide ends below this angle

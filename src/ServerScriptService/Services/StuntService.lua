@@ -153,7 +153,22 @@ local function grounded(car: Model, body: BasePart): boolean
 		end
 	end
 	rayParams.FilterDescendantsInstances = ignore
-	local _, size = car:GetBoundingBox()
+	-- like ArcadeChassis' wheels: any wheel with ground within its reach (+1.5 slack) is on the ground
+	local reach = (car:GetAttribute("RestLength") or 1.5) + (car:GetAttribute("WheelRadius") or 1.35) + 1.5
+	local found = false
+	for _, id in { "FL", "FR", "RL", "RR" } do
+		local att = body:FindFirstChild("Susp_" .. id)
+		if att and att:IsA("Attachment") then
+			found = true
+			if Workspace:Raycast(att.WorldPosition, Vector3.new(0, -reach, 0), rayParams) then
+				return true
+			end
+		end
+	end
+	if found then
+		return false
+	end
+	local _, size = car:GetBoundingBox() -- no suspension points: the old body-centre ray
 	return Workspace:Raycast(body.Position, Vector3.new(0, -(size.Y / 2 + 3), 0), rayParams) ~= nil
 end
 

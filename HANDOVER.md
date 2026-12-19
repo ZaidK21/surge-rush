@@ -215,6 +215,9 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    (191 nodes). Still to feel in Studio: the 9-10% climbs on the bridge and the hill road with slow cars.
    Round 4 (README: StuntService, CityDressing StuntYard/Coins): jump, drift and near-miss bonuses (small pay,
    one a minute, rank-scaled) and 10 hidden Surge coins per district, each district's set unlocking a paint.
-   Still to feel in Studio: the jump thresholds off the Stunt Yard ramps, near-miss feel in traffic, coin spin.
+   Bot playtest (cloud sessions run no physics, so ramps and drifts were replayed with ArcadeChassis' own
+   numbers): the yard's big kicker pays every car, the gap jump only fast cars, the 5-stud kickers are hops;
+   a drift needs a held slide (~2 s with countersteer), a handbrake spin-out pays nothing.
+   Still to feel in Studio: landings off the big kicker (80+ studs/s down onto flat apron), near misses, coin spin.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
    the game logo.

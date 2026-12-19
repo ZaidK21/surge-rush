@@ -537,6 +537,10 @@ function CityDressing.Coins()
 		end
 		return Enum.Material.Air, -12
 	end
+	local room = OverlapParams.new()
+	room.FilterType = Enum.RaycastFilterType.Include
+	room.FilterDescendantsInstances = { ctx.folders.Roads.Parent }
+	room.RespectCanCollide = true
 	local placed: { Vector3 } = {}
 	local function far(p: Vector3): boolean
 		for _, q in placed do
@@ -586,6 +590,10 @@ function CityDressing.Coins()
 				at = Vector3.new(x, top, z)
 			end
 			if not open or at.Y < -0.5 or at.Y > 40 then
+				continue
+			end
+			-- room for a car where you grab it (the ground it stands on is below the box)
+			if #Workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, 2.6, 0)), Vector3.new(9, 4, 9), room) > 0 then
 				continue
 			end
 			local p = at + Vector3.new(0, 4, 0)
