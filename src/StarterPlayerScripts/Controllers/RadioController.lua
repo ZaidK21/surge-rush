@@ -1,7 +1,7 @@
 --!nonstrict
 -- RadioController (ModuleScript) — StarterPlayerScripts/Controllers
 -- The Car Radio pass: while you drive your own car, one of RadioConfig.Stations plays (2D).
--- N, gamepad Y or the pad's FM button steps Station 1 -> 2 -> 3 -> off -> 1. Ownership is the
+-- N, right-stick click or the pad's FM button steps Station 1 -> 2 -> 3 -> off -> 1. Ownership is the
 -- Pass_CarRadio attribute MonetizationService sets (a pass bought mid-drive works at once).
 -- A station starts at server time mod its length, so everyone hears the same song, like radio.
 

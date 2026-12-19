@@ -28,7 +28,7 @@ local VehicleInputController = {
 	CarChanged = Signal.new(), -- (car: Model?)
 	PadOn = false, -- the phone drive pad is up (CameraController then skips its own touch button)
 	ToggleCamera = Signal.new(), -- the pad's VIEW button
-	NextStation = Signal.new(), -- N, gamepad Y or the pad's FM button (RadioController)
+	NextStation = Signal.new(), -- N, right-stick click or the pad's FM button (RadioController)
 }
 
 local player = Players.LocalPlayer
@@ -212,7 +212,7 @@ local function enter(car: Model, seat: VehicleSeat)
 			VehicleInputController.NextStation:Fire()
 		end
 		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.N, Enum.KeyCode.ButtonY)
+	end, false, Enum.KeyCode.N, Enum.KeyCode.ButtonR3) -- not Y: that is the first-person camera toggle
 
 	-- Touch players have no R key: a reset button shows only when the car is stuck or tipped.
 	local resetGui: ScreenGui? = nil

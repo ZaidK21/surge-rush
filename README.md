@@ -462,7 +462,7 @@ so the fly check was only proven on roads there (live servers hit terrain like t
 The Car Radio pass (99 R$) plays one of 3 original stations while you drive your own car: Surge FM (synthwave),
 Neon Lo-Fi and Coast Drive (funk-house), each a seamless 80-95 s loop made by `tools/make_radio.py`
 (`venv/bin/python -I tools/make_radio.py OUTDIR`, then ogg + upload as Audio; ids in `Config/RadioConfig`).
-N, gamepad Y or the pad's FM button steps through the stations and off; "Radio" volume in Settings.
+N, right-stick click (R3) or the pad's FM button steps through the stations and off; "Radio" volume in Settings.
 Stations play from server time, so everyone hears the same spot. Owning the pass is read from the
 `Pass_CarRadio` attribute (client only: a cheat gets music, nothing else). Before creating the pass ID,
 listen to all three in Studio.
