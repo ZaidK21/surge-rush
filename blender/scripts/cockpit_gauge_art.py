@@ -140,14 +140,15 @@ def virtual(live):
             s, c = math.sin(math.radians(a)), -math.cos(math.radians(a))
             cv.text(cx + s * 118, 205 + c * 118, f"{i * top // n}", font("m", 20), (180, 190, 200, 255))
         cv.text(cx, 330, lab, font("m", 20), (130, 145, 160, 255))
+    # the speed sits in the middle: the wheel's rim crosses the right-hand dial from the driver's seat
     if live:
-        cv.text(794, 205, str(NOW["kmh"]), font("x", 92), (240, 245, 250, 255))
+        cv.text(512, 190, str(NOW["kmh"]), font("x", 96), (240, 245, 250, 255))
         cv.text(230, 205, str(NOW["gear"]), font("x", 92), (240, 245, 250, 255))
-    cv.text(512, 120, "12:45", font("m", 30), (200, 210, 220, 255))
-    cv.text(512, 175, "22°C", font("l", 24), (150, 165, 180, 255))
-    cv.d.rounded_rectangle([cv.p(432, 250), cv.p(592, 300)], radius=SS * 12, outline=(60, 80, 100, 255),
+    cv.text(512, 252, "km/h", font("m", 22), (150, 165, 180, 255))
+    cv.text(512, 62, "12:45   22°C", font("m", 22), (170, 182, 195, 255))
+    cv.d.rounded_rectangle([cv.p(462, 300), cv.p(562, 344)], radius=SS * 12, outline=(60, 80, 100, 255),
                            width=SS * 2)
-    cv.text(512, 275, "D", font("s", 28), blue)
+    cv.text(512, 322, "D", font("s", 26), blue)
     return cv
 
 

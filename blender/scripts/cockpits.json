@@ -249,7 +249,7 @@
    },
    {
     "m": "carbon",
-    "kind": "carbon"
+    "kind": "wood"
    },
    {
     "m": "speakers",
@@ -356,11 +356,11 @@
     "id": "cluster",
     "ui": "virtual",
     "px": [
-     835,
+     838,
      668
     ],
     "size": [
-     330,
+     345,
      132
     ]
    }

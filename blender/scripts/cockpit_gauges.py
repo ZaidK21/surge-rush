@@ -62,7 +62,7 @@ for g in CFG.get("gauges", []):
     pts = []
     for k in range(16):
         a = 2 * math.pi * k / 16
-        for f in (0.25, 0.55):
+        for f in (0.25, 0.55, 0.95):
             h = bvh.ray_cast(Vector(), ray(cx + math.cos(a) * gw / 2 * f, cy + math.sin(a) * gh / 2 * f), 40)[0]
             if h is not None:
                 pts.append(np.array(h[:]))
@@ -87,14 +87,12 @@ for g in CFG.get("gauges", []):
     def on_plane(px, py):
         r = ray(px, py)
         return r * (centre.dot(n) / r.dot(n))
-    up_w = Vector((0, 0, 1))
-    right = up_w.cross(n).normalized() if abs(n.z) < 0.95 else Vector((1, 0, 0))
-    if right.dot(Vector((1, 0, 0))) < 0:
-        right = -right
+    # the panel's horizontal follows the picked rectangle's own (a yawed, tilted face is not level in its plane)
+    edge = on_plane(cx + gw / 2, cy) - on_plane(cx - gw / 2, cy)
+    right, w = edge.normalized(), edge.length
     up = n.cross(right).normalized()
     if up.z < 0:
         up = -up
-    w = (on_plane(cx + gw / 2, cy) - on_plane(cx - gw / 2, cy)).dot(right)
     h = (on_plane(cx, cy - gh / 2) - on_plane(cx, cy + gh / 2)).dot(up)
     out[g["id"]] = {"ui": g["ui"], "centre": game(centre), "right": game(right), "up": game(up),
                     "size": [round(abs(w), 4), round(abs(h), 4)], "dist": round(d, 3)}
