@@ -33,6 +33,7 @@ local BoxCar = require(ReplicatedStorage.Shared.BoxCar)
 local TrafficConfig = require(ReplicatedStorage.Config.TrafficConfig)
 local CityRoofs = require(ReplicatedStorage.Config.CityRoofs)
 local CityDressing = require(script.Parent.CityDressing) -- round 2: hangouts, beach life, wall art, ground detail
+local OrganicCity = require(script.Parent.OrganicCity) -- the city inside the ring road (curving streets)
 
 local MapBuilder = {}
 
@@ -665,15 +666,17 @@ local HUB_BLOCK = { 3, 2 }
 -- One anchor per district (Shared/Districts): the grid splits into Neon Market (north-west),
 -- Old Town (south-west) and Downtown (east); the Hub block and the expressway loop override by
 -- radius; Airport (north) and Coast (south) take everything past the ring on their side.
-local ANCHORS: { Districts.Anchor } = {
-	{ Id = "surge_hub", Position = blockCenter(HUB_BLOCK[1], HUB_BLOCK[2]), Radius = 150 },
-	{ Id = "downtown", Position = Vector3.new(450, ROAD_Y, 0) },
-	{ Id = "neon_market", Position = Vector3.new(-450, ROAD_Y, -350) },
-	{ Id = "old_town", Position = Vector3.new(-450, ROAD_Y, 350) },
-	{ Id = "expressway", Position = Vector3.new(2300, ROAD_Y, -700), Radius = 850 },
-	{ Id = "airport", Position = Vector3.new(0, ROAD_Y, -2200) },
-	{ Id = "coast", Position = Vector3.new(0, ROAD_Y, 2000) },
-}
+local ANCHORS: { Districts.Anchor } = {} -- filled in Build (OrganicCity's districts, the hub, the outside ones)
+local function setAnchors(hub: Vector3)
+	table.clear(ANCHORS)
+	table.insert(ANCHORS, { Id = "surge_hub", Position = hub, Radius = 150 })
+	for _, a in OrganicCity.Anchors() do
+		table.insert(ANCHORS, a)
+	end
+	table.insert(ANCHORS, { Id = "expressway", Position = Vector3.new(2300, ROAD_Y, -700), Radius = 850 })
+	table.insert(ANCHORS, { Id = "airport", Position = Vector3.new(0, ROAD_Y, -2200) })
+	table.insert(ANCHORS, { Id = "coast", Position = Vector3.new(0, ROAD_Y, 2000) })
+end
 
 -- The lit brand sign on one face of a sign part: amber letters that glow (no light influence).
 local function hubSign(p: BasePart, facing: Vector3, text: string)
@@ -703,33 +706,41 @@ local function hubSign(p: BasePart, facing: Vector3, text: string)
 	gui.Parent = p
 end
 
-local function buildHub(c: Vector3)
-	-- the Surge Hub garage (build_landmarks.surge_hub), its forecourt facing the spawn and the pad
-	local hub = placeModel("SurgeHub", "hub", c + Vector3.new(0, 0, -46), Vector3.new(0, 0, 1), folders.Buildings)
+-- The Surge Hub on its block: `kerb` stands on the kerb looking out over the street. The garage
+-- sits back from the street, its forecourt holds the spawn and the car pad (parallel to the street).
+local function buildHub(kerb: CFrame)
+	local back = -kerb.LookVector -- from the street into the block
+	local along = kerb.RightVector
+	local at = function(x: number, z: number): Vector3 -- x along the street, z into the block from the kerb
+		local p = kerb.Position + along * x + back * z
+		return Vector3.new(p.X, WALK_Y, p.Z)
+	end
+	local hub = placeModel("SurgeHub", "hub", at(0, 58), -back, folders.Buildings)
 	if hub then
 		local band = hub:FindFirstChild("SignBand", true) :: BasePart?
 		local pylon = hub:FindFirstChild("SignPylon", true) :: BasePart?
 		if band then
-			hubSign(band, Vector3.new(0, 0, 1), "SURGE RUSH")
+			hubSign(band, -back, "SURGE RUSH")
 		end
 		if pylon then
-			hubSign(pylon, Vector3.new(0, 0, 1), "S\nU\nR\nG\nE")
+			hubSign(pylon, -back, "S\nU\nR\nG\nE")
 		end
 	end
-	shape("Building", c + Vector3.new(0, 0, -82), 124, 72)
+	-- forecourt paving
+	part(folders.Blocks, { Size = Vector3.new(150, 1, 46), CFrame = CFrame.lookAt(at(0, 34) - Vector3.new(0, 0.5, 0), at(0, 34) - Vector3.new(0, 0.5, 0) - back),
+		Color = C.sidewalk, Material = Enum.Material.Concrete })
 
-	-- Spawn point
 	local spawn = part(folders.Hub, {
 		ClassName = "SpawnLocation",
 		Size = Vector3.new(12, 1, 12),
-		CFrame = CFrame.new(c + Vector3.new(0, 0, -30)),
+		CFrame = CFrame.new(at(-40, 40)),
 		Color = C.offwhite,
 	})
 	spawn.Neutral = true
 	spawn.Duration = 0
 
-	-- Garage pad + kiosk (car spawns here, facing east along the plaza)
-	local padCF = CFrame.lookAt(c + Vector3.new(-20, 0.1, 60), c + Vector3.new(80, 0.1, 60))
+	-- Garage pad + kiosk (the car spawns here, parallel to the street)
+	local padCF = CFrame.lookAt(at(20, 30) + Vector3.new(0, 0.1 - WALK_Y + ROAD_Y + 0.6, 0), at(60, 30) + Vector3.new(0, 0.1 - WALK_Y + ROAD_Y + 0.6, 0))
 	local pad = part(folders.Hub, { Size = Vector3.new(10, 0.2, 22), CFrame = padCF, Color = C.graphite })
 	decor(pad)
 	for _, x in { -5.3, 5.3 } do
@@ -748,10 +759,7 @@ local function buildHub(c: Vector3)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = kiosk
 	MapBuilder.HubKiosk = kiosk
-
-	for x = -60, 60, 30 do
-		tree(c + Vector3.new(x, 0, 100))
-	end
+	setAnchors(at(0, 40))
 end
 
 -- A city block's buildings: rows facing all four streets, set back from the kerb; the north and
@@ -1143,10 +1151,11 @@ end
 
 -- Traffic light for cars arriving at junction `c` along the arm `d` (pointing away from `c`):
 -- a post on the near-right corner, its head hanging over the lanes, facing the oncoming cars.
-local function signalHead(c: Vector3, d: Vector3)
+local function signalHead(c: Vector3, d: Vector3, size: number?)
 	local heading = -d
 	local right = Vector3.new(-heading.Z, 0, heading.X)
-	local base = c + d * (GRID_ROAD / 2 + 3) + right * (GRID_ROAD / 2 + 3)
+	local half = (size or GRID_ROAD) / 2
+	local base = c + d * (half + 3) + right * (half + 3)
 	base = Vector3.new(base.X, 0, base.Z)
 	local head = Instance.new("Model")
 	head.Name = "Signal"
@@ -1314,51 +1323,7 @@ local function buildRing()
 		road(a + dir * half(id), b - dir * half(nextId), 3)
 		link(id, nextId)
 	end
-	-- connectors grid edge -> ring
-	local connectors = {
-		{ "g_3_0", "r_N" },
-		{ string.format("g_%d_3", GRID_N), "r_E" },
-		{ string.format("g_3_%d", GRID_N), "r_S" },
-		{ "g_0_3", "r_W" },
-	}
-	-- each connector is crossed by the belt loop halfway out (node l_N, l_E, l_S, l_W)
-	local crossing = { r_N = "l_N", r_E = "l_E", r_S = "l_S", r_W = "l_W" }
-	for _, pair in connectors do
-		local a, b = graphNodes[pair[1]].Pos, graphNodes[pair[2]].Pos
-		local dir = (b - a).Unit
-		local mid = crossing[pair[2]]
-		local m = Vector3.new(dir.X, 0, dir.Z) * LOOP_V + Vector3.new(0, ROAD_Y, 0)
-		addNode(mid, m, GRID_ROAD)
-		junction(m, GRID_ROAD)
-		road(a + dir * GRID_ROAD / 2, m - dir * GRID_ROAD / 2, 2)
-		link(pair[1], mid)
-		road(m + dir * GRID_ROAD / 2, b - dir * half(pair[2]), 2)
-		link(mid, pair[2])
-	end
-	-- the loop itself: crossings and corners, counter-clockwise from the north crossing
-	local loop = {
-		{ "l_N", Vector3.new(0, ROAD_Y, -LOOP_V) },
-		{ "l_NW", Vector3.new(-LOOP_V, ROAD_Y, -LOOP_V) },
-		{ "l_W", Vector3.new(-LOOP_V, ROAD_Y, 0) },
-		{ "l_SW", Vector3.new(-LOOP_V, ROAD_Y, LOOP_V) },
-		{ "l_S", Vector3.new(0, ROAD_Y, LOOP_V) },
-		{ "l_SE", Vector3.new(LOOP_V, ROAD_Y, LOOP_V) },
-		{ "l_E", Vector3.new(LOOP_V, ROAD_Y, 0) },
-		{ "l_NE", Vector3.new(LOOP_V, ROAD_Y, -LOOP_V) },
-	}
-	local loopW = LOOP_LANES * 2 * LANE
-	for _, n in loop do
-		if not graphNodes[n[1]] then -- a corner
-			addNode(n[1], n[2], loopW)
-			junction(n[2], loopW)
-		end
-	end
-	for i, n in loop do
-		local nx = loop[i % #loop + 1]
-		local dir = (nx[2] - n[2]).Unit
-		road(n[2] + dir * half(n[1]), nx[2] - dir * half(nx[1]), LOOP_LANES)
-		link(n[1], nx[1])
-	end
+	-- OrganicCity links the city's streets to the ring nodes
 end
 
 local function buildExpressway()
@@ -3274,22 +3239,14 @@ end
 
 local function buildLively(countryIds: { string })
 	foothills()
-	skytrainTerminals()
-	canalPortals()
 	skylineSite()
-	neonMarket()
-	canalLife()
 	coastLife()
 	CityDressing.Beach()
 	airportLife()
 	yardCrane()
 	expresswayLife()
 	countryLife(countryIds)
-	parkShortcuts()
 	roundaboutLanes()
-	hubPlanters()
-	meadows()
-	streetLife()
 	buildingDetail()
 	CityDressing.Facades()
 	clearProps()
@@ -3326,6 +3283,9 @@ local function publishGraph()
 		v:SetAttribute("Links", table.concat(node.Links, ","))
 		if node.OneWay then
 			v:SetAttribute("OneWay", true)
+		end
+		if node.Walk then
+			v:SetAttribute("Walk", true) -- a street with pavements (PedestrianController walks these)
 		end
 		v.Parent = folder
 	end
@@ -3419,18 +3379,28 @@ function MapBuilder.Build()
 		end,
 		WALK_Y = WALK_Y, ROAD_Y = ROAD_Y, SEA_Z = SEA_Z, RING = RING,
 	}
+	ctx.slab = slab
+	ctx.road = road
+	ctx.zebra = zebra
+	ctx.signalHead = signalHead
+	ctx.signBand = signBand
+	ctx.buildHub = buildHub
+	ctx.bush = bush
+	ctx.placeProp = placeProp
+	ctx.streetLamp = streetLamp
+	ctx.kerbside = kerbside
+	ctx.benchModel = benchModel
+	ctx.parkingStrip = parkingStrip
+	setAnchors(Vector3.new(400, ROAD_Y, -560)) -- until the hub is placed
 	CityDressing.Init(ctx)
 	buildTerrain()
-	buildGrid()
 	buildRing()
+	OrganicCity.Build(ctx)
 	buildExpressway()
 	buildCoast()
 	require(script.Parent.Island).Build(ctx) -- the bridge out to Lookout Isle and its hill road (after the coast road it starts from)
 	local countryIds = buildOutskirts()
 	buildAirport()
-	buildCanal()
-	buildSkytrain()
-	buildBelt()
 	buildCountry()
 	buildLively(countryIds)
 	CityDressing.Ground()
