@@ -27,6 +27,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -82,6 +83,7 @@ local KEYMAP = {
 local gui: ScreenGui
 local root: Frame
 local holder: Frame
+local closing = false -- Hide() is animating out
 local canvas: Frame
 local openButton: GuiButton
 local hudQuests: GuiButton? = nil
@@ -260,7 +262,12 @@ local function closeSettings()
 	end
 	if settings and settings.open then
 		settings.open = false
-		settings.frame.Visible = false
+		local s = settings
+		Kit.vanish(s.panel, function()
+			if not s.open then
+				s.frame.Visible = false
+			end
+		end)
 		Sound.play("Tab")
 	end
 end
@@ -500,10 +507,14 @@ function MenuController.Show(pageId: string?)
 		pg.frame.Visible = id == current
 	end
 	paintTabs()
-	local wasOpen = root.Visible
+	local wasOpen = root.Visible and not closing
+	closing = false
 	root.Visible = true
 	openButton.Visible = false
 	if not wasOpen then
+		root.BackgroundTransparency = 1
+		TweenService:Create(root, TweenInfo.new(0.2), { BackgroundTransparency = 0 }):Play()
+		Kit.pop(holder)
 		bindKeys(true)
 		Sound.play("Open")
 	elseif changed then
@@ -518,10 +529,17 @@ function MenuController.Hide()
 		modalClose()
 	end
 	closeSettings()
-	if not root.Visible then
+	if not root.Visible or closing then
 		return
 	end
-	root.Visible = false
+	closing = true
+	TweenService:Create(root, TweenInfo.new(0.15), { BackgroundTransparency = 1 }):Play()
+	Kit.vanish(holder, function()
+		if closing then
+			closing = false
+			root.Visible = false
+		end
+	end)
 	openButton.Visible = true
 	if header and header.tip then
 		header.tip.Visible = false
@@ -548,7 +566,7 @@ function MenuController.ShowCredits()
 end
 
 function MenuController.Toggle()
-	if root.Visible then
+	if root.Visible and not closing then
 		MenuController.Hide()
 	else
 		MenuController.Show()
@@ -556,10 +574,22 @@ function MenuController.Toggle()
 end
 
 function MenuController.IsOpen(): boolean
-	return root ~= nil and root.Visible
+	return root ~= nil and root.Visible and not closing
 end
 
 -- ── Build ────────────────────────────────────────────────────────────────────
+-- Back to the cinematic home screen (not mid-trip: the order would be lost).
+local function goHome()
+	local okT, TripController = pcall(require, script.Parent.TripController)
+	if okT and TripController.Phase ~= "Idle" then
+		ctx.toast("Trip", "Finish your trip first.")
+		return
+	end
+	MenuController.Hide()
+	local home: any = (require :: any)(script.Parent.HomeController) -- lazy: HomeController requires this module
+	home.Show()
+end
+
 local function iconButton(parent: Instance, icon: string, order: number, size: number): TextButton
 	local b = Kit.button("", false, { Parent = parent, LayoutOrder = order, Size = UDim2.fromOffset(size, size) })
 	Kit.icon(icon, math.floor(size * 0.42), Theme.OffWhite, { Parent = b, AnchorPoint = Vector2.new(0.5, 0.5),
@@ -650,6 +680,7 @@ local function buildWideBar(body: Frame)
 		Size = UDim2.fromOffset(160, 18), FontFace = Theme.SemiBold, TextColor3 = Theme.Red, TextXAlignment = Enum.TextXAlignment.Right,
 		TextWrapped = false })
 	Kit.make("Frame", { Parent = right, LayoutOrder = 3, BackgroundTransparency = 1, Size = UDim2.fromOffset(4, 1) })
+	Kit.click(iconButton(right, "home", 3, 40), goHome)
 	local gear = iconButton(right, "gear", 4, 40)
 	Kit.click(gear, openSettings, false)
 	local close = iconButton(right, "close", 5, 40)
@@ -699,6 +730,7 @@ local function buildCompactBar(body: Frame)
 	local drop = Kit.label("", 13, { Parent = cash, Visible = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, -2),
 		Size = UDim2.fromOffset(140, 16), FontFace = Theme.SemiBold, TextColor3 = Theme.Red, TextXAlignment = Enum.TextXAlignment.Right,
 		TextWrapped = false })
+	Kit.click(iconButton(corner, "home", 2, 44), goHome)
 	local gear = iconButton(corner, "gear", 2, 44)
 	Kit.click(gear, openSettings, false)
 	local close = iconButton(corner, "close", 3, 44)

@@ -68,12 +68,14 @@ function Phone.new(parent: Instance)
 end
 
 function Phone:_newView(mode: string): Frame
-	if self.View then
-		self.View:Destroy()
+	for _, old in self.Root:GetChildren() do
+		if old.Name == "View" then
+			old:Destroy() -- including one still shrinking away from Hide()
+		end
 	end
 	self.Refs = {}
 	self.Mode = mode
-	local view = Kit.make("Frame", { Parent = self.Root, BackgroundTransparency = 1, Size = UDim2.fromOffset(CARD_W, 0),
+	local view = Kit.make("Frame", { Name = "View", Parent = self.Root, BackgroundTransparency = 1, Size = UDim2.fromOffset(CARD_W, 0),
 		AutomaticSize = Enum.AutomaticSize.Y }) :: Frame
 	local l = Kit.list(view, 8)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -276,13 +278,20 @@ function Phone:ShowSummary(s)
 end
 
 function Phone:Hide()
-	if self.View then
-		self.View:Destroy()
-		self.View = nil
-	end
+	local view = self.View
+	self.View = nil
 	self.Refs = {}
 	self.Mode = "Hidden"
-	self.Root.Visible = false
+	if view then
+		Kit.vanish(view, function()
+			view:Destroy()
+			if not self.View then
+				self.Root.Visible = false
+			end
+		end)
+	else
+		self.Root.Visible = false
+	end
 end
 
 -- Per-frame numbers from TripController. Fields are optional; only present labels change.

@@ -351,7 +351,7 @@ local function build()
 	refs.Chips = chips
 
 	local function menu()
-		return require(script.Parent.MenuController)
+		return (require :: any)(script.Parent.MenuController)
 	end
 	Kit.click(play, HomeController.Play, "Claim")
 	Kit.click(garage, function()

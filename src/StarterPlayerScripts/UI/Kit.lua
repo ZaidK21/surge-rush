@@ -532,6 +532,13 @@ ICONS = {
 		bar(f, c, 0.5, 0.5, 0.95, t, 45, s)
 		bar(f, c, 0.5, 0.5, 0.95, t, -45, s)
 	end,
+	home = function(f, s, c)
+		local t = math.max(1.5, s / 13)
+		bar(f, c, 0.3, 0.3, 0.5, t, -42, s)
+		bar(f, c, 0.7, 0.3, 0.5, t, 42, s)
+		outline(f, c, t, { Position = UDim2.fromScale(0.5, 0.68), Size = UDim2.fromScale(0.62, 0.46) }, UDim.new(0, 2))
+		bar(f, c, 0.5, 0.78, 0.22, t, 90, s)
+	end,
 	flag = function(f, s, c)
 		local t = math.max(1.5, s / 12)
 		bar(f, c, 0.24, 0.5, 0.86, t, 90, s)
@@ -1073,13 +1080,19 @@ function Kit.modal(host: GuiObject, width: number, onClose: (() -> ())?): (GuiOb
 	}, { Kit.corner(14) }) :: any
 	Kit.stroke(card, Theme.Line2T)
 	Kit.pop(card)
+	dim.BackgroundTransparency = 1
+	TweenService:Create(dim, TweenInfo.new(0.2), { BackgroundTransparency = 0.28 }):Play()
 	local closed = false
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
-		dim:Destroy()
+		dim.Active = false
+		TweenService:Create(dim, TweenInfo.new(0.16), { BackgroundTransparency = 1 }):Play()
+		Kit.vanish(card, function()
+			dim:Destroy()
+		end)
 		if onClose then
 			onClose()
 		end
@@ -1162,6 +1175,25 @@ function Kit.pop(gui: GuiObject)
 	local scale = gui:FindFirstChild("SR_Pop") or Kit.make("UIScale", { Name = "SR_Pop", Parent = gui })
 	scale.Scale = 0.94
 	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	if gui:IsA("CanvasGroup") then
+		gui.GroupTransparency = 1
+		TweenService:Create(gui, TweenInfo.new(0.18), { GroupTransparency = 0 }):Play()
+	end
+end
+
+-- The way out of Kit.pop: shrink (and fade a CanvasGroup), then onDone (destroy or hide it there).
+function Kit.vanish(gui: GuiObject, onDone: (() -> ())?)
+	local scale = gui:FindFirstChild("SR_Pop") or (not gui:FindFirstChildOfClass("UIScale") and Kit.make("UIScale", { Name = "SR_Pop", Parent = gui }))
+	local info = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	if scale then
+		TweenService:Create(scale, info, { Scale = 0.92 }):Play()
+	end
+	if gui:IsA("CanvasGroup") then
+		TweenService:Create(gui, info, { GroupTransparency = 1 }):Play()
+	end
+	if onDone then
+		task.delay(0.15, onDone)
+	end
 end
 
 return Kit
