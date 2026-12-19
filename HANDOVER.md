@@ -161,8 +161,9 @@ Run the tests on Roblox's servers without Studio: publish, then POST
 
 ## Next steps, in order
 
-1. Cars are all converted (see "All cars: status"). Known small items: the starter's footwell slit and
-   rear-window hairline, and magenta through some rear spokes in the outside QA (wheel houses end at the axle).
+1. Cars are all converted (see "All cars: status"). The starter's footwell slit was closed on Dec 12 (lesson 58).
+   Left for the interior polish that comes with first-person view: the ragged liner edge along rear windows
+   (lesson 62; not visible from the chase camera). Ground through the lower rear spokes is like a real car.
 2. Verify v3 in Studio (README "Studio checklist (v3)", then "Studio checklist (menu)"), on PC, a gamepad and
    the phone emulator. Later: rim style meshes (only the rim colour shows now), a roundabout exit card.
 3. Verify Phase 2 in Studio (README checklist). Then the optional passenger behaviour modules in
