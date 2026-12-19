@@ -20,6 +20,10 @@ local VehicleService = {}
 
 local SPAWN_COOLDOWN = 3
 local CHECK_INTERVAL = 0.5
+local FLY_SECONDS = 3 -- no ground within FLY_PROBE studs below the car this long = flying (the longest jump is ~0.7 s)
+local FLY_PROBE = 25
+local ABANDON_SECONDS = 90 -- an empty car this long, with its owner ABANDON_STUDS away, is put away (C brings it back)
+local ABANDON_STUDS = 150
 local DEFAULT_VEHICLE = "starter_sedan"
 local DataService = require(script.Parent.DataService)
 
@@ -49,6 +53,31 @@ end
 -- They still hit the world, traffic and police.
 local CAR_GROUP = "PlayerCars"
 local seatedChar: { [Player]: Model } = {}
+-- Hats and other accessories that would poke out through the roof are hidden while seated (for everyone).
+local function hideTallHats(char: Model, car: Model, hide: boolean)
+	local roof = 0
+	if hide then
+		local cf, size = car:GetBoundingBox()
+		roof = cf.Position.Y + size.Y / 2
+	end
+	for _, acc in char:GetChildren() do
+		local h = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+		if h and h:IsA("BasePart") then
+			if hide then
+				local r = h.CFrame
+				local halfY = (math.abs(r.RightVector.Y) * h.Size.X + math.abs(r.UpVector.Y) * h.Size.Y + math.abs(r.LookVector.Y) * h.Size.Z) / 2
+				if h.Position.Y + halfY > roof + 0.2 and h:GetAttribute("SR_HatT") == nil then
+					h:SetAttribute("SR_HatT", h.Transparency)
+					h.Transparency = 1
+				end
+			elseif h:GetAttribute("SR_HatT") ~= nil then
+				h.Transparency = h:GetAttribute("SR_HatT")
+				h:SetAttribute("SR_HatT", nil)
+			end
+		end
+	end
+end
+
 local function setGroup(root: Instance, group: string)
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -66,6 +95,7 @@ function VehicleService.Despawn(player: Player)
 	if char then -- the seat goes with the car, so its Occupant event may never fire
 		seatedChar[player] = nil
 		setGroup(char, "Default")
+		hideTallHats(char, char, false)
 	end
 	local car = cars[player]
 	cars[player] = nil
@@ -164,7 +194,7 @@ function VehicleService.Spawn(player: Player, vehicleId: string, at: CFrame?)
 		car:AddPersistentPlayer(player)
 	end)
 	cars[player] = car
-	guard[player] = { LastPos = body.Position, LastValid = cf, LastTime = os.clock(), Strikes = 0 }
+	guard[player] = { LastPos = body.Position, LastValid = cf, LastTime = os.clock(), Strikes = 0, AirTime = 0, EmptyTime = 0 }
 
 	local seat = car:FindFirstChild("DriverSeat")
 	local prompt = Instance.new("ProximityPrompt")
@@ -188,8 +218,15 @@ function VehicleService.Spawn(player: Player, vehicleId: string, at: CFrame?)
 		if occ and occ.Parent then
 			setGroup(occ.Parent, CAR_GROUP) -- a driver's body is a ghost to other cars too
 			seatedChar[player] = occ.Parent
+			local char = occ.Parent
+			task.delay(0.3, function() -- once the seat weld has pulled the avatar into place
+				if seat.Occupant == occ and car.Parent then
+					hideTallHats(char, car, true)
+				end
+			end)
 		elseif seatedChar[player] then
 			setGroup(seatedChar[player], "Default")
+			hideTallHats(seatedChar[player], car, false)
 			seatedChar[player] = nil
 		end
 		if occ and occ.Parent ~= player.Character then
@@ -225,6 +262,27 @@ local function freezeAndReturn(player: Player, car: Model, st, reason: string)
 	-- TODO (later phase): repeated strikes -> flag for review / kick.
 end
 
+local flyParams = RaycastParams.new()
+flyParams.FilterType = Enum.RaycastFilterType.Exclude
+flyParams.IgnoreWater = false
+
+-- Put away a car its owner left: empty for ABANDON_SECONDS, the owner far from it, no trip (TripService's OnTrip) or chase.
+local function checkAbandoned(player: Player, car: Model, st, dt: number)
+	local seat = car:FindFirstChild("DriverSeat")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local body = car.PrimaryPart
+	local away = not root or not body or MathUtil.FlatDistance(root.Position, body.Position) > ABANDON_STUDS
+	local busy = player:GetAttribute("OnTrip") == true or (player:GetAttribute("Heat") or 0) > 0
+	if seat and seat.Occupant == nil and away and not busy then
+		st.EmptyTime += dt
+		if st.EmptyTime >= ABANDON_SECONDS then
+			VehicleService.Despawn(player)
+		end
+	else
+		st.EmptyTime = 0
+	end
+end
+
 local function checkCar(player: Player, car: Model, st)
 	local body = car.PrimaryPart
 	if not body or car:GetAttribute("Frozen") then
@@ -240,13 +298,25 @@ local function checkCar(player: Player, car: Model, st)
 	local allowed = (top * 1.5 + 40) * dt + 25 -- generous: drops, ramps, the R reset
 	local flatSpeed = (body.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
 	st.LastPos = pos
+	local exclude = { vehiclesFolder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(exclude, p.Character)
+		end
+	end
+	flyParams.FilterDescendantsInstances = exclude
+	local grounded = Workspace:Raycast(pos, Vector3.new(0, -FLY_PROBE, 0), flyParams) ~= nil
+	st.AirTime = if grounded then 0 else st.AirTime + dt
 	if moved > allowed then
 		freezeAndReturn(player, car, st, string.format("moved %.0f studs in %.2fs", moved, dt))
 	elseif flatSpeed > top * 1.4 + 25 then
 		freezeAndReturn(player, car, st, string.format("speed %.0f > limit", flatSpeed))
 	elseif pos.Y < Workspace.FallenPartsDestroyHeight + 50 then
 		freezeAndReturn(player, car, st, "fell out of the world")
-	else
+	elseif st.AirTime > FLY_SECONDS then
+		st.AirTime = 0
+		freezeAndReturn(player, car, st, "no ground under the car for " .. FLY_SECONDS .. " s")
+	elseif grounded then -- a return point is only ever on the ground (never mid-jump or mid-flight)
 		st.LastValid = uprightAt(pos + Vector3.new(0, 2, 0), body.CFrame.LookVector)
 	end
 end
@@ -314,6 +384,7 @@ function VehicleService.Start()
 				local st = guard[player]
 				if st and car.Parent then
 					checkCar(player, car, st)
+					checkAbandoned(player, car, st, CHECK_INTERVAL)
 				end
 			end
 		end

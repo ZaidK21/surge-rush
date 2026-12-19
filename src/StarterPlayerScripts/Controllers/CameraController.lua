@@ -122,7 +122,7 @@ local function updateChase(camera: Camera, dt: number)
 	end
 
 	camera.CFrame = CFrame.lookAt(desired, aim)
-	camera.FieldOfView = cfg.FovBase + (cfg.FovMaxSpeed - cfg.FovBase) * speed01 ^ 1.5
+	camera.FieldOfView = if SettingsController.Saver() then cfg.FovBase else cfg.FovBase + (cfg.FovMaxSpeed - cfg.FovBase) * speed01 ^ 1.5
 end
 
 local function updateCockpit(camera: Camera, dt: number)
@@ -134,7 +134,7 @@ local function updateCockpit(camera: Camera, dt: number)
 	local speed = body.AssemblyLinearVelocity.Magnitude
 	local top = car:GetAttribute("TopSpeed") or 100
 	camera.CFrame = body.CFrame * eyeOffset * CFrame.Angles(math.rad(-4), -steer * math.rad(6), 0)
-	camera.FieldOfView = 72 + 8 * math.clamp(speed / top, 0, 1) ^ 1.5
+	camera.FieldOfView = if SettingsController.Saver() then 72 else 72 + 8 * math.clamp(speed / top, 0, 1) ^ 1.5
 	setHeadHidden(true)
 end
 

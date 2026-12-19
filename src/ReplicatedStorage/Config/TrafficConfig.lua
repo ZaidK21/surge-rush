@@ -7,6 +7,7 @@
 return {
 	Count = 22, -- medium traffic on PC / console
 	PhoneCount = 9,
+	SaverShare = 0.55, -- "Saver" graphics setting: this share of the cars (phones 5, PC 13)
 	LaneOffset = 7, -- studs right of the road centre: the inner right lane (lanes are 14 wide)
 	LaneHalfWidth = 6, -- something this close to a car's lane line counts as "in my lane"
 	SpawnMin = 220, -- studs from the camera

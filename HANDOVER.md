@@ -220,6 +220,6 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    a drift needs a 2 s slide (the chassis now holds ~30° by itself on handbrake + steer, README "Audit wave 2").
    Still to feel in Studio: landings off the big kicker (80+ studs/s down onto flat apron), near misses, coin spin.
 5. Before launch: Creator Dashboard IDs in `MonetizationConfig`/`LiveOpsConfig`, licensed or original radio music,
-   the game logo. Audit waves 1 and 2 (README) are in; still to do by hand: listen to the car sounds and feel the drift assist,
+   the game logo. Audit waves 1-3 (README) are in; set server size 16 in the Creator Dashboard; still to do by hand: listen to the car sounds and feel the drift assist,
    EXIT hold and drop-off in Studio; measure FPS/RAM on a phone
    (Device Emulator + F9 + MicroProfiler, Vireo P flat out with 0.5 s replication lag) and a 3-5 person playtest.

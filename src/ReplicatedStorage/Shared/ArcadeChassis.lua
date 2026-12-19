@@ -48,6 +48,10 @@ local TUNE = {
 	Downforce = 0.35, -- studs/s² per stud/s of speed, capped below
 	DownforceCap = 40,
 	SelfRightTime = 1.5, -- seconds upside-down before auto reset
+	-- Landing: after LandAfter s in the air, for LandTime s the springs may not throw the car up faster than LandMaxUp
+	LandAfter = 0.3,
+	LandTime = 0.35,
+	LandMaxUp = 4,
 }
 
 function ArcadeChassis.new(car: Model, ignore: { Instance })
@@ -93,12 +97,15 @@ function ArcadeChassis.new(car: Model, ignore: { Instance })
 	self.Params.CollisionGroup = body.CollisionGroup -- player cars ghost each other: never drive on one
 
 	self.Steer = 0
+	self.SteerFactor = 1 -- the player's "Steering response" setting
 	self.Throttle = 0
 	self.Handbrake = false
 	self.ForwardSpeed = 0
 	self.Speed = 0
 	self.GroundedCount = 0
 	self.FlippedTime = 0
+	self.AirTime = 0 -- seconds with no wheel on the ground
+	self.LandLeft = 0 -- seconds of landing damping left
 	self.DriftTime = 0 -- seconds the current drift has lasted
 	self.BoostLeft = 0 -- seconds of exit boost left
 	return self
@@ -143,6 +150,22 @@ function ArcadeChassis:Step(dt: number, throttle: number, steerInput: number)
 		end
 	end
 	self.GroundedCount = grounded
+	if grounded == 0 then
+		self.AirTime += dt
+	else
+		if self.AirTime > TUNE.LandAfter then
+			self.LandLeft = TUNE.LandTime
+		end
+		self.AirTime = 0
+	end
+	if self.LandLeft > 0 then
+		self.LandLeft -= dt
+		local v = body.AssemblyLinearVelocity
+		local vUp = v:Dot(up)
+		if vUp > TUNE.LandMaxUp then -- no bounce back off a big landing
+			body.AssemblyLinearVelocity = v - up * (vUp - TUNE.LandMaxUp)
+		end
+	end
 
 	local vel = body.AssemblyLinearVelocity
 	local fs = vel:Dot(fwd)
@@ -151,7 +174,7 @@ function ArcadeChassis:Step(dt: number, throttle: number, steerInput: number)
 	self.ForwardSpeed = fs
 	self.Speed = vel.Magnitude
 	self.Throttle = throttle
-	self.Steer += (steerInput - self.Steer) * math.clamp(dt * TUNE.SteerSmoothing, 0, 1)
+	self.Steer += (steerInput - self.Steer) * math.clamp(dt * TUNE.SteerSmoothing * self.SteerFactor, 0, 1)
 
 	local groundFrac = grounded / 4
 	if grounded > 0 then

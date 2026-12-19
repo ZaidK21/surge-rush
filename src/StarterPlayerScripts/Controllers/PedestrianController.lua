@@ -15,12 +15,14 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Pedestrians = require(ReplicatedStorage.Shared.Pedestrians)
+local SettingsController = require(script.Parent.SettingsController)
 
 local PedestrianController = {}
 
 local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local WALKERS = if PHONE then 18 else 40
 local SITTERS = if PHONE then 8 else 18
+local SAVER_SHARE = 0.45 -- "Saver" graphics: this share of the figures (the rest stay hidden)
 local NEAR = 520 -- blocks a walker may be sent to (studs from the camera)
 local FAR = 760 -- a walker whose block is further than this is sent somewhere nearer
 local SEAT_RANGE = 300
@@ -136,7 +138,8 @@ function PedestrianController.Start()
 		table.sort(spots, function(a, b)
 			return a.D < b.D
 		end)
-		for i = 1, math.min(#spots, SITTERS) do
+		local cap = if SettingsController.Saver() then math.ceil(SITTERS * SAVER_SHARE) else SITTERS
+		for i = 1, math.min(#spots, cap) do
 			local s = spots[i]
 			local cf = s.Part.CFrame
 			if s.Bench then -- on the seat, facing its front (-Z), hips on the seat's top
@@ -168,8 +171,11 @@ function PedestrianController.Start()
 		if now >= nextCheck then
 			nextCheck = now + 1.5
 			loops = blocks()
-			for _, w in walkers do
-				if not w.Block or (flat(w.Block) - flat(cam)).Magnitude > FAR then
+			local active = if SettingsController.Saver() then math.ceil(WALKERS * SAVER_SHARE) else WALKERS
+			for i, w in walkers do
+				if i > active then
+					w.Block = nil -- hidden
+				elseif not w.Block or (flat(w.Block) - flat(cam)).Magnitude > FAR then
 					reassign(w, cam)
 				end
 			end

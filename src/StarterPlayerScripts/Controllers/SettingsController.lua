@@ -98,6 +98,16 @@ function SettingsController.CarVolume(): number
 	return current.CarSounds or 0.8
 end
 
+-- Steering response multiplier for ArcadeChassis (0.7..1.3)
+function SettingsController.SteerFactor(): number
+	return 0.7 + 0.6 * (current.SteerResponse or 0.5)
+end
+
+-- The "Saver" graphics setting is on
+function SettingsController.Saver(): boolean
+	return current.Graphics == "Saver"
+end
+
 local function adopt(profile)
 	if type(profile) ~= "table" then
 		return

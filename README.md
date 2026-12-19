@@ -440,3 +440,19 @@ textures goes in `textured.json` (with its credit, copied from the download's LI
 
 MON-02 (car bodies shaped like real cars): keep Vireo P, Stallion 67, Kessel 88/S5 and Regent S out of the icon,
 thumbnails and ads; store art uses the starter car. Reshaping their grilles and lights is not done.
+
+## Audit wave 3 (Dec 2026)
+
+| Where | What changed |
+|---|---|
+| CarFxController | own car: brake lights glow while braking; rear-wheel tyre smoke and skid marks when sliding over 12 studs/s on the ground (off in Saver). Client only: other players don't see them |
+| SettingsSchema, SettingsController | "Steering response" (0.7–1.3× steer speed) and "Graphics: Normal / Saver". Saver: 55% traffic, 45% walkers, no FOV kick, no smoke or skid marks |
+| ArcadeChassis | landing damper: after 0.3 s+ in the air, upward bounce is capped at 4 studs/s for 0.35 s |
+| VehicleService | tall hats/accessories that poke through the roof hide while seated (restored on exit). Fly check: no ground within 25 studs for 3 s returns the car to its last grounded spot. Abandoned cars (empty, owner 150+ studs away, not on a trip or wanted) despawn after 90 s |
+| TripService | `OnTrip` player attribute while a trip runs (VehicleService reads it) |
+| docs/store/description.md | store hook "Pick up riders. Outrun the cops. Buy your dream car." + description and thumbnail order |
+
+By hand: set **Max players 16** (Creator Dashboard > Places > Configure > Server size; the Open Cloud key can't).
+Studio checks: walk 10 trips and note any 15 s+ with nothing happening (CITY-01); open every menu on a gamepad
+(UI-02); feel the landing damper, Saver mode and the fly check off-road. Cloud test runs can't raycast terrain,
+so the fly check was only proven on roads there (live servers hit terrain like the chassis does).

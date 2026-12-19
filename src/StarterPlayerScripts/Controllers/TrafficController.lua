@@ -17,6 +17,7 @@ local Traffic = require(ReplicatedStorage.Shared.Traffic)
 local BoxCar = require(ReplicatedStorage.Shared.BoxCar)
 local Signals = require(ReplicatedStorage.Shared.Signals)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SettingsController = require(script.Parent.SettingsController)
 local StuntConfig = require(ReplicatedStorage.Config.StuntConfig)
 
 local TrafficController = {}
@@ -47,27 +48,42 @@ function TrafficController.Start()
 			graph = RoadGraph.Wait()
 		until graph
 		local rng = Random.new()
-		local sim = Traffic.Sim.new(graph, TrafficConfig, if PHONE then TrafficConfig.PhoneCount else TrafficConfig.Count, rng)
-		-- traffic lights at the grid's junctions (Shared/Signals), on the server's clock like the lamps
-		sim.Signals = {}
-		for _, n in graph.NodeList do
-			if Signals.IsSignalNode(n.Id) and sim.Junction[n] then
-				sim.Signals[n] = true
-			end
-		end
-		sim.Clock = function()
-			return Workspace:GetServerTimeNow()
-		end
-
 		local folder = Instance.new("Folder")
 		folder.Name = "Traffic"
 		folder.Parent = Workspace
-		local models = {}
-		for i, car in sim.Cars do
-			local bodies = TrafficConfig.Bodies
-			models[car] = BoxCar.Build("Traffic" .. i, TrafficConfig.Colors[1], false, bodies[(i - 1) % #bodies + 1])
-			models[car].Parent = folder
+		local sim, models, built = nil, {}, nil
+		-- (Re)builds the traffic for the current "Graphics" setting ("Saver": about half the cars).
+		local function build()
+			local count = if PHONE then TrafficConfig.PhoneCount else TrafficConfig.Count
+			if SettingsController.Saver() then
+				count = math.ceil(count * TrafficConfig.SaverShare)
+			end
+			if count == built then
+				return
+			end
+			built = count
+			for _, m in models do
+				m:Destroy()
+			end
+			sim = Traffic.Sim.new(graph, TrafficConfig, count, rng)
+			-- traffic lights at the grid's junctions (Shared/Signals), on the server's clock like the lamps
+			sim.Signals = {}
+			for _, n in graph.NodeList do
+				if Signals.IsSignalNode(n.Id) and sim.Junction[n] then
+					sim.Signals[n] = true
+				end
+			end
+			sim.Clock = function()
+				return Workspace:GetServerTimeNow()
+			end
+			models = {}
+			for i, car in sim.Cars do
+				local bodies = TrafficConfig.Bodies
+				models[car] = BoxCar.Build("Traffic" .. i, TrafficConfig.Colors[1], false, bodies[(i - 1) % #bodies + 1])
+				models[car].Parent = folder
+			end
 		end
+		build()
 		local function lights()
 			local on = Workspace:GetAttribute("LightsOn") == true
 			for _, m in models do
@@ -76,6 +92,12 @@ function TrafficController.Start()
 		end
 		Workspace:GetAttributeChangedSignal("LightsOn"):Connect(lights)
 		lights()
+		SettingsController.Changed:Connect(function(key)
+			if key == "Graphics" or key == "Loaded" then
+				build()
+				lights()
+			end
+		end)
 
 		-- near misses: this player's car passing a traffic car closer than a lane (5.5-10 studs between
 		-- centres, no contact) at speed. Claimed to StuntService, which checks the car's real speed.

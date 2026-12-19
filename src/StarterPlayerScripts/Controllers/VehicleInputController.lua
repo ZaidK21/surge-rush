@@ -228,6 +228,7 @@ local function enter(car: Model, seat: VehicleSeat)
 			return -- server has temporarily taken the car back
 		end
 		chassis.Handbrake = handbrake or held.Drift ~= nil
+		chassis.SteerFactor = SettingsController.SteerFactor()
 		if pad then
 			local function on(n: string): number
 				return if held[n] then 1 else 0

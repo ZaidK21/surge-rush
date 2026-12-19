@@ -12,6 +12,9 @@ local SettingsSchema = {}
 SettingsSchema.Fields = {
 	Units = { Kind = "choice", Options = { "kmh", "mph" }, Default = "kmh" },
 	Steering = { Kind = "choice", Options = { "Buttons", "Joystick" }, Default = "Buttons" },
+	SteerResponse = { Kind = "number", Min = 0, Max = 1, Default = 0.5 }, -- 0..1 -> 0.7..1.3x how fast the wheel turns
+	-- "Saver": about half the traffic and pedestrians, no tyre smoke or skid marks, no speed FOV kick
+	Graphics = { Kind = "choice", Options = { "Normal", "Saver" }, Default = "Normal" },
 	CamShake = { Kind = "number", Min = 0, Max = 1, Default = 0.6 },
 	MenuSounds = { Kind = "number", Min = 0, Max = 1, Default = 0.7 },
 	CitySounds = { Kind = "number", Min = 0, Max = 1, Default = 0.7 },
@@ -27,6 +30,8 @@ SettingsSchema.Fields = {
 SettingsSchema.Rows = {
 	{ Key = "Units", Label = "Speed units", Labels = { kmh = "km/h", mph = "mph" } },
 	{ Key = "Steering", Label = "Phone steering" },
+	{ Key = "SteerResponse", Label = "Steering response" },
+	{ Key = "Graphics", Label = "Graphics" },
 	{ Key = "CamShake", Label = "Camera shake" },
 	{ Key = "MenuSounds", Label = "Menu sounds" },
 	{ Key = "CitySounds", Label = "City sounds" },

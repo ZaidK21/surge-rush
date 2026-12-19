@@ -389,6 +389,7 @@ end
 
 local function goIdle(player: Player, st)
 	st.Trip = nil
+	player:SetAttribute("OnTrip", nil)
 	st.NextOfferAt = os.clock() + nextGap(player)
 	remote("TripStateChanged"):FireClient(player, "Idle", {})
 end
@@ -538,6 +539,7 @@ local function acceptOffer(player: Player, st)
 		Stunted = false, -- a stunt during the ride (PassengerConfig.StuntTip)
 	}
 	st.Trip = trip
+	player:SetAttribute("OnTrip", true) -- VehicleService leaves the car alone while this is set
 
 	local standCF = kerbCFrame(offer.Pickup)
 	local seed = rng:NextInteger(1, 2 ^ 30)
