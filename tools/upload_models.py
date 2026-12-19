@@ -3,6 +3,8 @@
 #   python3 tools/upload_models.py car Fairheaven PolicePhoenix     (blender/exports/cars/<Stem>.blend)
 #   python3 tools/upload_models.py city <Name>...                    (blender/exports/city/<Name>.blend)
 #   python3 tools/upload_models.py art <Name>...                     (blender/exports/art/<Name>.png, from tools/make_art.py; Decal assets)
+#   python3 tools/upload_models.py cockpit Super Hands_Super...      (blender/exports/cockpits/<Class>.glb and hands/Hands_<Class>.glb)
+#   python3 tools/upload_models.py gauge race_face needle...         (blender/exports/cockpits/gauges/<Name>.png; Decal assets)
 #   python3 tools/upload_models.py --check                           (ids file matches the record)
 # The key is a network secret: the proxy adds it to requests to apis.roblox.com (header x-api-key).
 # A model whose .blend is unchanged (same sha256) is not uploaded again. Run it from a cloud session or with your own key.
@@ -14,7 +16,8 @@ LUA = os.path.join(ROOT, "src", "ReplicatedStorage", "Config", "ModelAssets.lua"
 PY = os.path.join(ROOT, "venv", "bin", "python")
 CREATOR = {"userId": "862222527"}  # owner of the Surge Rush experience: LoadAsset only loads the owner's assets
 API = "https://apis.roblox.com/assets/v1/"
-KINDS = {"art": "art", "car": "cars", "city": "city"}
+KINDS = {"art": "art", "car": "cars", "city": "city", "cockpit": "cockpits", "gauge": "cockpits/gauges"}
+IMAGES = ("art", "gauge")
 
 # Roblox's model importer rejects FBX files without smoothing data ("Unknown Error"), reads FBX units as
 # centimetres and puts Blender's +Y front at +Z, so the export adds smoothing, scales 0.01 and turns the
@@ -68,9 +71,10 @@ def request(method, url, data=None, headers=None):
         return json.loads(r.read())
 
 
-def upload(path, name, image=False):
+def upload(path, name, image=False, glb=False):
     boundary = uuid.uuid4().hex
-    kind, ext, mime = ("Decal", "png", "image/png") if image else ("Model", "fbx", "model/fbx")
+    kind, ext, mime = (("Decal", "png", "image/png") if image else ("Model", "glb", "model/gltf-binary") if glb
+                       else ("Model", "fbx", "model/fbx"))
     meta = {"assetType": kind, "displayName": "SR " + name, "description": "Surge Rush " + kind.lower() + " " + name,
             "creationContext": {"creator": CREATOR}}
     with open(path, "rb") as f:
@@ -98,11 +102,13 @@ def main(argv):
         return 1 if missing else 0
     kind, names = argv[0], argv[1:]
     if kind not in KINDS or not names:
-        print("usage: upload_models.py art|car|city NAME...  or  --check")
+        print("usage: upload_models.py art|car|city|cockpit|gauge NAME...  or  --check")
         return 2
     with tempfile.TemporaryDirectory() as tmp:
         for name in names:
-            src = os.path.join(ROOT, "blender", "exports", KINDS[kind], name + (".png" if kind == "art" else ".blend"))
+            ext = ".png" if kind in IMAGES else ".glb" if kind == "cockpit" else ".blend"
+            sub = "hands" if name.startswith("Hands_") else ""
+            src = os.path.join(ROOT, "blender", "exports", KINDS[kind], sub, name + ext)
             out = os.path.join(tmp, name + ".fbx")
             with open(src, "rb") as f:
                 digest = hashlib.sha256(f.read()).hexdigest()  # of the .blend: the FBX holds its export time
@@ -110,8 +116,10 @@ def main(argv):
             if old and old["sha256"] == digest:
                 print(f"{name}: unchanged, asset {old['assetId']}")
                 continue
-            if kind == "art":
+            if kind in IMAGES:
                 asset = upload(src, name, image=True)
+            elif kind == "cockpit":  # GLB goes in as it is: the importer keeps every part where it was
+                asset = upload(src, name, glb=True)
             else:
                 r = subprocess.run([PY, "-I", "-c", EXPORT, "--", src, out], capture_output=True, text=True)
                 if not os.path.exists(out):

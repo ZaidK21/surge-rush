@@ -7,6 +7,9 @@
 --     coloured, with an invisible "Body" hitbox as PrimaryPart (Shared/BoxCar clones them)
 --   * city models  -> ServerStorage.CityModels.<Name>  (MapBuilder places them; see PrepareCity)
 --   * wall art (Decal assets from tools/make_art.py) -> ModelLibrary.Art[Name] = its image id
+--   * first-person cockpits (only with GameConfig.Camera.FirstPerson on): shell + gloves of each class
+--     -> ReplicatedStorage.Cockpits.<Class> (one flat model in the cockpit frame, see CockpitData), the gauge
+--     faces -> attributes <name> = image id on that folder (the client's CockpitController draws them)
 -- A car already in ServerStorage.Vehicles (imported in Studio) is kept. A model that fails to
 -- load is skipped with a warning: the game falls back to its placeholder bodies.
 
@@ -15,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ModelAssets = require(ReplicatedStorage.Config.ModelAssets)
+local GameConfig = require(ReplicatedStorage.Config.GameConfig)
 local TrafficConfig = require(ReplicatedStorage.Config.TrafficConfig)
 local PoliceConfig = require(ReplicatedStorage.Config.PoliceConfig)
 local CarParts = require(ReplicatedStorage.Shared.CarParts)
@@ -148,6 +152,36 @@ function ModelLibrary.PrepareCity(m: Model)
 	end
 end
 
+-- The GLB importer keeps every part where it was but turns the model to face +Z; the cockpit frame faces -Z.
+local TURN = CFrame.Angles(0, math.pi, 0)
+
+-- Moves the parts of an imported cockpit or hands model into `into`, in the cockpit frame, anchored and inert.
+function ModelLibrary.PrepareCockpit(m: Model, into: Model)
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CFrame = TURN * p.CFrame
+			p.Anchored = true
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			p.CastShadow = false -- the bake holds the cabin's shading; a closed shell would shade itself black
+			p.Parent = into
+		end
+	end
+	m:Destroy()
+end
+
+local function loadImage(name: string, assetId: number, done: (string) -> ())
+	local ok, holder = pcall(InsertService.LoadAsset, InsertService, assetId)
+	local decal = ok and holder:FindFirstChildWhichIsA("Decal", true)
+	if decal then
+		done(decal.Texture)
+	else
+		warn("[ModelLibrary] image " .. name .. " (asset " .. assetId .. ") did not load: " .. tostring(holder))
+	end
+	if ok then
+		holder:Destroy()
+	end
+end
+
 function ModelLibrary.Start()
 	local vehicles = folder(ServerStorage, "Vehicles")
 	local bodies = folder(ReplicatedStorage, "Bodies")
@@ -196,18 +230,34 @@ function ModelLibrary.Start()
 	for name, assetId in ModelAssets.Art do
 		pending += 1
 		task.spawn(function()
-			local ok, holder = pcall(InsertService.LoadAsset, InsertService, assetId)
-			local decal = ok and holder:FindFirstChildWhichIsA("Decal", true)
-			if decal then
-				ModelLibrary.Art[name] = decal.Texture
-			else
-				warn("[ModelLibrary] art " .. name .. " (asset " .. assetId .. ") did not load: " .. tostring(holder))
-			end
-			if ok then
-				holder:Destroy()
-			end
+			loadImage(name, assetId, function(image)
+				ModelLibrary.Art[name] = image
+			end)
 			pending -= 1
 		end)
+	end
+	if GameConfig.Camera.FirstPerson then
+		local cockpits = folder(ReplicatedStorage, "Cockpits")
+		local staged: { [string]: { model: Model, left: number } } = {}
+		for name, assetId in ModelAssets.Cockpit do
+			local class = string.gsub(name, "^Hands_", "")
+			local st = staged[class] or { model = Instance.new("Model"), left = 0 }
+			staged[class] = st
+			st.model.Name = class
+			st.left += 1
+			fetch(name, assetId, function(m)
+				ModelLibrary.PrepareCockpit(m, st.model)
+				st.left -= 1
+				if st.left == 0 then -- shell and gloves both in: the client only ever sees a whole cockpit
+					st.model.Parent = cockpits
+				end
+			end)
+		end
+		for name, assetId in ModelAssets.Gauge do
+			task.spawn(loadImage, name, assetId, function(image)
+				cockpits:SetAttribute(name, image)
+			end)
+		end
 	end
 	local t0 = os.clock()
 	while pending > 0 and os.clock() - t0 < 15 do -- players wait on this; a slow asset falls back to its placeholder

@@ -70,12 +70,18 @@ function MathUtil.DistanceToSegment(p: Vector3, a: Vector3, b: Vector3): number
 end
 
 -- Engine note for a speed: climbs through `gears` fake gears, idle..top in the first, low..top after.
-function MathUtil.EnginePitch(speed: number, topSpeed: number, gears: number, idle: number, low: number, top: number): number
+-- The fake gearbox: equal speed bands. Returns the gear (1..gears) and how far through it (0..1).
+function MathUtil.EngineGear(speed: number, topSpeed: number, gears: number): (number, number)
 	local size = math.max(topSpeed, 1) / gears
 	local s = math.clamp(math.abs(speed), 0, topSpeed)
 	local g = math.min(math.floor(s / size), gears - 1)
-	local from = if g == 0 then idle else low
-	return from + (top - from) * math.clamp((s - g * size) / size, 0, 1)
+	return g + 1, math.clamp((s - g * size) / size, 0, 1)
+end
+
+function MathUtil.EnginePitch(speed: number, topSpeed: number, gears: number, idle: number, low: number, top: number): number
+	local gear, frac = MathUtil.EngineGear(speed, topSpeed, gears)
+	local from = if gear == 1 then idle else low
+	return from + (top - from) * frac
 end
 
 return MathUtil

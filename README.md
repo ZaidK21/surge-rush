@@ -98,7 +98,7 @@ Before converting a model or writing a generator, read `blender/PIPELINE_LESSONS
 | Time/weather | Day, evening, golden hour, night + rain |
 | Platform | **PC first** (keyboard/mouse), still scaled to run on phones |
 | First-person HUD | Forza style: round minimap bottom-left + speedometer bottom-right stay visible, dashboard screen also shows GPS. Third-person: same minimap |
-| Driver | Player's own Roblox avatar (arms on the wheel in first-person) |
+| Driver | Player's own Roblox avatar; in first person a separate 3D cockpit per class with gloved hands on the wheel (next update) |
 | Passengers | Standard Roblox avatars |
 | Motorbikes | None — cars only |
 | Ranks | 10: Novice → Initiate → Apprentice → Adept → Vanguard → Champion → Paragon → Grandmaster → Mythic → Ascendant |
@@ -170,7 +170,7 @@ Systems that keep it fresh without pure grinding:
 | | LightingService | day / golden hour / evening / night / rain cycle |
 | StarterPlayerScripts/Controllers | VehicleInputController | seat detection, input, physics stepping |
 | | CameraController | chase camera; cockpit camera (V) off at launch (`GameConfig.Camera.FirstPerson`) |
-| | CockpitController | avatar hands on the wheel (R15 IK) |
+| | CockpitController | first-person cockpit (ReplicatedStorage.Cockpits.<Class>, Config/CockpitData): wheel, gloves, sleeves, Vintage stick / Super paddle shifts, gauges (UI/CockpitGauges) in place of the HUD speedo; off until `FirstPerson` is on |
 | | GPSController | routing, re-routing, turn instructions, beacon |
 | | HudController / DashboardController | minimap + speedometer / in-car GPS screen |
 | | DebugController | G test route, L lighting (Studio) |
@@ -369,6 +369,24 @@ are not held (arcade driving).
    at the drop-off: the job pays (no rating).
 6. Another getaway: stop next to a police car for 3 s: "Busted! The crew was arrested. No fare." Cash and EXP
    are unchanged.
+
+## First-person cockpit (next update; `GameConfig.Camera.FirstPerson`)
+
+| Where | File | Role |
+|---|---|---|
+| blender/scripts | cockpit_build.py, cockpits.json | cuts one source interior per class into a closed shell round the driver's eye (Economy, Comfort, Vintage, Luxury, Super) |
+| | cockpit_bake.py | PBR bake (Poly Haven CC0 materials) into Wheel, Paint, Accent (tinted by the game), Glass, Shell1..n; writes `<Class>.glb` and `<Class>.json` (`--fast` for drafts) |
+| | cockpit_gauges.py, cockpit_gauge_art.py | where the instrument panels sit (and the wheel rim's grip line), and the faces and needle drawn for them (Inter font, OFL) |
+| | hands_build.py | gloves on the rim at 9 and 3, the Vintage stick pose, sleeves; `hands/Hands_<Class>.glb`, `hands.json`. Run after the bake and cockpit_gauges |
+| | cockpit_render.py | driver's-eye review renders (`HANDS=1`, `HANDS=knob`, `GAUGES=<dir>`) |
+| tools | cockpit_data.py | turns the json files into `Config/CockpitData` (the cockpit frame: studs, eye at the origin, -z forward) |
+| | upload_models.py `cockpit`, `gauge` | uploads `<Class>` and `Hands_<Class>` (GLB) and the gauge PNGs (decals) to `ModelAssets.Cockpit` / `.Gauge` |
+| Services | ModelLibrary | with FirstPerson on: loads them into `ReplicatedStorage.Cockpits.<Class>` (turned to face -Z, inert) and the gauge image ids as attributes on that folder |
+| Controllers | CockpitController | draws the class's cockpit round the eye (CameraController.CockpitBase) on the driver's client only, hides the real car and avatar there, turns the wheel and hands, shifts (Vintage stick, Super paddles) on the engine sound's gears |
+| UI | CockpitGauges | the live needles, arcs, rev bars, shift lights and numbers over each face |
+
+Order after changing a cockpit: `cockpit_bake.py <Class>`, `cockpit_gauges.py <Class>`, `hands_build.py <Class>`,
+`tools/cockpit_data.py`, then `upload_models.py cockpit <Class> Hands_<Class>`.
 
 ## City map (City Pack models)
 

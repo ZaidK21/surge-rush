@@ -112,6 +112,9 @@ def render(cars, city, cc0, lic, missing):
     md += ["", "Real car names are trademarks of their makers. In the game every car is debadged and renamed; the credits",
            "name the model files only.", "", "## In the game: CC0 models (no credit needed, thank you)", ""]
     md += [f"- \"{m}\" ({p})" for m, a, p in cc0] or ["- none yet"]
+    md += ["", "First-person cockpits (next update): cut from the credited cars above; their surfaces use Poly Haven",
+           "textures (CC0, polyhaven.com) and the gauge lettering is drawn with the Inter typeface (SIL Open Font",
+           "Licence 1.1; only rendered into images, the font itself is not shipped)."]
     if missing:
         md += ["", "Not credited because the game has no converted model for them yet (it shows a placeholder): "
                + ", ".join(missing) + "."]

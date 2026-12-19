@@ -25,6 +25,7 @@ local Minimap = require(UI.Minimap)
 local Speedometer = require(UI.Speedometer)
 local VehicleInputController = require(script.Parent.VehicleInputController)
 local GPSController = require(script.Parent.GPSController)
+local CockpitController = require(script.Parent.CockpitController)
 local SettingsController = require(script.Parent.SettingsController)
 
 local HudController = {}
@@ -230,9 +231,12 @@ function HudController.Start()
 	GPSController.RouteChanged:Connect(function(points)
 		minimap:SetRoute(points)
 	end)
-	VehicleInputController.CarChanged:Connect(function(car)
-		speedo.Root.Visible = car ~= nil
-	end)
+	-- in first person the cockpit's own gauges take over
+	local function showSpeedo()
+		speedo.Root.Visible = VehicleInputController.Car ~= nil and not CockpitController.Active
+	end
+	VehicleInputController.CarChanged:Connect(showSpeedo)
+	CockpitController.Changed:Connect(showSpeedo)
 
 	local kmh = GameConfig.Hud.SpeedoKmhPerStudPerSec
 	RunService.RenderStepped:Connect(function(dt)

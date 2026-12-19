@@ -17,7 +17,9 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 local VehicleInputController = require(script.Parent.VehicleInputController)
 local SettingsController = require(script.Parent.SettingsController)
 
-local CameraController = { Mode = "OnFoot", ModeChanged = Signal.new() }
+-- CockpitBase: the eye's frame in the car (body x eye point, no look-around), set every frame in Cockpit mode;
+-- CockpitController hangs the cockpit shell on it.
+local CameraController = { Mode = "OnFoot", ModeChanged = Signal.new(), CockpitBase = CFrame.identity }
 
 local player = Players.LocalPlayer
 local cfg = GameConfig.Camera
@@ -133,7 +135,8 @@ local function updateCockpit(camera: Camera, dt: number)
 	local steer = if chassis then chassis.Steer else 0
 	local speed = body.AssemblyLinearVelocity.Magnitude
 	local top = car:GetAttribute("TopSpeed") or 100
-	camera.CFrame = body.CFrame * eyeOffset * CFrame.Angles(math.rad(-4), -steer * math.rad(6), 0)
+	CameraController.CockpitBase = body.CFrame * eyeOffset
+	camera.CFrame = CameraController.CockpitBase * CFrame.Angles(math.rad(-4), -steer * math.rad(6), 0)
 	camera.FieldOfView = if SettingsController.Saver() then 72 else 72 + 8 * math.clamp(speed / top, 0, 1) ^ 1.5
 	setHeadHidden(true)
 end

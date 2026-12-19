@@ -828,5 +828,81 @@
       "assetId": 80261460710596,
       "sha256": "6772011830f41f8eafb2eae36139c51bcbb0468b754d690afe0db1d7b3554e50"
     }
+  },
+  "cockpit": {
+    "Comfort": {
+      "assetId": 139657985004139,
+      "sha256": "1338d94682a6688aa552ed17fd3b9bebdfd604af8877bd462e7f07c89d9c868c"
+    },
+    "Economy": {
+      "assetId": 121642337951208,
+      "sha256": "2d1e31e5a7c5dba0287bfdff5e3eebbe79b3373b281e82155d76e7f2dcf7a144"
+    },
+    "Hands_Comfort": {
+      "assetId": 106999154677212,
+      "sha256": "3262dd388d4e0ce3a83b5b2cf5a57b98c2bc8b7bbd93be80dc4d620206c851f7"
+    },
+    "Hands_Economy": {
+      "assetId": 138288518686301,
+      "sha256": "132837411a44aed6c70534d783b84af23dec6d4c3deb9a236efebb25b09a70a1"
+    },
+    "Hands_Luxury": {
+      "assetId": 139003399005094,
+      "sha256": "c2feebf7321271c5758976bb13a0441f94091ec037594229cfffbf7df4df8fd9"
+    },
+    "Hands_Super": {
+      "assetId": 83143978791671,
+      "sha256": "3372f81c6eec6e2621d9ad6a472d45820c6dd7385518273da34a94a489e73f7b"
+    },
+    "Hands_Vintage": {
+      "assetId": 89980023354950,
+      "sha256": "40f8f3068f4222396e27ca815ae78b6f62aa6feed3f3a6caaf32bc58402c17c1"
+    },
+    "Luxury": {
+      "assetId": 129846026154159,
+      "sha256": "a4b5e572dcc3fa3cf223ec7a17a5dcd258f1d278e26b5ea7eda9713c77e7a865"
+    },
+    "Super": {
+      "assetId": 100200221504207,
+      "sha256": "5a93a3ba7569cbd78feb45001cba591060cb4396e11f783248d414efd4691f47"
+    },
+    "Vintage": {
+      "assetId": 110959146999100,
+      "sha256": "604e9c448f5eefa49707abf6df893335c6d5886e46f1dc3e7aa0b5a418928dce"
+    }
+  },
+  "gauge": {
+    "analog2_face": {
+      "assetId": 121865638839657,
+      "sha256": "df614dc910aa043fed4aa48ef735ce134720937c7543a9075e87e9a14041d48a"
+    },
+    "digital_wide_face": {
+      "assetId": 130893423488511,
+      "sha256": "d9fdf4a94553c3475c3410cbe9796944833a8d052b8cc01060d1d17765abb6ad"
+    },
+    "infotainment_face": {
+      "assetId": 94589165071645,
+      "sha256": "53a13d4b2cc4fe46b8646bf3d65bb467ff41d31e3b7374d7849c8840f751bc35"
+    },
+    "needle": {
+      "assetId": 116202162739372,
+      "sha256": "0552b1d23e3c2cc8a65199838d66ee0dc5bbaedbebcb744da4854eb769252474"
+    },
+    "race_face": {
+      "assetId": 73045383251809,
+      "sha256": "0a0051e60615034620ca119dd736751f0d9608c3f4b13b00db0494378213ff75"
+    },
+    "vintage_rev_face": {
+      "assetId": 70460229021327,
+      "sha256": "adcd46b7ff6bb1a059ab987d8865c461ae45fc1f46f1b8187fd9d4247fbd4164"
+    },
+    "vintage_speedo_face": {
+      "assetId": 92901411129870,
+      "sha256": "cf5ff458d172c92c343f2fed31fd4a6686f7218a6c5d53162c38960109b7043a"
+    },
+    "virtual_face": {
+      "assetId": 111359698508487,
+      "sha256": "35816a2b0dd5d47826bf97fb13f502cda4c3da60bfba80ec92fbc574273cfcd0"
+    }
   }
 }

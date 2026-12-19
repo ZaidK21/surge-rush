@@ -170,6 +170,10 @@ name the model files only.
 - "water-tower" (City Kit by Kenney, kenney-industrial)
 - "windmill" (City Kit by Kenney, kenney-industrial)
 
+First-person cockpits (next update): cut from the credited cars above; their surfaces use Poly Haven
+textures (CC0, polyhaven.com) and the gauge lettering is drawn with the Inter typeface (SIL Open Font
+Licence 1.1; only rendered into images, the font itself is not shipped).
+
 ## Reference: City Pack licences (checked by the owner, 2026-12-17)
 
 Source: `tools/city_licences.json`. Everything not listed here is CC0. A CC BY model needs a credit only once
