@@ -166,7 +166,11 @@ Run the tests on Roblox's servers without Studio: publish, then POST
    chase camera). Owner's decision (Dec 19): first-person view comes back in the first update after launch with a
    separate 3D cockpit per class (Economy, Comfort/SUV, Vintage, Luxury, Super): a shell with dash, turning wheel,
    speedo, pillars and roof that only the driver's client renders, while the real car is hidden for them locally.
-   Other players keep seeing the normal car. Ground through the lower rear spokes is like a real car.
+   Other players keep seeing the normal car. Hands are part of the cockpit (at 9 and 3, turning with the wheel,
+   skin and sleeve colour from the avatar). Vintage: an H-pattern stick, the right hand shifts (~0.4 s) while the
+   left steers, waiting out a hard turn. Super: paddle shifters, hands stay on the wheel. The rest are automatic.
+   Shifts follow the engine sound's 5 fake gears (`MathUtil.EnginePitch`), no shift buttons.
+   Ground through the lower rear spokes is like a real car.
 2. Verify v3 in Studio (README "Studio checklist (v3)", then "Studio checklist (menu)"), on PC, a gamepad and
    the phone emulator. Later: rim style meshes (only the rim colour shows now), a roundabout exit card.
 3. Verify Phase 2 in Studio (README checklist). Then the optional passenger behaviour modules in
