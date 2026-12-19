@@ -137,7 +137,7 @@ local function turnCard(gui: ScreenGui, minimap)
 	end
 end
 
-local function showHint(gui: ScreenGui)
+local function showHint(gui: ScreenGui): () -> ()
 	-- bottom centre: between the minimap and the speedometer, clear of toasts and the surge banner
 	local group = Kit.make("CanvasGroup", { Name = "ControlsHint", Parent = gui, AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1,
 		Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(900, 30) }) :: CanvasGroup
@@ -171,12 +171,19 @@ local function showHint(gui: ScreenGui)
 	end
 	paint(Kit.Mode)
 	local stop = Kit.onModeChanged(paint)
+	-- stays for good (Settings › Driving hints turns it off), dimmed once you've had a look
+	group.GroupTransparency = 1
+	TweenService:Create(group, TweenInfo.new(0.3), { GroupTransparency = 0 }):Play()
 	task.delay(15, function()
-		TweenService:Create(group, TweenInfo.new(2), { GroupTransparency = 1 }):Play()
-		task.wait(2)
-		stop()
-		group:Destroy()
+		if group.Parent then
+			TweenService:Create(group, TweenInfo.new(2), { GroupTransparency = 0.45 }):Play()
+		end
 	end)
+	return function()
+		stop()
+		TweenService:Create(group, TweenInfo.new(0.2), { GroupTransparency = 1 }):Play()
+		task.delay(0.2, group.Destroy, group)
+	end
 end
 
 function HudController.Start()
@@ -205,11 +212,14 @@ function HudController.Start()
 	end
 	speedo:SetUnits(SettingsController.Get("Units"))
 	minimap.ZoomMode = SettingsController.Get("MinimapZoom")
-	local hinted = false
+	local hideHint: (() -> ())? = nil
 	local function maybeHint()
-		if not hinted and not PHONE and SettingsController.Loaded and SettingsController.DriveHintsOn() then
-			hinted = true
-			showHint(gui)
+		local want = not PHONE and SettingsController.Loaded and SettingsController.DriveHintsOn()
+		if want and not hideHint then
+			hideHint = showHint(gui)
+		elseif not want and hideHint then
+			hideHint()
+			hideHint = nil
 		end
 	end
 	SettingsController.Changed:Connect(function(key, value)

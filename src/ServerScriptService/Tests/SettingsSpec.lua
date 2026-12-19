@@ -39,7 +39,7 @@ return function(t)
 
 	t.test("settings: drive hints show for the first sessions only unless set", function()
 		t.eq(SettingsSchema.DriveHintsOn({ DriveHints = "Auto" }, SettingsSchema.DRIVE_HINT_SESSIONS), true)
-		t.eq(SettingsSchema.DriveHintsOn({ DriveHints = "Auto" }, SettingsSchema.DRIVE_HINT_SESSIONS + 1), false)
+		t.eq(SettingsSchema.DriveHintsOn({ DriveHints = "Auto" }, SettingsSchema.DRIVE_HINT_SESSIONS + 1), true)
 		t.eq(SettingsSchema.DriveHintsOn({ DriveHints = "On" }, 99), true)
 		t.eq(SettingsSchema.DriveHintsOn({ DriveHints = "Off" }, 0), false)
 	end)

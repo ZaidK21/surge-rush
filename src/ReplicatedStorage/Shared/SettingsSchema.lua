@@ -12,6 +12,7 @@ local SettingsSchema = {}
 SettingsSchema.Fields = {
 	Units = { Kind = "choice", Options = { "kmh", "mph" }, Default = "kmh" },
 	Steering = { Kind = "choice", Options = { "Buttons", "Joystick" }, Default = "Buttons" },
+	PadSize = { Kind = "number", Min = 0, Max = 1, Default = 0.5 }, -- 0..1 -> 0.8..1.25x phone driving buttons
 	SteerResponse = { Kind = "number", Min = 0, Max = 1, Default = 0.5 }, -- 0..1 -> 0.7..1.3x how fast the wheel turns
 	-- "Saver": about half the traffic and pedestrians, no tyre smoke or skid marks, no speed FOV kick
 	Graphics = { Kind = "choice", Options = { "Normal", "Saver" }, Default = "Normal" },
@@ -22,8 +23,7 @@ SettingsSchema.Fields = {
 	Radio = { Kind = "number", Min = 0, Max = 1, Default = 0.6 }, -- Car Radio pass
 	GpsChime = { Kind = "bool", Default = true },
 	MinimapZoom = { Kind = "choice", Options = { "Auto", "Close", "Far" }, Default = "Auto" },
-	-- "Auto" = shown in the player's first sessions only (see DRIVE_HINT_SESSIONS); the toggle
-	-- in Settings turns it to "On" or "Off" for good.
+	-- "Auto"/"On" = the PC key strip shows (dimmed after 15 s); "Off" hides it. Phones use the drive pad instead.
 	DriveHints = { Kind = "choice", Options = { "Auto", "On", "Off" }, Default = "Auto" },
 }
 
@@ -31,6 +31,7 @@ SettingsSchema.Fields = {
 SettingsSchema.Rows = {
 	{ Key = "Units", Label = "Speed units", Labels = { kmh = "km/h", mph = "mph" } },
 	{ Key = "Steering", Label = "Phone steering" },
+	{ Key = "PadSize", Label = "Button size" },
 	{ Key = "SteerResponse", Label = "Steering response" },
 	{ Key = "Graphics", Label = "Graphics" },
 	{ Key = "CamShake", Label = "Camera shake" },
@@ -109,7 +110,7 @@ function SettingsSchema.DriveHintsOn(settings: any, sessions: number?): boolean
 	elseif mode == "Off" then
 		return false
 	end
-	return (sessions or 0) <= SettingsSchema.DRIVE_HINT_SESSIONS
+	return true -- "Auto": PC players always see the key strip (it dims after a few seconds)
 end
 
 return SettingsSchema

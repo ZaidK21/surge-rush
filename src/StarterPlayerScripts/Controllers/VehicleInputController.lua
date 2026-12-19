@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArcadeChassis = require(ReplicatedStorage.Shared.ArcadeChassis)
@@ -78,50 +79,76 @@ local function setPad(on: boolean)
 	end
 	local gui = Kit.make("ScreenGui", { Name = "SR_DrivePad", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5,
 		Parent = player:WaitForChild("PlayerGui") }) :: ScreenGui
-	-- Sizes are for a ~400 px tall phone screen; smaller phones and tablets scale them.
+	-- Sizes are for a ~400 px tall phone screen; smaller phones and tablets scale them, and so does Settings › Button size.
 	local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 400)
-	local k = math.clamp(math.min(view.X, view.Y) / 400, 0.85, 1.3)
+	local k = math.clamp(math.min(view.X, view.Y) / 400, 0.85, 1.3) * (0.8 + 0.45 * (SettingsController.Get("PadSize") or 0.5))
+	local function px(v: number): number
+		return math.floor(v * k + 0.5)
+	end
 	-- tap: runs once on press. Otherwise the button is "held" while a finger is on it.
-	local function circle(name: string, text: string, size: number, anchor: Vector2, pos: UDim2, light: boolean, tap: (() -> ())?)
-		size = math.floor(size * k + 0.5)
-		pos = UDim2.new(pos.X.Scale, math.floor(pos.X.Offset * k + 0.5), pos.Y.Scale, math.floor(pos.Y.Offset * k + 0.5))
-		local idle = if light then 0.08 else 0.35
-		local b = Kit.make("TextButton", { Name = name, Parent = gui, Text = text, AutoButtonColor = false, Active = true, AnchorPoint = anchor, Position = pos,
-			Size = UDim2.fromOffset(size, size), FontFace = Theme.Bold, TextSize = if utf8.len(text) == 1 then 30 elseif size < 70 then 13 else 16,
-			TextColor3 = if light then Theme.Graphite else Theme.OffWhite, BackgroundColor3 = if light then Theme.OffWhite else Theme.Ink,
-			BackgroundTransparency = idle }, { Kit.make("UICorner", { CornerRadius = UDim.new(1, 0) }) }) :: TextButton
-		Kit.stroke(b, Theme.Line2T)
+	-- style: "Arrow" | "Round" | "Gas" | "Pedal". A pressed button sinks, brightens and gets an amber rim.
+	local function key(name: string, text: string, w: number, h: number, anchor: Vector2, pos: UDim2, style: string, tap: (() -> ())?)
+		local gas = style == "Gas"
+		local pedal = gas or style == "Pedal"
+		local idle = if gas then 0.06 elseif pedal then 0.25 else 0.4
+		local b = Kit.make("TextButton", { Name = name, Parent = gui, Text = "", AutoButtonColor = false, Active = true, AnchorPoint = anchor,
+			Position = UDim2.new(pos.X.Scale, px(pos.X.Offset), pos.Y.Scale, px(pos.Y.Offset)), Size = UDim2.fromOffset(px(w), px(h)),
+			BackgroundColor3 = if gas then Theme.Amber else Theme.Ink, BackgroundTransparency = idle },
+			{ Kit.make("UICorner", { CornerRadius = if pedal then UDim.new(0, px(18)) else UDim.new(1, 0) }) }) :: TextButton
+		local stroke = Kit.stroke(b, Theme.Line2T)
+		local scale = Kit.make("UIScale", { Parent = b }) :: UIScale
+		local glyph = utf8.len(text) == 1
+		Kit.label(text, if glyph then px(36) elseif w < 70 then px(12) else px(15), { Parent = b, AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, if pedal then 0.92 else 1), Size = UDim2.fromScale(1, if pedal then 0.4 else 1),
+			FontFace = if glyph then Theme.Bold else Theme.Display, TextColor3 = if gas then Theme.Graphite else Theme.OffWhite,
+			TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+		if pedal then -- grip ribs, like a real pedal
+			for i = 0, 2 do
+				Kit.make("Frame", { Parent = b, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.14 + i * 0.11),
+					Size = UDim2.new(0.5, 0, 0, math.max(2, px(3))), BorderSizePixel = 0, BackgroundColor3 = if gas then Theme.Graphite else Theme.OffWhite,
+					BackgroundTransparency = 0.75 }, { Kit.make("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+			end
+		end
+		local function press(on: boolean)
+			b.BackgroundTransparency = if on then idle * 0.4 else idle
+			stroke.Color = if on then Theme.Amber else Theme.OffWhite
+			stroke.Transparency = if on then 0 else Theme.Line2T
+			TweenService:Create(scale, TweenInfo.new(0.08), { Scale = if on then 0.93 else 1 }):Play()
+		end
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType ~= Enum.UserInputType.Touch then
 				return
 			end
 			if tap then
+				press(true)
+				task.delay(0.12, press, false)
 				tap()
 				return
 			end
 			held[name] = input
-			b.BackgroundTransparency = idle - 0.2
+			press(true)
 		end)
 		-- release on the global TouchEnded: a finger that slides off the button still lets go
 		table.insert(padConns, UserInputService.TouchEnded:Connect(function(input)
 			if held[name] == input then
 				held[name] = nil
-				b.BackgroundTransparency = idle
+				press(false)
 			end
 		end))
 	end
-	circle("Left", "‹", 84, Vector2.new(0, 1), UDim2.new(0, 24, 1, -24), false)
-	circle("Right", "›", 84, Vector2.new(0, 1), UDim2.new(0, 124, 1, -24), false)
-	circle("Gas", "GAS", 110, Vector2.new(1, 1), UDim2.new(1, -20, 1, -40), true)
-	circle("Brake", "BRAKE", 84, Vector2.new(1, 1), UDim2.new(1, -140, 1, -16), false)
-	circle("Drift", "DRIFT", 78, Vector2.new(1, 1), UDim2.new(1, -144, 1, -116), false)
-	circle("View", "VIEW", 60, Vector2.new(1, 1), UDim2.new(1, -40, 1, -166), false, function()
+	-- left thumb: two big arrow keys; right thumb: a tall GAS pedal with BRAKE beside it
+	key("Left", "‹", 92, 92, Vector2.new(0, 1), UDim2.new(0, 22, 1, -26), "Arrow")
+	key("Right", "›", 92, 92, Vector2.new(0, 1), UDim2.new(0, 126, 1, -26), "Arrow")
+	key("Gas", "GAS", 84, 150, Vector2.new(1, 1), UDim2.new(1, -22, 1, -22), "Gas")
+	key("Brake", "BRAKE", 76, 112, Vector2.new(1, 1), UDim2.new(1, -118, 1, -22), "Pedal")
+	key("Drift", "DRIFT", 68, 68, Vector2.new(1, 1), UDim2.new(1, -126, 1, -146), "Round")
+	key("View", "VIEW", 56, 56, Vector2.new(1, 1), UDim2.new(1, -36, 1, -186), "Round", function()
 		VehicleInputController.ToggleCamera:Fire()
 	end)
 	-- EXIT sits above VIEW, away from DRIFT, and needs a hold while moving (see PreSimulation)
-	circle("Exit", "EXIT", 60, Vector2.new(1, 1), UDim2.new(1, -40, 1, -242), false)
+	key("Exit", "EXIT", 56, 56, Vector2.new(1, 1), UDim2.new(1, -36, 1, -252), "Round")
 	if player:GetAttribute("Pass_CarRadio") == true then
-		circle("Radio", "FM", 48, Vector2.new(1, 1), UDim2.new(1, -112, 1, -248), false, function()
+		key("Radio", "FM", 46, 46, Vector2.new(1, 1), UDim2.new(1, -106, 1, -232), "Round", function()
 			VehicleInputController.NextStation:Fire()
 		end)
 	end
@@ -320,7 +347,7 @@ function VehicleInputController.Start()
 	-- Phone steering changed while driving: sit back in with the new controls
 	SettingsController.Changed:Connect(function(key)
 		local car, seat = VehicleInputController.Car, VehicleInputController.Seat
-		if (key == "Steering" or key == "Loaded") and car and seat and VehicleInputController.PadOn ~= wantPad() then
+		if car and seat and (((key == "Steering" or key == "Loaded") and VehicleInputController.PadOn ~= wantPad()) or (key == "PadSize" and VehicleInputController.PadOn)) then
 			enter(car, seat)
 		end
 	end)
