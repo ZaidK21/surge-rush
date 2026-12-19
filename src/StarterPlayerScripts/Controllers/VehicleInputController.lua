@@ -28,6 +28,7 @@ local VehicleInputController = {
 	CarChanged = Signal.new(), -- (car: Model?)
 	PadOn = false, -- the phone drive pad is up (CameraController then skips its own touch button)
 	ToggleCamera = Signal.new(), -- the pad's VIEW button
+	NextStation = Signal.new(), -- N, gamepad Y or the pad's FM button (RadioController)
 }
 
 local player = Players.LocalPlayer
@@ -119,6 +120,11 @@ local function setPad(on: boolean)
 	end)
 	-- EXIT sits above VIEW, away from DRIFT, and needs a hold while moving (see PreSimulation)
 	circle("Exit", "EXIT", 60, Vector2.new(1, 1), UDim2.new(1, -40, 1, -242), false)
+	if player:GetAttribute("Pass_CarRadio") == true then
+		circle("Radio", "FM", 48, Vector2.new(1, 1), UDim2.new(1, -112, 1, -248), false, function()
+			VehicleInputController.NextStation:Fire()
+		end)
+	end
 	pad = gui
 end
 
@@ -147,6 +153,7 @@ local function unbind()
 	ContextActionService:UnbindAction("SR_Handbrake")
 	ContextActionService:UnbindAction("SR_ExitCar")
 	ContextActionService:UnbindAction("SR_ResetCar")
+	ContextActionService:UnbindAction("SR_Radio")
 end
 
 local function leave()
@@ -199,6 +206,13 @@ local function enter(car: Model, seat: VehicleSeat)
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.R, Enum.KeyCode.DPadDown)
+
+	ContextActionService:BindAction("SR_Radio", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			VehicleInputController.NextStation:Fire()
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.N, Enum.KeyCode.ButtonY)
 
 	-- Touch players have no R key: a reset button shows only when the car is stuck or tipped.
 	local resetGui: ScreenGui? = nil

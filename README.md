@@ -423,7 +423,7 @@ textures goes in `textured.json` (with its credit, copied from the download's LI
 | GPSController | the turn chime sounds ~2.2 s ahead (`max(80, speed × 2.2)` studs), not a fixed 80 |
 | default.project.json | `StreamingIntegrityMode = MinimumRadiusPause`, `StreamingMinRadius = 256` |
 | MapBuilder | road markings, sheet-thin trim (<0.3) and small decor (<7) cast no shadow: 23,217 → 19,451 shadow casters |
-| Store | Car Radio pass hidden until the radio and its tracks exist (do not create its pass ID before then) |
+| Store | Car Radio pass hidden until the radio and its tracks exist (shown again since "Car Radio" below) |
 
 
 ## Audit wave 2 (Dec 2026)
@@ -456,3 +456,13 @@ By hand: set **Max players 16** (Creator Dashboard > Places > Configure > Server
 Studio checks: walk 10 trips and note any 15 s+ with nothing happening (CITY-01); open every menu on a gamepad
 (UI-02); feel the landing damper, Saver mode and the fly check off-road. Cloud test runs can't raycast terrain,
 so the fly check was only proven on roads there (live servers hit terrain like the chassis does).
+
+## Car Radio
+
+The Car Radio pass (99 R$) plays one of 3 original stations while you drive your own car: Surge FM (synthwave),
+Neon Lo-Fi and Coast Drive (funk-house), each a seamless 80-95 s loop made by `tools/make_radio.py`
+(`venv/bin/python -I tools/make_radio.py OUTDIR`, then ogg + upload as Audio; ids in `Config/RadioConfig`).
+N, gamepad Y or the pad's FM button steps through the stations and off; "Radio" volume in Settings.
+Stations play from server time, so everyone hears the same spot. Owning the pass is read from the
+`Pass_CarRadio` attribute (client only: a cheat gets music, nothing else). Before creating the pass ID,
+listen to all three in Studio.

@@ -13,7 +13,7 @@ local Theme = require(script.Parent.Parent.Theme)
 local Kit = require(script.Parent.Parent.Kit)
 
 local SECTIONS = {
-	{ Title = "Game passes", Kind = "Pass", Keys = { "VIP", "PaintStudio", "GaragePlus" } }, -- CarRadio: hidden until the radio and its tracks exist
+	{ Title = "Game passes", Kind = "Pass", Keys = { "VIP", "PaintStudio", "CarRadio", "GaragePlus" } },
 	{ Title = "Driver Pass", Kind = "Product", Keys = { "DriverPass_Premium", "DriverPass_Bundle", "DriverPass_Tier" } },
 	{ Title = "Cash", Kind = "Product", Cash = true, Keys = { "Cash_S", "Cash_M", "Cash_L", "Cash_XL", "Cash_XXL" } },
 	{ Title = "Style", Kind = "Product", Keys = { "Underglow_amber", "Underglow_ice", "Underglow_magenta", "Underglow_lime", "Horn_tune" } },
@@ -24,7 +24,7 @@ local SECTIONS = {
 local SHORT = {
 	VIP = { nil, "+20% trip cash and the VIP lounge." },
 	PaintStudio = { nil, "Matte and Pearl on every car." },
-	CarRadio = { nil, "Surge Rush stations in your car." },
+	CarRadio = { nil, "3 original stations in your car. N / FM to switch." },
 	GaragePlus = { nil, "Show 3 cars at your Hub spot." },
 	DriverPass_Premium = { "Premium", "A reward on every tier + the season car." },
 	DriverPass_Bundle = { "Premium + 15 tiers", "Premium and 15 tiers now." },

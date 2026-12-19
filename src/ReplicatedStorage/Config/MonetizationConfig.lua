@@ -22,7 +22,7 @@ MonetizationConfig.GamePasses = {
 	PaintStudio = { Id = 0, Robux = 249, DisplayName = "Paint Studio",
 		Description = "Matte and Pearl finishes on every car you own." },
 	CarRadio = { Id = 0, Robux = 99, DisplayName = "Car Radio",
-		Description = "In-car radio with Surge Rush stations." }, -- needs licensed / original tracks
+		Description = "In-car radio: 3 original Surge Rush stations." }, -- tracks: tools/make_radio.py, Config/RadioConfig
 	GaragePlus = { Id = 0, Robux = 149, DisplayName = "Showroom",
 		Description = "Display 3 of your cars at your Hub parking spot for others to see." },
 } :: { [string]: GamePass }

@@ -98,6 +98,11 @@ function SettingsController.CarVolume(): number
 	return current.CarSounds or 0.8
 end
 
+-- 0..1 volume for the Car Radio (RadioController reads it)
+function SettingsController.RadioVolume(): number
+	return current.Radio or 0.6
+end
+
 -- Steering response multiplier for ArcadeChassis (0.7..1.3)
 function SettingsController.SteerFactor(): number
 	return 0.7 + 0.6 * (current.SteerResponse or 0.5)

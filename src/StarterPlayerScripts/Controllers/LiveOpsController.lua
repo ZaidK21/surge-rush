@@ -37,6 +37,7 @@ local TOASTS = {
 	PassTier = { Color = Theme.PremiumText, Title = "Driver Pass" },
 	Streak = { Color = Theme.Mint, Title = "Daily streak" },
 	Trip = { Color = Theme.OffWhite, Title = "Trip" },
+	Radio = { Color = Theme.OffWhite, Title = "Radio" },
 	Trial = { Color = Theme.Mint, Title = "Rank trial" },
 	Mastery = { Color = Theme.OffWhite, Title = "Car mastery" },
 	Event = { Color = Theme.OffWhite, Title = "Event" },

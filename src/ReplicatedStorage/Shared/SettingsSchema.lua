@@ -19,6 +19,7 @@ SettingsSchema.Fields = {
 	MenuSounds = { Kind = "number", Min = 0, Max = 1, Default = 0.7 },
 	CitySounds = { Kind = "number", Min = 0, Max = 1, Default = 0.7 },
 	CarSounds = { Kind = "number", Min = 0, Max = 1, Default = 0.8 },
+	Radio = { Kind = "number", Min = 0, Max = 1, Default = 0.6 }, -- Car Radio pass
 	GpsChime = { Kind = "bool", Default = true },
 	MinimapZoom = { Kind = "choice", Options = { "Auto", "Close", "Far" }, Default = "Auto" },
 	-- "Auto" = shown in the player's first sessions only (see DRIVE_HINT_SESSIONS); the toggle
@@ -36,6 +37,7 @@ SettingsSchema.Rows = {
 	{ Key = "MenuSounds", Label = "Menu sounds" },
 	{ Key = "CitySounds", Label = "City sounds" },
 	{ Key = "CarSounds", Label = "Car sounds" },
+	{ Key = "Radio", Label = "Radio" },
 	{ Key = "GpsChime", Label = "GPS chime" },
 	{ Key = "MinimapZoom", Label = "Minimap zoom" },
 	{ Key = "DriveHints", Label = "Driving key hints", Toggle = true },
