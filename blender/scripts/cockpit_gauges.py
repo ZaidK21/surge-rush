@@ -100,6 +100,65 @@ for g in CFG.get("gauges", []):
           f"facing {math.degrees(math.acos(max(-1, min(1, n.dot(-hit.normalized()))))):.0f} deg off the eye")
 INFO["gauges"] = out
 
+# "rim": where the hands hold. wheel.radius is the rim's outer edge in the pivot's plane, but rims sit toward the
+# driver, are thick and may be oval, so the hands need the tube itself: the grip's middle = pivot + axis * h +
+# r * (cos a * side + sin a * up) at a deg above 3 / 9 o'clock, tube radius "tube". The hands rest just above the
+# spokes that join the rim at 3 and 9: the first angle from 15 deg where both sides find a round tube that matches the
+# rim 5 deg further on.
+wob = bpy.data.objects["Wheel"]
+wbvh = BVHTree.FromPolygons([(wob.matrix_world @ v.co)[:] for v in wob.data.vertices],
+                            [tuple(p.vertices) for p in wob.data.polygons], all_triangles=False)
+wh = INFO["wheel"]
+piv = np.array(wh["pivot"])
+wax = np.array(wh["axis"]) / np.linalg.norm(wh["axis"])
+wup = np.array([0, 1.0, 0]) - wax * wax[1]
+wup /= np.linalg.norm(wup)
+wright = np.cross(wup, wax)
+
+
+def bl(v):
+    return Vector((v[0], -v[2], v[1]))
+
+
+def tube_at(side, a):
+    """(r, h, tube radius, radial / axial thickness) of the outermost rim tube a deg above 3 (side 1) or 9 o'clock."""
+    dv = wright * side * math.cos(math.radians(a)) + wup * math.sin(math.radians(a))
+    run = []                                        # (s, front h, back h) for each radius the tube covers
+    for s_ in np.arange(wh["radius"] + 0.02, wh["radius"] * 0.5, -0.002):
+        p = piv + dv * s_
+        f = wbvh.ray_cast(bl(p + wax), bl(-wax), 2)[0]
+        b = wbvh.ray_cast(bl(p - wax), bl(wax), 2)[0]
+        if f is None or b is None:
+            if run:
+                break                               # the outermost tube ends where the rays first miss again
+            continue
+        run.append((s_, float(np.dot(np.array(game(f)) - piv, wax)), float(np.dot(np.array(game(b)) - piv, wax))))
+    if len(run) < 5:
+        return None
+    run = np.array(run)
+    w, d = run[:, 0].max() - run[:, 0].min(), run[:, 1].max() - run[:, 2].min()
+    return np.array([(run[:, 0].max() + run[:, 0].min()) / 2, (run[:, 1].max() + run[:, 2].min()) / 2, (w + d) / 4,
+                     w / max(d, 1e-6)])
+
+
+def round_tube(t):
+    return t is not None and 0.5 < t[3] < 2.0 and 0.004 * SPM < t[2] < 0.035 * SPM
+
+
+grip = None
+for a in range(15, 41, 5):
+    t = [tube_at(sd, a) for sd in (1, -1)]
+    nxt = [tube_at(sd, a + 5) for sd in (1, -1)]
+    if all(round_tube(x) for x in t + nxt) and abs(t[0][0] - t[1][0]) < 0.04 * t[0][0] \
+            and all(abs(x[0] - y[0]) < 0.05 * x[0] for x, y in zip(t, nxt)):
+        grip = (a, (t[0] + t[1]) / 2)
+        break
+if grip is None:
+    sys.exit(f"{CLASS}: rim: no round tube on both sides between 15 and 40 deg (are rim pieces left in the shell?)")
+INFO["rim"] = {"angle": grip[0], "r": round(float(grip[1][0]), 4), "h": round(float(grip[1][1]), 4),
+               "tube": round(float(grip[1][2]), 4)}
+print(f"{CLASS} rim: {INFO['rim']} (outer radius {wh['radius']:.3f})")
+
 # "points": named spots the hands reach for (a gear lever's knob, a paddle). {"px": [x, y]}: where that pixel's ray
 # meets the cockpit; {"o": regex}: the middle of the source objects of that name (from the cut, which keeps them).
 pts_out = {}

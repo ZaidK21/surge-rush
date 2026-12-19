@@ -1,5 +1,5 @@
 {
- "_doc": "First-person cockpit shells (cockpit_build.py). One per class, cut from a licence-checked source car's own interior. eye: metres behind and above the steering wheel centre. steer: regex on object|material naming the steering wheel when the default misses it; wheel_hint: the hub's position (source units) when the wheel is not a piece of its own. wheel_ring: [centre, radius m] when the rim is loose segments among dash pieces: every piece wholly inside the sphere. hub_cap: radius (m) of a plain disc over the hub's middle, where the crest was. looks: first rule that matches a face's material (m) and source object (o) wins; seen: direct|glass, part: wheel|static narrow it. gauges: live screens, a rectangle (centre px, size px) picked on the 1600x900 _eye review render; cockpit_gauges.py finds where it lies. points: spots the hands reach for, {px} on the _eye render or {o: source object regex}.",
+ "_doc": "First-person cockpit shells (cockpit_build.py). One per class, cut from a licence-checked source car's own interior. eye: metres behind and above the steering wheel centre. steer: regex on object|material naming the steering wheel when the default misses it; wheel_hint: the hub's position (source units) when the wheel is not a piece of its own. wheel_ring: [centre, radius m] when the rim is loose segments among dash pieces: every piece wholly inside the sphere. hub_cap: radius (m) of a plain disc over the hub's middle, where the crest was. looks: first rule that matches a face's material (m) and source object (o) wins; seen: direct|glass, part: wheel|static narrow it. gauges: live screens, a rectangle (centre px, size px) picked on the 1600x900 _eye review render; cockpit_gauges.py finds where it lies. points: spots the hands reach for, {px} on the _eye render or {o: source object regex}. hub_dome/hub_ring: the hub button's crown height and chrome bezel width (m). knobs: [{px, r}] a ball on a bare lever top. wheel_more: {o: source object regex, reach: x rim radius}: pieces of those objects further out than the usual 1.12 that still belong to the wheel (rim halves the ring missed).",
  "Super": {
   "car": "sup_gt3",
   "eye": [
@@ -140,7 +140,16 @@
    {
     "o": "^HubCap$",
     "kind": "piano",
-    "col": "#16110e"
+    "col": "#d9cfb6"
+   },
+   {
+    "o": "^HubRing$",
+    "kind": "chrome"
+   },
+   {
+    "o": "^ShiftKnob$",
+    "kind": "piano",
+    "col": "#120d0a"
    },
    {
     "m": "glass",
@@ -158,10 +167,10 @@
    {
     "m": "^roof01",
     "kind": "cloth",
-    "col": "#4d463c"
+    "col": "#9a8d74"
    }
   ],
-  "hub_cap": 0.05,
+  "hub_cap": 0.042,
   "gauges": [
    {
     "id": "speedo",
@@ -195,7 +204,18 @@
      833
     ]
    }
-  }
+  },
+  "hub_ring": 0.008,
+  "hub_dome": 0.012,
+  "knobs": [
+   {
+    "px": [
+     1120,
+     833
+    ],
+    "r": 0.022
+   }
+  ]
  },
  "Luxury": {
   "car": "lux_ct5",
@@ -311,7 +331,11 @@
      146
     ]
    }
-  ]
+  ],
+  "wheel_more": {
+   "o": "^interior_14$",
+   "reach": 1.3
+  }
  },
  "Comfort": {
   "car": "cmf_volta",

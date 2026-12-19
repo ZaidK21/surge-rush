@@ -11,7 +11,7 @@ import re
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -130,6 +130,44 @@ if os.environ.get("GAUGES"):
         p.inputs["Emission Strength"].default_value = 1.0
         p.inputs["Roughness"].default_value = 0.3
         me.materials.append(gm)
+
+# HANDS=1: the gloves (hands_build.py) on the wheel at 9 and 3, the sleeves aimed at the elbows as the game does
+# glove, strap, knuckle pad colours; None takes the car's accent
+GLOVES = {"Vintage": ("5a3a22", "3c2616", "6b4529"), "Super": ("141414", None, None)}
+if os.environ.get("HANDS"):
+    import numpy as np
+    hd = os.path.join(ROOT, "blender", "exports", "cockpits", "hands")
+    hj = json.load(open(os.path.join(hd, "hands.json")))[CLASS]
+    with bpy.data.libraries.load(os.path.join(hd, f"Hands_{CLASS}.blend"), link=False) as (src_, dst_):
+        dst_.objects = list(src_.objects)
+    col = GLOVES.get(CLASS, ("161616", "262626", "222222"))
+
+    def bl(v):
+        return np.array([v[0], -v[2], v[1]])            # game (x, y, z) -> Blender (x, -z, y)
+
+    knob = os.environ.get("HANDS") == "knob"            # HANDS=knob: the right hand on the gear knob
+    for ob in dst_.objects:
+        if ob.name.startswith("RK_" if not knob else "R_"):
+            continue
+        sc.collection.objects.link(ob)
+        kind = ob.name.split("_")[1] if not ob.name.startswith("Sleeve") else "Sleeve"
+        if kind == "Sleeve":
+            side = ob.name[-1]
+            w = hj["wrist_" + side]
+            at, d0 = bl(w["at"]), bl(w["dir"])
+            to = bl(hj["wrist_RK"]["at"]) if knob and side == "R" else at     # the hinge moves with the hand
+            d1 = bl(hj["elbow_" + side]) - to
+            q = Vector(d0).rotation_difference(Vector(d1 / np.linalg.norm(d1)))
+            ob.matrix_basis = Matrix.Translation(Vector(to)) @ q.to_matrix().to_4x4() @ Matrix.Translation(-Vector(at))
+        accent = os.environ.get("PAINT", "c8501e")
+        hexc = {"Glove": col[0], "Strap": col[1] or accent, "Pad": col[2] or accent, "Sleeve": "3a4a63"}[kind]
+        m = bpy.data.materials.new("H_" + ob.name)
+        m.use_nodes = True
+        bs = m.node_tree.nodes["Principled BSDF"]
+        bs.inputs["Base Color"].default_value = tuple((int(hexc[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)) + (1,)
+        bs.inputs["Roughness"].default_value = 0.85 if kind == "Sleeve" else 0.42
+        ob.data.materials.clear()
+        ob.data.materials.append(m)
 
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
 sc.collection.objects.link(cam)

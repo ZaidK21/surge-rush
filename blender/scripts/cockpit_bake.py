@@ -115,8 +115,50 @@ bm.free()
 me.update()
 print(f"{CLASS}: dropped {len(gone)} logo faces")
 
-# Hub cap: a plain disc over the middle of the wheel's hub, where the maker's crest was (its recess or outline
-# stays in the hub's shape once the badge itself is gone). cockpits.json "hub_cap": radius in metres.
+def lathe(centre, axv, profile, obj_name, wheel, inside=None):
+    """A solid of revolution about axv through centre: profile = [(radius, height)] from the rim inwards (radius 0
+    closes it). Its faces get material and source object obj_name, facing away from `inside` (default: a point
+    far behind it on the axis)."""
+    u = axv.orthogonal().normalized()
+    v_ = axv.cross(u)
+    n = 48
+    b = bmesh.new()
+    b.from_mesh(me)
+    rings = []
+    for rad, ht in profile:
+        if rad <= 1e-9:
+            rings.append([b.verts.new(centre + axv * ht)])
+        else:
+            rings.append([b.verts.new(centre + axv * ht + (u * math.cos(t) + v_ * math.sin(t)) * rad)
+                          for t in np.linspace(0, 2 * math.pi, n, endpoint=False)])
+    me.materials.append(bpy.data.materials.new(obj_name))
+    so, wl = b.faces.layers.int.get("src_obj"), b.faces.layers.int.get("wheel")
+    behind = inside if inside is not None else centre - axv * 10 * SPM
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(n):
+            if len(r1) == 1:
+                vs = (r0[i], r0[(i + 1) % n], r1[0])
+            elif len(r0) == 1:
+                vs = (r0[0], r1[(i + 1) % n], r1[i])
+            else:
+                vs = (r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i])
+            f = b.faces.new(vs)
+            f.normal_update()
+            if f.normal.dot(f.calc_center_median() - behind) < 0:
+                f.normal_flip()
+            f.material_index = len(me.materials) - 1
+            f[so] = len(names)
+            f[wl] = wheel
+    b.to_mesh(me)
+    b.free()
+    me.update()
+    names.append(obj_name)
+    mat_of.append(obj_name)
+
+
+# Hub cap: a horn button over the middle of the wheel's hub, where the maker's crest was (its recess or outline
+# stays in the hub's shape once the badge itself is gone). cockpits.json "hub_cap": radius in metres;
+# "hub_dome": its crown's height (m, default flat); "hub_ring": a bright bezel's width (m, object HubRing).
 if CFG.get("hub_cap"):
     w = META["wheel"]
     piv, axv = Vector(w["pivot"]), Vector(w["axis"]).normalized()
@@ -125,11 +167,12 @@ if CFG.get("hub_cap"):
     r = CFG["hub_cap"] * SPM
     u = axv.orthogonal().normalized()
     v_ = axv.cross(u)
-    # the disc sits just in front of whatever stands out most inside its circle (the crest's relief, its frame)
+    ring_w = CFG.get("hub_ring", 0) * SPM
+    # the button sits just in front of whatever stands out most inside its circle (the crest's relief, its frame)
     front = None
     for a in np.linspace(0, 2 * math.pi, 16, endpoint=False):
         for rr in (0.0, 0.35, 0.7, 1.0):
-            o = piv + axv * 0.3 * SPM + (u * math.cos(a) + v_ * math.sin(a)) * r * rr
+            o = piv + axv * 0.3 * SPM + (u * math.cos(a) + v_ * math.sin(a)) * (r + ring_w) * rr
             hit = bvh.ray_cast(o, -axv, 0.6 * SPM)
             if hit[0] is not None:
                 h = (hit[0] - piv).dot(axv)
@@ -137,26 +180,38 @@ if CFG.get("hub_cap"):
     if front is None:
         sys.exit(f"{CLASS}: hub_cap: no hub surface on the wheel's axis")
     centre = piv + axv * (front + 0.0015 * SPM)
-    b = bmesh.new()
-    b.from_mesh(me)
-    ring = [b.verts.new(centre + (u * math.cos(a) + v_ * math.sin(a)) * r)
-            for a in np.linspace(0, 2 * math.pi, 48, endpoint=False)]
-    mid_v = b.verts.new(centre)
-    me.materials.append(bpy.data.materials.new("HubCap"))
-    so, wl = b.faces.layers.int.get("src_obj"), b.faces.layers.int.get("wheel")
-    for i in range(48):
-        f = b.faces.new((mid_v, ring[(i + 1) % 48], ring[i]))
-        f.normal_update()
-        if f.normal.dot(axv) < 0:
-            f.normal_flip()
-        f.material_index = len(me.materials) - 1
-        f[so] = len(names)
-        f[wl] = 1
-    b.to_mesh(me)
-    b.free()
-    me.update()
-    names.append("HubCap")
-    mat_of.append("HubCap")
+    dome = CFG.get("hub_dome", 0) * SPM
+    prof = [(r * q, dome * math.sqrt(max(0.0, 1 - q * q)) ** 0.8) for q in (1, 0.95, 0.85, 0.7, 0.5, 0.25, 0)]
+    lathe(centre, axv, prof, "HubCap", 1)
+    if ring_w:
+        hr = 0.004 * SPM          # a rounded bead
+        lathe(centre, axv, [(r + ring_w, 0), (r + ring_w * 0.85, hr * 0.8), (r + ring_w * 0.5, hr),
+                            (r + ring_w * 0.15, hr * 0.8), (r * 0.98, 0)], "HubRing", 1)
+
+# Knobs: a ball on a bare lever's top. cockpits.json "knobs": [{"px": [x, y], "r": m}], x, y a pixel of the lever
+# on the _eye review render (1600x900, FOV 72, 4 degrees down); the ball sits on the highest point within 2 cm.
+KNOBS = []                          # (centre in the game frame, radius) for the hands
+for k in CFG.get("knobs", []):
+    bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [tuple(p.vertices) for p in me.polygons],
+                               all_triangles=False)
+    tq = math.tan(math.radians(36))
+    x, z = (k["px"][0] - 800) / 450 * tq, (450 - k["px"][1]) / 450 * tq
+    P = math.radians(-4)
+    hit = bvh.ray_cast(Vector(), Vector((x, math.cos(P) - z * math.sin(P), math.sin(P) + z * math.cos(P))), 40)[0]
+    if hit is None:
+        sys.exit(f"{CLASS}: knob at {k['px']}: nothing there")
+    co = np.array([v.co[:] for v in me.vertices])
+    near = co[(np.hypot(co[:, 0] - hit.x, co[:, 1] - hit.y) < 0.02 * SPM) & (co[:, 2] > hit.z - 0.02 * SPM)
+              & (co[:, 2] < hit.z + 0.3 * SPM)]
+    top = Vector(near[near[:, 2].argmax()]) if len(near) else hit
+    kr = k["r"] * SPM
+    up = Vector((0, 0, 1))
+    lathe(top - up * kr * 0.35, up, [(0, -1e-4 * SPM)] + [(kr * math.sin(t), kr * (1 - math.cos(t)))
+                                    for t in np.linspace(0.15, math.pi, 12)], "ShiftKnob", 0,
+          inside=top + up * kr * 0.65)
+    kc = top + up * kr * 0.65
+    KNOBS.append({"centre": [round(kc.x, 4), round(kc.z, 4), round(-kc.y, 4)], "r": round(kr, 4)})
+    print(f"{CLASS}: knob on the lever top {tuple(round(c, 3) for c in top)}")
 
 nf = len(me.polygons)
 src_obj = np.array([d.value for d in me.attributes["src_obj"].data])
@@ -654,6 +709,7 @@ for ob in parts.values():
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, CLASS + ".glb"), export_format="GLB", use_selection=True,
                           export_image_format="AUTO", export_apply=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, CLASS + "_final.blend"))
+info["knobs"] = KNOBS
 info["tris"] = sum(p["tris"] for p in info["parts"].values())
 with open(os.path.join(OUT, CLASS + ".json.tmp"), "w") as f:
     json.dump(info, f, indent=1)

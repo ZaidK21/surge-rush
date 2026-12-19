@@ -187,8 +187,11 @@ rim = max(rims, key=lambda r: (round(abs((r[2] - mid)[1 - long_axis]) * m_per_un
 wc, R = rim[2], rim[3][2] / 2 / m_per_unit
 ax = np.linalg.eigh(np.cov((rim[1] - wc).T))[1][:, 0]
 wmask = {}
+more_rx, more_reach = (re.compile(CFG["wheel_more"]["o"]), CFG["wheel_more"]["reach"]) if CFG.get("wheel_more") \
+    else (None, 0)
 for i, g, c, d, co in pieces:       # inside the rim's circle and within 12 cm of its plane: spokes, hub, paddles
-    if np.all(np.linalg.norm(co - wc, axis=1) <= R * 1.12) and np.all(np.abs((co - wc) @ ax) <= 0.12 / m_per_unit):
+    reach = R * (more_reach if more_rx and more_rx.search(parts[i][0]) else 1.12)
+    if np.all(np.linalg.norm(co - wc, axis=1) <= reach) and np.all(np.abs((co - wc) @ ax) <= 0.12 / m_per_unit):
         wmask.setdefault(i, set()).update(g.tolist())
 print(f"wheel: rim {rim[3].round(3)} m, {sum(len(v) for v in wmask.values())} faces "
       f"from {sorted({parts[i][0] for i in wmask})[:6]}")
