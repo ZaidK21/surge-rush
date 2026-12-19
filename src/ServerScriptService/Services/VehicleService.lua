@@ -53,26 +53,19 @@ end
 -- They still hit the world, traffic and police.
 local CAR_GROUP = "PlayerCars"
 local seatedChar: { [Player]: Model } = {}
--- Hats and other accessories that would poke out through the roof are hidden while seated (for everyone).
-local function hideTallHats(char: Model, car: Model, hide: boolean)
-	local roof = 0
-	if hide then
-		local cf, size = car:GetBoundingBox()
-		roof = cf.Position.Y + size.Y / 2
-	end
-	for _, acc in char:GetChildren() do
-		local h = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
-		if h and h:IsA("BasePart") then
+-- The driver's whole body is hidden while seated (for everyone): no limbs through doors or roofs
+-- in any car. The original transparency is kept in an attribute and put back on the way out.
+local function hideBody(char: Model, hide: boolean)
+	for _, d in char:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
 			if hide then
-				local r = h.CFrame
-				local halfY = (math.abs(r.RightVector.Y) * h.Size.X + math.abs(r.UpVector.Y) * h.Size.Y + math.abs(r.LookVector.Y) * h.Size.Z) / 2
-				if h.Position.Y + halfY > roof + 0.2 and h:GetAttribute("SR_HatT") == nil then
-					h:SetAttribute("SR_HatT", h.Transparency)
-					h.Transparency = 1
+				if d:GetAttribute("SR_HideT") == nil then
+					d:SetAttribute("SR_HideT", d.Transparency)
+					d.Transparency = 1
 				end
-			elseif h:GetAttribute("SR_HatT") ~= nil then
-				h.Transparency = h:GetAttribute("SR_HatT")
-				h:SetAttribute("SR_HatT", nil)
+			elseif d:GetAttribute("SR_HideT") ~= nil then
+				d.Transparency = d:GetAttribute("SR_HideT")
+				d:SetAttribute("SR_HideT", nil)
 			end
 		end
 	end
@@ -95,7 +88,7 @@ function VehicleService.Despawn(player: Player)
 	if char then -- the seat goes with the car, so its Occupant event may never fire
 		seatedChar[player] = nil
 		setGroup(char, "Default")
-		hideTallHats(char, char, false)
+		hideBody(char, false)
 	end
 	local car = cars[player]
 	cars[player] = nil
@@ -218,15 +211,10 @@ function VehicleService.Spawn(player: Player, vehicleId: string, at: CFrame?)
 		if occ and occ.Parent then
 			setGroup(occ.Parent, CAR_GROUP) -- a driver's body is a ghost to other cars too
 			seatedChar[player] = occ.Parent
-			local char = occ.Parent
-			task.delay(0.3, function() -- once the seat weld has pulled the avatar into place
-				if seat.Occupant == occ and car.Parent then
-					hideTallHats(char, car, true)
-				end
-			end)
+			hideBody(occ.Parent, true)
 		elseif seatedChar[player] then
 			setGroup(seatedChar[player], "Default")
-			hideTallHats(seatedChar[player], car, false)
+			hideBody(seatedChar[player], false)
 			seatedChar[player] = nil
 		end
 		if occ and occ.Parent ~= player.Character then

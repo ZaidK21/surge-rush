@@ -1,15 +1,15 @@
 --!nonstrict
 -- Riders (ModuleScript) — ServerScriptService/Services/Riders
--- The passenger characters for TripService: wait at the kerb, walk to the car, sit in the
--- passenger seats (welded, massless, no collisions so they can never push the car or count
--- as a crash), get out at the drop-off and walk away.
--- Characters are plain R15 avatars coloured from a small palette (no catalog assets). If
--- Roblox cannot build one, a simple block figure is used, so a trip never waits on assets.
+-- The passenger characters for TripService: wait at the kerb (waving), walk to the car door and
+-- get in (they are hidden while riding: no limbs through doors or roofs), get out at the
+-- drop-off with a happy cheer or an unhappy head shake, and walk away.
+-- Characters come from AvatarService's pool (curated Roblox looks and the driver's friends);
+-- then a plain coloured R15 avatar; then a simple block figure, so a trip never waits on assets.
 -- Only the HumanoidRootPart is ever anchored; the limbs hang on their Motor6Ds, so moving
--- the root moves the whole body. The seated pose bends the hip and knee joints (no animation
--- assets needed).
+-- the root moves the whole body. Walk, wave and cheer are Roblox's default R15 animations.
 
 local Players = game:GetService("Players")
+local AvatarService = require(script.Parent.AvatarService)
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
@@ -20,12 +20,49 @@ local TOPS = { "1E2124", "2F3E55", "6E2F2F", "3E5641", "B8B2A7", "22303C", "7A5C
 local BOTTOMS = { "2B2E35", "3A3F47", "4A3F35", "232629", "5B5E6B" }
 -- Seats are filled back first, like a real ride share.
 local SEAT_ORDER = { "RearSeat1", "RearSeat2", "PassengerSeat" }
-local SEATED_JOINTS = { LeftHip = 90, RightHip = 90, LeftKnee = -90, RightKnee = -90 }
 local WALK_SPEED = 7 -- studs/s
-local SEAT_BACK_OFFSET = 0.4 -- hips sit behind the seat's centre
+
+-- Roblox's default R15 animations (free for every game)
+local ANIM = { Walk = "rbxassetid://507777826", Wave = "rbxassetid://507770239", Cheer = "rbxassetid://507770677" }
 
 local folder: Folder? = nil
-local baseC0 = setmetatable({}, { __mode = "k" }) -- [Motor6D] = standing C0
+local tracks = setmetatable({}, { __mode = "k" }) -- [Model] = { [name] = AnimationTrack }
+
+-- Plays (or stops) one of ANIM on a rider. Fails quietly (block figures have no rig for it).
+local function anim(model: Model, name: string, on: boolean)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return
+	end
+	local mine = tracks[model]
+	if not mine then
+		mine = {}
+		tracks[model] = mine
+	end
+	local track = mine[name]
+	if not track and on then
+		local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+		animator.Parent = hum
+		local a = Instance.new("Animation")
+		a.AnimationId = ANIM[name]
+		local ok, t = pcall(function()
+			return animator:LoadAnimation(a)
+		end)
+		if not ok then
+			return
+		end
+		track = t
+		track.Looped = name == "Walk"
+		mine[name] = track
+	end
+	if track then
+		if on then
+			track:Play(0.15)
+		else
+			track:Stop(0.2)
+		end
+	end
+end
 
 local function container(): Folder
 	if not folder or not folder.Parent then
@@ -50,8 +87,6 @@ local function makeGhost(model: Model, root: BasePart)
 			d.CanTouch = false
 			d.Massless = true
 			d.Anchored = d == root
-		elseif d:IsA("Motor6D") then
-			baseC0[d] = d.C0
 		end
 	end
 end
@@ -81,7 +116,7 @@ local function avatar(rng: Random): Model?
 	return nil
 end
 
--- Fallback figure with the same joint names the seated pose uses.
+-- Fallback figure (no rig the animations fit: it just slides).
 local function blockFigure(rng: Random): Model
 	local skin = Color3.fromHex(pick(SKIN, rng))
 	local top = Color3.fromHex(pick(TOPS, rng))
@@ -128,10 +163,10 @@ end
 -- Builds `count` riders standing on the kerb at standCF (facing the road). Yields (avatar
 -- loading): call from its own thread. isAlive() is checked after every yield; when it returns
 -- false the new rider is destroyed and the list built so far is returned.
-function Riders.Spawn(count: number, standCF: CFrame, rng: Random, isAlive: () -> boolean): { Model }
+function Riders.Spawn(count: number, standCF: CFrame, rng: Random, isAlive: () -> boolean, forUser: number?): { Model }
 	local list = {}
 	for i = 1, count do
-		local model = avatar(rng) or blockFigure(rng)
+		local model = AvatarService.Clone(rng, forUser, 0.35) or avatar(rng) or blockFigure(rng)
 		if not isAlive() then
 			model:Destroy()
 			break
@@ -146,12 +181,8 @@ function Riders.Spawn(count: number, standCF: CFrame, rng: Random, isAlive: () -
 		model.PrimaryPart = root
 		makeGhost(model, root)
 
-		-- Height of the root above the ground, and above the hip line (for sitting).
-		local groundOffset = hum.HipHeight + root.Size.Y / 2
-		local hip = model:FindFirstChild("LowerTorso")
-		local seatLift = if hip and hip:IsA("BasePart") then root.Position.Y - (hip.Position.Y - hip.Size.Y / 2) else 1
+		local groundOffset = hum.HipHeight + root.Size.Y / 2 -- root height above the feet
 		model:SetAttribute("GroundOffset", groundOffset)
-		model:SetAttribute("SeatLift", math.clamp(seatLift, 0.2, 2))
 
 		local spread = (i - (count + 1) / 2) * 2.6
 		local at = standCF * CFrame.new(spread, groundOffset, 0)
@@ -162,16 +193,9 @@ function Riders.Spawn(count: number, standCF: CFrame, rng: Random, isAlive: () -
 		end)
 		model.Parent = container()
 		table.insert(list, model)
+		task.delay(rng:NextNumber(0.2, 1.2), anim, model, "Wave", true) -- hailing the ride
 	end
 	return list
-end
-
-local function setSeated(model: Model, seated: boolean)
-	for _, d in model:GetDescendants() do
-		if d:IsA("Motor6D") and SEATED_JOINTS[d.Name] and baseC0[d] then
-			d.C0 = if seated then baseC0[d] * CFrame.Angles(math.rad(SEATED_JOINTS[d.Name]), 0, 0) else baseC0[d]
-		end
-	end
 end
 
 local function rootOf(model: Model): BasePart?
@@ -200,6 +224,10 @@ local function walkTo(model: Model, target: CFrame, maxSeconds: number?)
 	local seconds = math.clamp(d / WALK_SPEED, 0.15, maxSeconds or 3)
 	local tween = TweenService:Create(root, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { CFrame = target })
 	tweens[model] = tween
+	anim(model, "Walk", true)
+	tween.Completed:Connect(function()
+		anim(model, "Walk", false)
+	end)
 	tween:Play()
 end
 
@@ -235,6 +263,7 @@ function Riders.Approach(list: { Model }, car: Model)
 			local dir = if flat.Magnitude > 0.1 then flat.Unit else body.CFrame.RightVector
 			local p = body.Position + dir * (halfWidth + 1.6)
 			local target = Vector3.new(p.X, root.Position.Y, p.Z)
+			anim(model, "Wave", false)
 			walkTo(model, CFrame.lookAt(target, Vector3.new(body.Position.X, target.Y, body.Position.Z)), 1)
 		end
 	end
@@ -251,51 +280,22 @@ function Riders.Retreat(list: { Model })
 	end
 end
 
--- Puts every rider in a seat of `car` (idempotent: riders already in this car stay put).
--- Riders without a free seat are stashed (they still ride, just unseen). Returns true when
--- the riders' welds changed (the caller re-asserts network ownership).
-function Riders.SeatAll(list: { Model }, car: Model): boolean
-	local body = car.PrimaryPart
-	if not body then
-		return false
-	end
-	local seats = Riders.Seats(car)
-	local changed = false
-	for i, model in list do
-		local root = model.PrimaryPart
-		local seat = seats[i]
-		if not root then
-			continue
-		end
-		local weld = root:FindFirstChild("SR_RiderWeld")
-		if seat and weld and weld:IsA("WeldConstraint") and weld.Part0 == seat and model.Parent then
-			continue -- already riding in this seat
-		end
-		if weld then
-			weld:Destroy()
-		end
-		stopTween(model)
-		if not seat then
-			root.Anchored = true
+-- The riders get in: they are hidden inside the car while it drives (Parent nil, root anchored),
+-- so no avatar can poke through a door or a roof. Idempotent. Returns false: riders are never
+-- welded to the car, so its network ownership never needs re-asserting.
+function Riders.SeatAll(list: { Model }, _car: Model): boolean
+	for _, model in list do
+		if model.Parent then
+			stopTween(model)
+			anim(model, "Walk", false)
+			local root = model.PrimaryPart
+			if root then
+				root.Anchored = true
+			end
 			model.Parent = nil
-			continue
 		end
-		setSeated(model, true)
-		local top = seat.Position + seat.CFrame.UpVector * (seat.Size.Y / 2)
-		local lift = model:GetAttribute("SeatLift") or 1
-		local pos = top + body.CFrame.UpVector * lift - body.CFrame.LookVector * SEAT_BACK_OFFSET
-		root.Anchored = true
-		root.CFrame = CFrame.lookAt(pos, pos + body.CFrame.LookVector, body.CFrame.UpVector)
-		model.Parent = container()
-		local w = Instance.new("WeldConstraint")
-		w.Name = "SR_RiderWeld"
-		w.Part0 = seat
-		w.Part1 = root
-		w.Parent = root
-		root.Anchored = false
-		changed = true
 	end
-	return changed
+	return false
 end
 
 -- The car is gone: keep the riders (unseen) until a car is back.
@@ -316,12 +316,13 @@ end
 
 -- Riders get out at `standCF` (kerb, facing the road), walk away from the road and vanish.
 -- The list is emptied straight away; the characters clean themselves up.
-function Riders.Leave(list: { Model }, standCF: CFrame?)
+-- mood: "Happy" cheers, "Unhappy" shakes its head, nil just walks off.
+function Riders.Leave(list: { Model }, standCF: CFrame?, mood: string?)
 	for i, model in list do
 		stopTween(model)
 		local root = model.PrimaryPart
-		if not root then
-			model:Destroy()
+		if not root or (not standCF and not model.Parent) then
+			model:Destroy() -- nowhere to get out (the car is gone): they simply never reappear
 			continue
 		end
 		local weld = root:FindFirstChild("SR_RiderWeld")
@@ -329,15 +330,35 @@ function Riders.Leave(list: { Model }, standCF: CFrame?)
 			weld:Destroy()
 		end
 		root.Anchored = true
-		setSeated(model, false)
 		local groundOffset = model:GetAttribute("GroundOffset") or 3
 		local from = if standCF then standCF * CFrame.new((i - 1) * 2.6, groundOffset, 0) else root.CFrame
 		-- standCF faces the road; walk the other way.
 		local away = CFrame.lookAt(from.Position, from.Position - from.LookVector)
-		root.CFrame = away
+		local delay = 0
+		if mood then -- face the car for the reaction first
+			root.CFrame = CFrame.lookAt(from.Position, from.Position + from.LookVector)
+			delay = 1.4
+		else
+			root.CFrame = away
+		end
 		model.Parent = container()
-		walkTo(model, away * CFrame.new(0, 0, -10), 2)
-		task.delay(1.6, function()
+		if mood == "Happy" then
+			anim(model, "Cheer", true)
+		elseif mood == "Unhappy" then
+			local neck = model:FindFirstChild("Neck", true)
+			if neck and neck:IsA("Motor6D") then
+				local c0 = neck.C0
+				TweenService:Create(neck, TweenInfo.new(0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true),
+					{ C0 = c0 * CFrame.Angles(0, math.rad(35), 0) }):Play()
+			end
+		end
+		task.delay(delay, function()
+			if model.Parent then
+				root.CFrame = away
+				walkTo(model, away * CFrame.new(0, 0, -10), 2)
+			end
+		end)
+		task.delay(delay + 1.6, function()
 			for _, d in model:GetDescendants() do
 				if d:IsA("BasePart") and d ~= root then
 					TweenService:Create(d, TweenInfo.new(0.6), { Transparency = 1 }):Play()

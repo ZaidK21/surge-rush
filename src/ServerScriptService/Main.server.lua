@@ -12,6 +12,7 @@ local MapBuilder = require(Services.MapBuilder)
 MapBuilder.Build()
 
 require(Services.LightingService).Start()
+require(Services.AvatarService).Start() -- avatar pool for pedestrians and passengers (builds in the background)
 -- Order matters: services register grant handlers / listeners before players load.
 require(Services.MonetizationService).Start()
 require(Services.DriverPassService).Start()

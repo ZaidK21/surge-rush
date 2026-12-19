@@ -406,7 +406,7 @@ end
 local function cancelRide(player: Player, st, reason: string)
 	local trip = st.Trip
 	local car = VehicleService.GetCar(player)
-	Riders.Leave(trip.Riders, (car and kerbBeside(car)) or kerbCFrame(trip.Dropoff))
+	Riders.Leave(trip.Riders, (car and kerbBeside(car)) or kerbCFrame(trip.Dropoff), "Unhappy")
 	goIdle(player, st)
 	local stars = if trip.Passenger.RatingStrictness > 0 then T.CancelStars else nil
 	GameEvents.TripCancelled:Fire(player, {
@@ -547,7 +547,7 @@ local function acceptOffer(player: Player, st)
 		local function alive()
 			return states[player] == st and st.Trip == trip
 		end
-		local list = Riders.Spawn(trip.RiderCount, standCF, Random.new(seed), alive)
+		local list = Riders.Spawn(trip.RiderCount, standCF, Random.new(seed), alive, player.UserId)
 		if alive() then
 			for _, m in list do
 				table.insert(trip.Riders, m)
@@ -724,7 +724,7 @@ function finish(player: Player, st, trip, car: Model)
 	summary.Fare = math.max(0, math.floor(tonumber(summary.Fare) or 0))
 	summary.Tip = math.max(0, math.floor(tonumber(summary.Tip) or 0))
 
-	Riders.Leave(trip.Riders, kerbCFrame(trip.Dropoff))
+	Riders.Leave(trip.Riders, kerbCFrame(trip.Dropoff), if stars == nil then nil elseif stars >= 4 then "Happy" elseif stars <= 2 then "Unhappy" else nil)
 	goIdle(player, st)
 	GameEvents.TripCompleted:Fire(player, summary)
 	if criminal then
