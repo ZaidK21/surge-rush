@@ -6,9 +6,10 @@ Each glove is a palm (the hull of a few spheres), three-bone fingers that wrap t
 rim, the forearm coming from below as at 9 and 3 o'clock), a thumb lying along the rim's driver side and a short
 gauntlet; the pieces are fused by a voxel remesh and smoothed, so there are no seams or creases. A raised knuckle pad
 and a wrist strap are separate pieces with their own colours (the pad takes the car's accent on Super). The right
-hand is built at 3 o'clock, the left is its mirror at 9. Needs blender/exports/cockpits/<Class>.json with "rim"
+hand is built just above 3 o'clock (rim.angle, clear of the spokes), the left is its mirror at 9; with a gear knob
+(Vintage) the right hand also gets an RK_* pose over the ball. Needs blender/exports/cockpits/<Class>.json with "rim"
 (cockpit_gauges.py). Writes blender/exports/cockpits/hands/Hands_<Class>.glb (parts R_Glove, R_Pad, R_Strap, L_*,
-Sleeve_R, Sleeve_L) and hands.json, all in the cockpit's own space (studs, the eye at the origin, Roblox axes), so
+RK_*, Sleeve_R, Sleeve_L) and hands.json, all in the cockpit's own space (studs, the eye at the origin, Roblox axes), so
 the glove parts turn with the Wheel part about its pivot.
 """
 import json
